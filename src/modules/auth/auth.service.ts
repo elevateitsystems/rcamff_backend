@@ -210,6 +210,14 @@ export class AuthService {
           state: true,
           country: true,
           type: true,
+          account_type: true,
+          field_of_study: true,
+          institution: true,
+          year_of_study: true,
+          educator_role: true,
+          profession: true,
+          workplace: true,
+          years_of_experience: true,
           gender: true,
           date_of_birth: true,
           created_at: true,
@@ -253,6 +261,16 @@ export class AuthService {
     password,
     type,
     avatar,
+    account_type,
+    field_of_study,
+    institution,
+    year_of_study,
+    role,
+    profession,
+    workplace,
+    years_of_experience,
+    agreed_educational_disclaimer,
+    agreed_terms,
   }: {
     name: string;
     email: string;
@@ -261,6 +279,16 @@ export class AuthService {
     type?: string;
     date_of_birth?: string;
     avatar?: Express.Multer.File;
+    account_type: string;
+    field_of_study?: string;
+    institution?: string;
+    year_of_study?: string;
+    role?: string;
+    profession?: string;
+    workplace?: string;
+    years_of_experience?: string;
+    agreed_educational_disclaimer: boolean;
+    agreed_terms: boolean;
   }) {
     try {
       // Check if email already exists
@@ -292,6 +320,26 @@ export class AuthService {
         date_of_birth,
         password,
         type,
+        account_type,
+        field_of_study:
+          account_type === 'student' ? field_of_study : undefined,
+        institution:
+          account_type === 'student' || account_type === 'educator'
+            ? institution
+            : undefined,
+        year_of_study:
+          account_type === 'student' ? year_of_study : undefined,
+        educator_role: account_type === 'educator' ? role : undefined,
+        profession:
+          account_type === 'healthcare_professional' ? profession : undefined,
+        workplace:
+          account_type === 'healthcare_professional' ? workplace : undefined,
+        years_of_experience:
+          account_type === 'healthcare_professional'
+            ? years_of_experience
+            : undefined,
+        agreed_educational_disclaimer,
+        agreed_terms,
         avatarBuffer: avatar?.buffer ? avatar.buffer.toString('base64') : null,
         avatarOriginalName: avatar?.originalname || null,
       };
@@ -397,6 +445,17 @@ export class AuthService {
         password: registrationData.password,
         type: registrationData.type,
         avatar: mediaUrl,
+        account_type: registrationData.account_type,
+        field_of_study: registrationData.field_of_study,
+        institution: registrationData.institution,
+        year_of_study: registrationData.year_of_study,
+        educator_role: registrationData.educator_role,
+        profession: registrationData.profession,
+        workplace: registrationData.workplace,
+        years_of_experience: registrationData.years_of_experience,
+        agreed_educational_disclaimer:
+          registrationData.agreed_educational_disclaimer,
+        agreed_terms: registrationData.agreed_terms,
       });
 
       console.log('User creation result:', user);
@@ -496,6 +555,44 @@ export class AuthService {
         data.date_of_birth = DateHelper.format(updateUserDto.date_of_birth);
       }
 
+      const currentUser = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { account_type: true },
+      });
+
+      if (!currentUser) {
+        return { success: false, message: 'User not found' };
+      }
+
+      if (currentUser.account_type === 'student') {
+        if (updateUserDto.field_of_study) {
+          data.field_of_study = updateUserDto.field_of_study;
+        }
+        if (updateUserDto.institution) {
+          data.institution = updateUserDto.institution;
+        }
+        if (updateUserDto.year_of_study) {
+          data.year_of_study = updateUserDto.year_of_study;
+        }
+      } else if (currentUser.account_type === 'educator') {
+        if (updateUserDto.role) {
+          data.educator_role = updateUserDto.role;
+        }
+        if (updateUserDto.institution) {
+          data.institution = updateUserDto.institution;
+        }
+      } else if (currentUser.account_type === 'healthcare_professional') {
+        if (updateUserDto.profession) {
+          data.profession = updateUserDto.profession;
+        }
+        if (updateUserDto.workplace) {
+          data.workplace = updateUserDto.workplace;
+        }
+        if (updateUserDto.years_of_experience) {
+          data.years_of_experience = updateUserDto.years_of_experience;
+        }
+      }
+
       let mediaUrl: string | undefined;
 
       if (avatar?.buffer) {
@@ -571,7 +668,8 @@ export class AuthService {
     } catch (error) {
       return {
         success: false,
-        message: error.message,
+        message:
+          error instanceof Error ? error.message : 'Failed to update user',
       };
     }
   }

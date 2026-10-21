@@ -198,6 +198,16 @@ export class UserRepository {
     role_id = null,
     type = 'user',
     avatar,
+    account_type,
+    field_of_study,
+    institution,
+    year_of_study,
+    educator_role,
+    profession,
+    workplace,
+    years_of_experience,
+    agreed_educational_disclaimer,
+    agreed_terms,
   }: {
     name?: string;
     email: string;
@@ -207,6 +217,16 @@ export class UserRepository {
     role_id?: string;
     type?: string;
     avatar?: string;
+    account_type?: string;
+    field_of_study?: string;
+    institution?: string;
+    year_of_study?: string;
+    educator_role?: string;
+    profession?: string;
+    workplace?: string;
+    years_of_experience?: string;
+    agreed_educational_disclaimer?: boolean;
+    agreed_terms?: boolean;
   }) {
     try {
       const data = {};
@@ -256,6 +276,37 @@ export class UserRepository {
 
       if (avatar) {
         data['avatar'] = avatar;
+      }
+
+      if (account_type) {
+        data['account_type'] = account_type;
+      }
+      if (field_of_study) {
+        data['field_of_study'] = field_of_study;
+      }
+      if (institution) {
+        data['institution'] = institution;
+      }
+      if (year_of_study) {
+        data['year_of_study'] = year_of_study;
+      }
+      if (educator_role) {
+        data['educator_role'] = educator_role;
+      }
+      if (profession) {
+        data['profession'] = profession;
+      }
+      if (workplace) {
+        data['workplace'] = workplace;
+      }
+      if (years_of_experience) {
+        data['years_of_experience'] = years_of_experience;
+      }
+      if (agreed_educational_disclaimer !== undefined) {
+        data['agreed_educational_disclaimer'] = agreed_educational_disclaimer;
+      }
+      if (agreed_terms !== undefined) {
+        data['agreed_terms'] = agreed_terms;
       }
 
       const user = await prisma.user.create({

@@ -28,7 +28,13 @@ import { memoryStorage } from 'multer';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { AuthService } from './auth.service';
 import { LocalAuthGuard } from './guards/local-auth.guard';
-import { CreateUserDto } from './dto/create-user.dto';
+import {
+  CreateUserDto,
+  educatorRegistrationSchema,
+  healthcareProfessionalRegistrationSchema,
+  registrationExamples,
+  studentRegistrationSchema,
+} from './dto/create-user.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
@@ -41,6 +47,20 @@ import { LoginDto } from './dto/login.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { GetUser } from './decorators/get-user.decorator';
 
+const profileUpdateProperties = {
+  name: { type: 'string', example: 'John Doe' },
+  country: { type: 'string', example: 'Bangladesh' },
+  state: { type: 'string', example: 'Dhaka' },
+  city: { type: 'string', example: 'Dhaka' },
+  zip_code: { type: 'string', example: '123456' },
+  phone_number: { type: 'string', example: '+91 9876543210' },
+  address: { type: 'string', example: 'Dhaka, Bangladesh' },
+  gender: { type: 'string', example: 'male' },
+  date_of_birth: { type: 'string', example: '2001-11-14' },
+};
+
+const avatarProperty = { type: 'string', format: 'binary' };
+
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
@@ -51,7 +71,7 @@ export class AuthController {
     description:
       'Returns authenticated user profile data from the access token context.',
   })
-  @ApiBearerAuth()
+  @ApiBearerAuth('user_token')
   @ApiOkResponse({ description: 'User profile fetched successfully.' })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
   @UseGuards(JwtAuthGuard)
@@ -75,23 +95,18 @@ export class AuthController {
   @ApiOperation({
     summary: 'Step 1: Request registration (send OTP)',
     description:
-      'Creates a pending registration and sends OTP to the email. Frontend should call /register/verify after receiving OTP.',
+      'Creates a pending registration and sends OTP to the email. Use the example menu on the request body and choose Student, Educator, or Healthcare Professional. The body then shows only that account type’s fields. Frontend should call /register/verify after receiving OTP.',
   })
-  @ApiConsumes('multipart/form-data')
+  @ApiConsumes('application/json')
   @ApiBody({
     schema: {
-      type: 'object',
-      required: ['name', 'email', 'password'],
-      properties: {
-        name: { type: 'string', example: 'John Doe' },
-        email: { type: 'string', example: 'john.doe@example.com' },
-        phone_number: { type: 'string', example: '+1234567890' },
-        date_of_birth: { type: 'string', example: '1990-01-01' },
-        password: { type: 'string', example: 'password123' },
-        type: { type: 'string', example: 'user' },
-        avatar: { type: 'string', format: 'binary' },
-      },
+      oneOf: [
+        studentRegistrationSchema,
+        educatorRegistrationSchema,
+        healthcareProfessionalRegistrationSchema,
+      ],
     },
+    examples: registrationExamples,
   })
   @ApiOkResponse({ description: 'OTP sent successfully.' })
   @ApiBadRequestResponse({ description: 'Invalid registration input.' })
@@ -127,6 +142,16 @@ export class AuthController {
         password: data.password,
         type: data.type,
         avatar: avatar,
+        account_type: data.account_type,
+        field_of_study: data.field_of_study,
+        institution: data.institution,
+        year_of_study: data.year_of_study,
+        role: data.role,
+        profession: data.profession,
+        workplace: data.workplace,
+        years_of_experience: data.years_of_experience,
+        agreed_educational_disclaimer: data.agreed_educational_disclaimer,
+        agreed_terms: data.agreed_terms,
       });
 
       return response;
@@ -134,7 +159,7 @@ export class AuthController {
       if (error instanceof HttpException) {
         throw error;
       }
-      throw new HttpException(error?.message, HttpStatus.BAD_REQUEST);
+      throw new HttpException((error as Error).message, HttpStatus.BAD_REQUEST);
     }
   }
 
@@ -168,7 +193,7 @@ export class AuthController {
       if (error instanceof HttpException) {
         throw error;
       }
-      throw new HttpException(error?.message, HttpStatus.BAD_REQUEST);
+      throw new HttpException((error as Error).message, HttpStatus.BAD_REQUEST);
     }
   }
 
@@ -260,7 +285,7 @@ export class AuthController {
     } catch (error) {
       return {
         success: false,
-        message: error.message,
+        message: error instanceof Error ? error.message : 'Failed to login',
       };
     }
   }
@@ -270,7 +295,7 @@ export class AuthController {
     description:
       'Issues a new access token using an existing valid refresh token.',
   })
-  @ApiBearerAuth()
+  @ApiBearerAuth('user_token')
   @ApiBody({ type: RefreshTokenDto })
   @ApiOkResponse({ description: 'Token refreshed successfully.' })
   @ApiUnauthorizedResponse({ description: 'Invalid user token context.' })
@@ -289,7 +314,7 @@ export class AuthController {
     } catch (error) {
       return {
         success: false,
-        message: error.message,
+        message: error instanceof Error ? error.message : 'Failed to refresh token',
       };
     }
   }
@@ -298,7 +323,7 @@ export class AuthController {
     summary: 'Logout user',
     description: 'Revokes refresh token for current authenticated user.',
   })
-  @ApiBearerAuth()
+  @ApiBearerAuth('user_token')
   @ApiOkResponse({ description: 'Logged out successfully.' })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
   @UseGuards(JwtAuthGuard)
@@ -311,7 +336,7 @@ export class AuthController {
     } catch (error) {
       return {
         success: false,
-        message: error.message,
+        message: error instanceof Error ? error.message : 'Failed to logout',
       };
     }
   }
@@ -320,24 +345,23 @@ export class AuthController {
   @ApiOperation({
     summary: 'Update current user profile',
     description:
-      'Updates profile fields for authenticated user. Avatar should be sent as multipart file.',
+      'Updates the current profile fields and the extra fields for the logged-in account type. A student can update field of study, institution, and year of study. An educator can update role and institution. A healthcare professional can update profession, workplace, and years of experience. Fields for another account type are ignored. Avatar should be sent as a multipart file.',
   })
-  @ApiBearerAuth()
+  @ApiBearerAuth('user_token')
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
       type: 'object',
       properties: {
-        name: { type: 'string', example: 'John Doe' },
-        country: { type: 'string', example: 'Bangladesh' },
-        state: { type: 'string', example: 'Dhaka' },
-        city: { type: 'string', example: 'Dhaka' },
-        zip_code: { type: 'string', example: '123456' },
-        phone_number: { type: 'string', example: '+91 9876543210' },
-        address: { type: 'string', example: 'Dhaka, Bangladesh' },
-        gender: { type: 'string', example: 'male' },
-        date_of_birth: { type: 'string', example: '2001-11-14' },
-        avatar: { type: 'string', format: 'binary' },
+        ...profileUpdateProperties,
+        field_of_study: { type: 'string', example: 'Chiropractic' },
+        institution: { type: 'string', example: 'Example University' },
+        year_of_study: { type: 'string', example: 'Year 2' },
+        role: { type: 'string', example: 'Lecturer' },
+        profession: { type: 'string', example: 'Chiropractic' },
+        workplace: { type: 'string', example: 'City Clinic' },
+        years_of_experience: { type: 'string', example: '5-10' },
+        avatar: avatarProperty,
       },
     },
   })
@@ -519,7 +543,7 @@ export class AuthController {
     summary: 'Change password',
     description: 'Changes password for currently authenticated user.',
   })
-  @ApiBearerAuth()
+  @ApiBearerAuth('user_token')
   @ApiBody({
     schema: {
       type: 'object',
@@ -582,7 +606,7 @@ export class AuthController {
     summary: 'Request email change',
     description: 'Sends verification token/code for changing account email.',
   })
-  @ApiBearerAuth()
+  @ApiBearerAuth('user_token')
   @ApiBody({
     schema: {
       type: 'object',
@@ -620,7 +644,7 @@ export class AuthController {
     summary: 'Confirm email change',
     description: 'Applies email change using verification token/code.',
   })
-  @ApiBearerAuth()
+  @ApiBearerAuth('user_token')
   @ApiBody({
     schema: {
       type: 'object',
@@ -670,7 +694,7 @@ export class AuthController {
     summary: 'Generate 2FA secret',
     description: 'Returns 2FA setup secret/QR payload for authenticator apps.',
   })
-  @ApiBearerAuth()
+  @ApiBearerAuth('user_token')
   @ApiOkResponse({ description: '2FA secret generated.' })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
   @UseGuards(JwtAuthGuard)
@@ -682,7 +706,7 @@ export class AuthController {
     } catch (error) {
       return {
         success: false,
-        message: error.message,
+        message: error instanceof Error ? error.message : 'Failed to generate 2FA secret',
       };
     }
   }
@@ -692,7 +716,7 @@ export class AuthController {
     summary: 'Verify 2FA code',
     description: 'Verifies one-time token generated by authenticator app.',
   })
-  @ApiBearerAuth()
+  @ApiBearerAuth('user_token')
   @ApiBody({
     schema: {
       type: 'object',
@@ -714,7 +738,7 @@ export class AuthController {
     } catch (error) {
       return {
         success: false,
-        message: error.message,
+        message: error instanceof Error ? error.message : 'Failed to verify 2FA',
       };
     }
   }
@@ -724,7 +748,7 @@ export class AuthController {
     summary: 'Enable 2FA',
     description: 'Enables two-factor authentication for current user.',
   })
-  @ApiBearerAuth()
+  @ApiBearerAuth('user_token')
   @ApiOkResponse({ description: '2FA enabled.' })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
   @UseGuards(JwtAuthGuard)
@@ -736,7 +760,7 @@ export class AuthController {
     } catch (error) {
       return {
         success: false,
-        message: error.message,
+        message: error instanceof Error ? error.message : 'Failed to enable 2FA',
       };
     }
   }
@@ -746,7 +770,7 @@ export class AuthController {
     summary: 'Disable 2FA',
     description: 'Disables two-factor authentication for current user.',
   })
-  @ApiBearerAuth()
+  @ApiBearerAuth('user_token')
   @ApiOkResponse({ description: '2FA disabled.' })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
   @UseGuards(JwtAuthGuard)
@@ -758,7 +782,7 @@ export class AuthController {
     } catch (error) {
       return {
         success: false,
-        message: error.message,
+        message: error instanceof Error ? error.message : 'Failed to disable 2FA',
       };
     }
   }

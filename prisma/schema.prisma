@@ -70,6 +70,22 @@ model User {
   type              String?   @default("user")
   email_verified_at DateTime?
 
+  account_type AccountType?
+  // Student
+  field_of_study String?
+  year_of_study  String?
+  // Student and educator
+  institution String?
+  // Educator
+  educator_role String?
+  // Healthcare professional
+  profession          String?
+  workplace           String?
+  years_of_experience String?
+
+  agreed_educational_disclaimer Boolean @default(false)
+  agreed_terms                  Boolean @default(false)
+
   is_two_factor_enabled Int?    @default(0)
   two_factor_secret     String? // secret key for two factor authentication
 
@@ -265,6 +281,12 @@ model PaymentTransaction {
   paid_currency    String?
 
   @@map("payment_transactions")
+}
+
+enum AccountType {
+  student
+  educator
+  healthcare_professional
 }
 
 enum Interval {
