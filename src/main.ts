@@ -28,14 +28,32 @@ function getAppProfileFromEnv() {
     process.env.APP_DEVELOPER_NAME ||
     process.env.DEVELOPER_NAME ||
     process.env.AUTHOR_NAME ||
+    'Sazedul Islam' ||
     null;
   const developerEmail =
     process.env.APP_DEVELOPER_EMAIL ||
     process.env.DEVELOPER_EMAIL ||
     process.env.AUTHOR_EMAIL ||
+    'sazedulislam1237@gmail.com' ||
     null;
   const companyName =
-    process.env.APP_COMPANY || process.env.COMPANY_NAME || null;
+    process.env.APP_COMPANY ||
+    process.env.COMPANY_NAME ||
+    "Sazed Creation's" ||
+    null;
+
+  const developerPhone =
+    process.env.APP_DEVELOPER_PHONE ||
+    process.env.DEVELOPER_PHONE ||
+    process.env.AUTHOR_PHONE ||
+    '01786549126' ||
+    null;
+  const developerWebsite =
+    process.env.APP_DEVELOPER_WEBSITE ||
+    process.env.DEVELOPER_WEBSITE ||
+    process.env.AUTHOR_WEBSITE ||
+    'https://sazedulislam.me' ||
+    null;
 
   return {
     appName,
@@ -45,6 +63,8 @@ function getAppProfileFromEnv() {
     appVersion,
     developerName,
     developerEmail,
+    developerPhone,
+    developerWebsite,
     companyName,
   };
 }
@@ -61,6 +81,8 @@ function logProfessionalAppProfile(port: number) {
     `Company     : ${profile.companyName || 'not set'}`,
     `Developer   : ${profile.developerName || 'not set'}`,
     `Contact     : ${profile.developerEmail || 'not set'}`,
+    `Phone       : ${profile.developerPhone || 'not set'}`,
+    `Website     : ${profile.developerWebsite || 'not set'}`,
   ];
 
   bootstrapLogger.log('----------------------------------------');
