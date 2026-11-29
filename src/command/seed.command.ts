@@ -222,8 +222,8 @@ export class SeedCommand extends CommandRunner {
         // system role
         {
           id: '1',
-          title: 'Super Admin', // system admin, do not assign to a tenant/user
-          name: 'su_admin',
+          title: 'Super Admin', // system admin
+          name: 'super_admin',
         },
         // organization role
         {
@@ -233,18 +233,18 @@ export class SeedCommand extends CommandRunner {
         },
         {
           id: '3',
-          title: 'Project Manager',
-          name: 'project_manager',
+          title: 'Student',
+          name: 'student',
         },
         {
           id: '4',
-          title: 'Member',
-          name: 'member',
+          title: 'Educator',
+          name: 'educator',
         },
         {
           id: '5',
-          title: 'Viewer',
-          name: 'viewer',
+          title: 'Healthcare Professional',
+          name: 'healthcare_professional',
         },
       ],
     });

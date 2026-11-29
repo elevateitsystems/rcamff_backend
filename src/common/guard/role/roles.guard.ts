@@ -1,8 +1,7 @@
 import {
   CanActivate,
   ExecutionContext,
-  HttpException,
-  HttpStatus,
+  ForbiddenException,
   Injectable,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
@@ -20,25 +19,32 @@ export class RolesGuard implements CanActivate {
       context.getClass(),
     ]);
 
-    if (!requiredRoles) {
+    if (!requiredRoles || requiredRoles.length === 0) {
       return true;
     }
 
     const { user } = context.switchToHttp().getRequest();
-    
+    if (!user?.userId) {
+      return false;
+    }
+
     const userDetails = await UserRepository.getUserDetails(user.userId);
-    
     if (!userDetails) {
       return false;
     }
 
-    if (requiredRoles.some((role) => userDetails.type?.includes(role))) {
+    // Super admin can access everything.
+    if (userDetails.type === Role.SUPER_ADMIN) {
       return true;
-    } else {
-      throw new HttpException(
-        'You do not have permission to access this resource',
-        HttpStatus.FORBIDDEN,
-      );
     }
+
+    // Exact match only (no substring matching).
+    if (requiredRoles.includes(userDetails.type as Role)) {
+      return true;
+    }
+
+    throw new ForbiddenException(
+      'You do not have permission to access this resource',
+    );
   }
 }

@@ -3,8 +3,12 @@ import * as speakeasy from 'speakeasy';
 import * as QRCode from 'qrcode';
 import { PrismaClient } from '@prisma/client';
 import appConfig from '../../../config/app.config';
-import { ArrayHelper } from '../../helper/array.helper';
-import { Role } from '../../guard/role/role.enum';
+import {
+  DEFAULT_ROLE,
+  Role,
+  isMemberRole,
+  isValidRole,
+} from '../../guard/role/role.enum';
 
 const prisma = new PrismaClient();
 
@@ -88,7 +92,7 @@ export class UserRepository {
           username: username,
           email: email,
           password: password,
-          type: 'su_admin',
+          type: Role.SUPER_ADMIN,
         },
       });
       return user;
@@ -196,7 +200,7 @@ export class UserRepository {
     date_of_birth,
     password,
     role_id = null,
-    type = 'user',
+    type,
     avatar,
     account_type,
     field_of_study,
@@ -266,12 +270,23 @@ export class UserRepository {
         );
       }
 
-      if (type && ArrayHelper.inArray(type, Object.values(Role))) {
-        data['type'] = type;
+      // Role: explicit type wins, otherwise derive from account_type.
+      if (type !== undefined && type !== null && !isValidRole(type)) {
+        return {
+          success: false,
+          message: 'Invalid user type',
+        };
+      }
+      const resolvedType: Role = isValidRole(type)
+        ? type
+        : isMemberRole(account_type)
+          ? (account_type as Role)
+          : DEFAULT_ROLE;
+      data['type'] = resolvedType;
 
-        // if (type == Role.VENDOR) {
-        //   data['approved_at'] = DateHelper.now();
-        // }
+      // Keep account_type in sync for app users.
+      if (!account_type && isMemberRole(resolvedType)) {
+        account_type = resolvedType;
       }
 
       if (avatar) {
@@ -355,7 +370,7 @@ export class UserRepository {
       email,
       password,
       role_id = null,
-      type = 'user',
+      type,
     }: {
       name?: string;
       email?: string;
@@ -391,13 +406,16 @@ export class UserRepository {
         );
       }
 
-      if (ArrayHelper.inArray(type, Object.values(Role))) {
+      if (type !== undefined && type !== null) {
+        if (!isValidRole(type)) {
+          return {
+            success: false,
+            message: 'Invalid user type',
+          };
+        }
         data['type'] = type;
-      } else {
-        return {
-          success: false,
-          message: 'Invalid user type',
-        };
+        // Keep account_type in sync: app users mirror their role, admins have none.
+        data['account_type'] = isMemberRole(type) ? type : null;
       }
 
       const existUser = await prisma.user.findFirst({
@@ -552,39 +570,6 @@ export class UserRepository {
       return isValid;
     } else {
       return false;
-    }
-  }
-
-  // convert user type to admin/vendor
-  static async convertTo(user_id: string, type: string = 'vendor') {
-    try {
-      const userDetails = await UserRepository.getUserDetails(user_id);
-      if (!userDetails) {
-        return {
-          success: false,
-          message: 'User not found',
-        };
-      }
-      if (userDetails.type == 'vendor') {
-        return {
-          success: false,
-          message: 'User is already a vendor',
-        };
-      }
-      await prisma.user.update({
-        where: { id: user_id },
-        data: { type: type },
-      });
-
-      return {
-        success: true,
-        message: 'Converted to ' + type + ' successfully',
-      };
-    } catch (error) {
-      return {
-        success: false,
-        message: error.message,
-      };
     }
   }
 

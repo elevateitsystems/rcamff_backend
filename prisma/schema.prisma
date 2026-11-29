@@ -67,7 +67,8 @@ model User {
   // billing id. e.g. stripe customer id
   billing_id String?
 
-  type              String?   @default("user")
+  // role: super_admin | admin | student | educator | healthcare_professional
+  type              String?   @default("student")
   email_verified_at DateTime?
 
   account_type AccountType?

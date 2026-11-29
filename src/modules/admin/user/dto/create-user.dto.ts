@@ -1,11 +1,13 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsEmail,
+  IsIn,
   IsNotEmpty,
   IsOptional,
   IsString,
   MinLength,
 } from 'class-validator';
+import { Role } from '../../../../common/guard/role/role.enum';
 
 export class CreateUserAdminDto {
   @IsNotEmpty()
@@ -34,12 +36,14 @@ export class CreateUserAdminDto {
   password: string;
 
   @IsOptional()
-  @IsString()
+  @IsIn(Object.values(Role))
   @ApiPropertyOptional({
-    description: 'The type of the user',
-    example: 'user',
+    description:
+      'User role. Only a super admin can assign admin or super_admin. Defaults to student.',
+    enum: Role,
+    example: Role.STUDENT,
   })
-  type?: string;
+  type?: Role;
 
   @IsOptional()
   @IsString()

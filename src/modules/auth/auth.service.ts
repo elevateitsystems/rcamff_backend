@@ -10,7 +10,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import Redis from 'ioredis';
-import { Prisma } from '@prisma/client';
+import { AccountType, Prisma } from '@prisma/client';
 
 //internal imports
 import appConfig from '../../config/app.config';
@@ -25,6 +25,7 @@ import { StripePayment } from '../../common/lib/Payment/stripe/StripePayment';
 import { StringHelper } from '../../common/helper/string.helper';
 import { CreateUserDto } from './dto/create-user.dto';
 import { NotificationRepository } from '../../common/repository/notification/notification.repository';
+import { DEFAULT_ROLE } from '../../common/guard/role/role.enum';
 
 @Injectable()
 export class AuthService {
@@ -259,7 +260,6 @@ export class AuthService {
     phone_number,
     date_of_birth,
     password,
-    type,
     avatar,
     account_type,
     field_of_study,
@@ -276,7 +276,6 @@ export class AuthService {
     email: string;
     password: string;
     phone_number?: string;
-    type?: string;
     date_of_birth?: string;
     avatar?: Express.Multer.File;
     account_type: string;
@@ -319,7 +318,8 @@ export class AuthService {
         phone_number,
         date_of_birth,
         password,
-        type,
+        // Role is derived from account_type; clients can never pick it.
+        type: account_type,
         account_type,
         field_of_study:
           account_type === 'student' ? field_of_study : undefined,
@@ -443,7 +443,7 @@ export class AuthService {
           ? DateHelper.format(registrationData.date_of_birth)
           : undefined,
         password: registrationData.password,
-        type: registrationData.type,
+        type: registrationData.account_type,
         avatar: mediaUrl,
         account_type: registrationData.account_type,
         field_of_study: registrationData.field_of_study,
@@ -1483,6 +1483,8 @@ export class AuthService {
         name: [firstName, lastName].filter(Boolean).join(' ').trim() || null,
         avatar: avatar,
         email_verified_at: email ? new Date() : undefined,
+        type: DEFAULT_ROLE,
+        account_type: AccountType.student,
       };
 
       try {
@@ -1606,6 +1608,8 @@ export class AuthService {
         last_name: lastName,
         name: [firstName, lastName].filter(Boolean).join(' ').trim() || null,
         email_verified_at: new Date(),
+        type: DEFAULT_ROLE,
+        account_type: AccountType.student,
       };
 
       try {

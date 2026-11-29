@@ -175,14 +175,6 @@ export class CreateUserDto {
 
   @IsOptional()
   @ApiProperty({
-    description: 'System user type',
-    example: 'user',
-    required: false,
-  })
-  type?: string;
-
-  @IsOptional()
-  @ApiProperty({
     description: 'Avatar path',
     example: 'uploads/avatar12345.png',
     required: false,

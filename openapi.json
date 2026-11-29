@@ -1913,7 +1913,14 @@
             "in": "query",
             "description": "User type filter.",
             "schema": {
-              "example": "coach"
+              "enum": [
+                "super_admin",
+                "admin",
+                "student",
+                "educator",
+                "healthcare_professional"
+              ],
+              "type": "string"
             }
           },
           {
@@ -3880,8 +3887,15 @@
           },
           "type": {
             "type": "string",
-            "description": "The type of the user",
-            "example": "user"
+            "description": "User role. Only a super admin can assign admin or super_admin. Defaults to student.",
+            "enum": [
+              "super_admin",
+              "admin",
+              "student",
+              "educator",
+              "healthcare_professional"
+            ],
+            "example": "student"
           },
           "avatar": {
             "type": "string",
@@ -3930,8 +3944,15 @@
           },
           "type": {
             "type": "string",
-            "description": "The type of the user",
-            "example": "user"
+            "description": "User role. Only a super admin can assign admin or super_admin. Defaults to student.",
+            "enum": [
+              "super_admin",
+              "admin",
+              "student",
+              "educator",
+              "healthcare_professional"
+            ],
+            "example": "student"
           },
           "avatar": {
             "type": "string",

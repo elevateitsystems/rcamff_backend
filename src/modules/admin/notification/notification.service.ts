@@ -3,7 +3,7 @@ import { PrismaService } from '../../../prisma/prisma.service';
 import { SazedStorage } from '../../../common/lib/Disk/SazedStorage';
 import appConfig from '../../../config/app.config';
 import { UserRepository } from '../../../common/repository/user/user.repository';
-import { Role } from '../../../common/guard/role/role.enum';
+import { isAdminRole } from '../../../common/guard/role/role.enum';
 
 @Injectable()
 export class NotificationService {
@@ -14,7 +14,7 @@ export class NotificationService {
       const where_condition = {};
       const userDetails = await UserRepository.getUserDetails(user_id);
 
-      if (userDetails.type == Role.ADMIN) {
+      if (isAdminRole(userDetails.type)) {
         where_condition['OR'] = [
           { receiver_id: { equals: user_id } },
           { receiver_id: { equals: null } },

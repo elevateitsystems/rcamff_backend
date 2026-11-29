@@ -140,7 +140,6 @@ export class AuthController {
         phone_number: data.phone_number,
         date_of_birth: data.date_of_birth,
         password: data.password,
-        type: data.type,
         avatar: avatar,
         account_type: data.account_type,
         field_of_study: data.field_of_study,
