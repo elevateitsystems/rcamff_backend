@@ -8,6 +8,7 @@ import {
   Delete,
   UseGuards,
   Query,
+  HttpException,
 } from '@nestjs/common';
 import { UserService } from './user.service';
 import { CreateUserAdminDto } from './dto/create-user.dto';
@@ -27,6 +28,7 @@ import { Role } from '../../../common/guard/role/role.enum';
 import { Roles } from '../../../common/guard/role/roles.decorator';
 import { RolesGuard } from '../../../common/guard/role/roles.guard';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { GetUser } from '../../auth/decorators/get-user.decorator';
 
 @ApiBearerAuth()
 @ApiTags('Admin User Management')
@@ -45,11 +47,15 @@ export class UserController {
   @ApiBadRequestResponse({ description: 'Invalid user payload.' })
   @ApiUnauthorizedResponse({ description: 'Unauthorized request.' })
   @Post()
-  async create(@Body() createUserAdminDto: CreateUserAdminDto) {
+  async create(
+    @GetUser('userId') actorId: string,
+    @Body() createUserAdminDto: CreateUserAdminDto,
+  ) {
     try {
-      const user = await this.userService.create(createUserAdminDto);
+      const user = await this.userService.create(actorId, createUserAdminDto);
       return user;
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       return {
         success: false,
         message: error.message,
@@ -62,7 +68,7 @@ export class UserController {
     description: 'Returns users with optional search/type/approval filtering.',
   })
   @ApiQuery({ name: 'q', required: false, description: 'Search text.', example: 'john' })
-  @ApiQuery({ name: 'type', required: false, description: 'User type filter.', example: 'coach' })
+  @ApiQuery({ name: 'type', required: false, description: 'User type filter.', example: 'student', enum: Role })
   @ApiQuery({ name: 'approved', required: false, description: 'Approval status filter.', example: '1' })
   @ApiOkResponse({ description: 'Users fetched successfully.' })
   @ApiUnauthorizedResponse({ description: 'Unauthorized request.' })
@@ -162,11 +168,20 @@ export class UserController {
   @ApiBadRequestResponse({ description: 'Invalid user id or payload.' })
   @ApiUnauthorizedResponse({ description: 'Unauthorized request.' })
   @Patch(':id')
-  async update(@Param('id') id: string, @Body() updateUserAdminDto: UpdateUserAdminDto) {
+  async update(
+    @GetUser('userId') actorId: string,
+    @Param('id') id: string,
+    @Body() updateUserAdminDto: UpdateUserAdminDto,
+  ) {
     try {
-      const user = await this.userService.update(id, updateUserAdminDto);
+      const user = await this.userService.update(
+        actorId,
+        id,
+        updateUserAdminDto,
+      );
       return user;
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       return {
         success: false,
         message: error.message,
@@ -183,11 +198,12 @@ export class UserController {
   @ApiBadRequestResponse({ description: 'Invalid user id.' })
   @ApiUnauthorizedResponse({ description: 'Unauthorized request.' })
   @Delete(':id')
-  async remove(@Param('id') id: string) {
+  async remove(@GetUser('userId') actorId: string, @Param('id') id: string) {
     try {
-      const user = await this.userService.remove(id);
+      const user = await this.userService.remove(actorId, id);
       return user;
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       return {
         success: false,
         message: error.message,

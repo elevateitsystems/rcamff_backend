@@ -2,8 +2,9 @@ name: backend-common-infra
 
 services:
   minio:
-    image: quay.io/minio/aistor/minio:RELEASE.2026-08-07T18-34-35Z
+    image: cgr.dev/chainguard/minio:latest
     container_name: minio-server
+    user: "0:0"
     ports:
       - '9000:9000'
       - '9001:9001'
@@ -12,17 +13,28 @@ services:
       MINIO_ROOT_PASSWORD: minioadmin
     command: server /data --console-address ":9001"
 
-  minio-client:
-    image: quay.io/minio/aistor/mc:latest
-    container_name: minio-client
+  minio-bucket:
+    image: cgr.dev/chainguard/minio-client:latest
+    container_name: minio-bucket
     depends_on:
       - minio
-    entrypoint:
-      - /bin/sh
-      - -c
-      - |
-        mc alias set local http://minio:9000 minioadmin minioadmin
-        tail -f /dev/null
+    environment:
+      MC_HOST_local: http://minioadmin:minioadmin@minio:9000
+    entrypoint: ["/usr/bin/mc"]
+    command: ["mb", "--ignore-existing", "local/sazed"]
+    restart: on-failure
+
+  minio-policy:
+    image: cgr.dev/chainguard/minio-client:latest
+    container_name: minio-policy
+    depends_on:
+      minio-bucket:
+        condition: service_completed_successfully
+    environment:
+      MC_HOST_local: http://minioadmin:minioadmin@minio:9000
+    entrypoint: ["/usr/bin/mc"]
+    command: ["anonymous", "set", "download", "local/sazed"]
+    restart: on-failure
 
   redis:
     image: redis:latest

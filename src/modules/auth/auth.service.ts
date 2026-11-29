@@ -10,7 +10,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import Redis from 'ioredis';
-import { Prisma } from '@prisma/client';
+import { AccountType, Prisma } from '@prisma/client';
 
 //internal imports
 import appConfig from '../../config/app.config';
@@ -25,6 +25,7 @@ import { StripePayment } from '../../common/lib/Payment/stripe/StripePayment';
 import { StringHelper } from '../../common/helper/string.helper';
 import { CreateUserDto } from './dto/create-user.dto';
 import { NotificationRepository } from '../../common/repository/notification/notification.repository';
+import { DEFAULT_ROLE } from '../../common/guard/role/role.enum';
 
 @Injectable()
 export class AuthService {
@@ -210,6 +211,14 @@ export class AuthService {
           state: true,
           country: true,
           type: true,
+          account_type: true,
+          field_of_study: true,
+          institution: true,
+          year_of_study: true,
+          educator_role: true,
+          profession: true,
+          workplace: true,
+          years_of_experience: true,
           gender: true,
           date_of_birth: true,
           created_at: true,
@@ -251,16 +260,34 @@ export class AuthService {
     phone_number,
     date_of_birth,
     password,
-    type,
     avatar,
+    account_type,
+    field_of_study,
+    institution,
+    year_of_study,
+    role,
+    profession,
+    workplace,
+    years_of_experience,
+    agreed_educational_disclaimer,
+    agreed_terms,
   }: {
     name: string;
     email: string;
     password: string;
     phone_number?: string;
-    type?: string;
     date_of_birth?: string;
     avatar?: Express.Multer.File;
+    account_type: string;
+    field_of_study?: string;
+    institution?: string;
+    year_of_study?: string;
+    role?: string;
+    profession?: string;
+    workplace?: string;
+    years_of_experience?: string;
+    agreed_educational_disclaimer: boolean;
+    agreed_terms: boolean;
   }) {
     try {
       // Check if email already exists
@@ -291,7 +318,28 @@ export class AuthService {
         phone_number,
         date_of_birth,
         password,
-        type,
+        // Role is derived from account_type; clients can never pick it.
+        type: account_type,
+        account_type,
+        field_of_study:
+          account_type === 'student' ? field_of_study : undefined,
+        institution:
+          account_type === 'student' || account_type === 'educator'
+            ? institution
+            : undefined,
+        year_of_study:
+          account_type === 'student' ? year_of_study : undefined,
+        educator_role: account_type === 'educator' ? role : undefined,
+        profession:
+          account_type === 'healthcare_professional' ? profession : undefined,
+        workplace:
+          account_type === 'healthcare_professional' ? workplace : undefined,
+        years_of_experience:
+          account_type === 'healthcare_professional'
+            ? years_of_experience
+            : undefined,
+        agreed_educational_disclaimer,
+        agreed_terms,
         avatarBuffer: avatar?.buffer ? avatar.buffer.toString('base64') : null,
         avatarOriginalName: avatar?.originalname || null,
       };
@@ -395,8 +443,19 @@ export class AuthService {
           ? DateHelper.format(registrationData.date_of_birth)
           : undefined,
         password: registrationData.password,
-        type: registrationData.type,
+        type: registrationData.account_type,
         avatar: mediaUrl,
+        account_type: registrationData.account_type,
+        field_of_study: registrationData.field_of_study,
+        institution: registrationData.institution,
+        year_of_study: registrationData.year_of_study,
+        educator_role: registrationData.educator_role,
+        profession: registrationData.profession,
+        workplace: registrationData.workplace,
+        years_of_experience: registrationData.years_of_experience,
+        agreed_educational_disclaimer:
+          registrationData.agreed_educational_disclaimer,
+        agreed_terms: registrationData.agreed_terms,
       });
 
       console.log('User creation result:', user);
@@ -496,6 +555,44 @@ export class AuthService {
         data.date_of_birth = DateHelper.format(updateUserDto.date_of_birth);
       }
 
+      const currentUser = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { account_type: true },
+      });
+
+      if (!currentUser) {
+        return { success: false, message: 'User not found' };
+      }
+
+      if (currentUser.account_type === 'student') {
+        if (updateUserDto.field_of_study) {
+          data.field_of_study = updateUserDto.field_of_study;
+        }
+        if (updateUserDto.institution) {
+          data.institution = updateUserDto.institution;
+        }
+        if (updateUserDto.year_of_study) {
+          data.year_of_study = updateUserDto.year_of_study;
+        }
+      } else if (currentUser.account_type === 'educator') {
+        if (updateUserDto.role) {
+          data.educator_role = updateUserDto.role;
+        }
+        if (updateUserDto.institution) {
+          data.institution = updateUserDto.institution;
+        }
+      } else if (currentUser.account_type === 'healthcare_professional') {
+        if (updateUserDto.profession) {
+          data.profession = updateUserDto.profession;
+        }
+        if (updateUserDto.workplace) {
+          data.workplace = updateUserDto.workplace;
+        }
+        if (updateUserDto.years_of_experience) {
+          data.years_of_experience = updateUserDto.years_of_experience;
+        }
+      }
+
       let mediaUrl: string | undefined;
 
       if (avatar?.buffer) {
@@ -571,7 +668,8 @@ export class AuthService {
     } catch (error) {
       return {
         success: false,
-        message: error.message,
+        message:
+          error instanceof Error ? error.message : 'Failed to update user',
       };
     }
   }
@@ -1385,6 +1483,8 @@ export class AuthService {
         name: [firstName, lastName].filter(Boolean).join(' ').trim() || null,
         avatar: avatar,
         email_verified_at: email ? new Date() : undefined,
+        type: DEFAULT_ROLE,
+        account_type: AccountType.student,
       };
 
       try {
@@ -1508,6 +1608,8 @@ export class AuthService {
         last_name: lastName,
         name: [firstName, lastName].filter(Boolean).join(' ').trim() || null,
         email_verified_at: new Date(),
+        type: DEFAULT_ROLE,
+        account_type: AccountType.student,
       };
 
       try {

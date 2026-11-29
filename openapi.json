@@ -123,7 +123,7 @@
         },
         "security": [
           {
-            "bearer": []
+            "user_token": []
           }
         ],
         "summary": "Get current user profile",
@@ -134,48 +134,242 @@
     },
     "/api/auth/register/request": {
       "post": {
-        "description": "Creates a pending registration and sends OTP to the email. Frontend should call /register/verify after receiving OTP.",
+        "description": "Creates a pending registration and sends OTP to the email. Use the example menu on the request body and choose Student, Educator, or Healthcare Professional. The body then shows only that account type’s fields. Frontend should call /register/verify after receiving OTP.",
         "operationId": "AuthController_requestRegistration",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
-            "multipart/form-data": {
+            "application/json": {
               "schema": {
-                "type": "object",
-                "required": [
-                  "name",
-                  "email",
-                  "password"
-                ],
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "example": "John Doe"
+                "oneOf": [
+                  {
+                    "title": "Student",
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "email",
+                      "account_type",
+                      "password",
+                      "password_confirmation",
+                      "agreed_educational_disclaimer",
+                      "agreed_terms",
+                      "field_of_study",
+                      "institution",
+                      "year_of_study"
+                    ],
+                    "properties": {
+                      "account_type": {
+                        "type": "string",
+                        "enum": [
+                          "student"
+                        ],
+                        "example": "student"
+                      },
+                      "name": {
+                        "type": "string",
+                        "example": "Sarah Jenkins"
+                      },
+                      "email": {
+                        "type": "string",
+                        "example": "name@example.edu"
+                      },
+                      "password": {
+                        "type": "string",
+                        "example": "password123",
+                        "minLength": 8
+                      },
+                      "password_confirmation": {
+                        "type": "string",
+                        "example": "password123"
+                      },
+                      "agreed_educational_disclaimer": {
+                        "type": "boolean",
+                        "example": true
+                      },
+                      "agreed_terms": {
+                        "type": "boolean",
+                        "example": true
+                      },
+                      "field_of_study": {
+                        "type": "string",
+                        "example": "Chiropractic"
+                      },
+                      "institution": {
+                        "type": "string",
+                        "example": "Example University"
+                      },
+                      "year_of_study": {
+                        "type": "string",
+                        "example": "Year 2"
+                      }
+                    }
                   },
-                  "email": {
-                    "type": "string",
-                    "example": "john.doe@example.com"
+                  {
+                    "title": "Educator",
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "email",
+                      "account_type",
+                      "password",
+                      "password_confirmation",
+                      "agreed_educational_disclaimer",
+                      "agreed_terms",
+                      "role",
+                      "institution"
+                    ],
+                    "properties": {
+                      "account_type": {
+                        "type": "string",
+                        "enum": [
+                          "educator"
+                        ],
+                        "example": "educator"
+                      },
+                      "name": {
+                        "type": "string",
+                        "example": "Sarah Jenkins"
+                      },
+                      "email": {
+                        "type": "string",
+                        "example": "name@example.edu"
+                      },
+                      "password": {
+                        "type": "string",
+                        "example": "password123",
+                        "minLength": 8
+                      },
+                      "password_confirmation": {
+                        "type": "string",
+                        "example": "password123"
+                      },
+                      "agreed_educational_disclaimer": {
+                        "type": "boolean",
+                        "example": true
+                      },
+                      "agreed_terms": {
+                        "type": "boolean",
+                        "example": true
+                      },
+                      "role": {
+                        "type": "string",
+                        "example": "Lecturer"
+                      },
+                      "institution": {
+                        "type": "string",
+                        "example": "Example University"
+                      }
+                    }
                   },
-                  "phone_number": {
-                    "type": "string",
-                    "example": "+1234567890"
-                  },
-                  "date_of_birth": {
-                    "type": "string",
-                    "example": "1990-01-01"
-                  },
-                  "password": {
-                    "type": "string",
-                    "example": "password123"
-                  },
-                  "type": {
-                    "type": "string",
-                    "example": "user"
-                  },
-                  "avatar": {
-                    "type": "string",
-                    "format": "binary"
+                  {
+                    "title": "Healthcare Professional",
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "email",
+                      "account_type",
+                      "password",
+                      "password_confirmation",
+                      "agreed_educational_disclaimer",
+                      "agreed_terms",
+                      "profession"
+                    ],
+                    "properties": {
+                      "account_type": {
+                        "type": "string",
+                        "enum": [
+                          "healthcare_professional"
+                        ],
+                        "example": "healthcare_professional"
+                      },
+                      "name": {
+                        "type": "string",
+                        "example": "Sarah Jenkins"
+                      },
+                      "email": {
+                        "type": "string",
+                        "example": "name@example.edu"
+                      },
+                      "password": {
+                        "type": "string",
+                        "example": "password123",
+                        "minLength": 8
+                      },
+                      "password_confirmation": {
+                        "type": "string",
+                        "example": "password123"
+                      },
+                      "agreed_educational_disclaimer": {
+                        "type": "boolean",
+                        "example": true
+                      },
+                      "agreed_terms": {
+                        "type": "boolean",
+                        "example": true
+                      },
+                      "profession": {
+                        "type": "string",
+                        "example": "Chiropractic"
+                      },
+                      "workplace": {
+                        "type": "string",
+                        "example": "City Clinic"
+                      },
+                      "years_of_experience": {
+                        "type": "string",
+                        "example": "5-10"
+                      }
+                    }
+                  }
+                ]
+              },
+              "examples": {
+                "Student": {
+                  "summary": "Student",
+                  "description": "Shows field of study, institution, and year of study.",
+                  "value": {
+                    "account_type": "student",
+                    "name": "John Doe",
+                    "email": "john.doe@example.com",
+                    "password": "password123",
+                    "password_confirmation": "password123",
+                    "agreed_educational_disclaimer": true,
+                    "agreed_terms": true,
+                    "field_of_study": "Chiropractic",
+                    "institution": "Example University",
+                    "year_of_study": "Year 2"
+                  }
+                },
+                "Educator": {
+                  "summary": "Educator",
+                  "description": "Shows role and institution.",
+                  "value": {
+                    "account_type": "educator",
+                    "name": "Sarah Jenkins",
+                    "email": "sarah.jenkins@example.com",
+                    "password": "password123",
+                    "password_confirmation": "password123",
+                    "agreed_educational_disclaimer": true,
+                    "agreed_terms": true,
+                    "role": "Lecturer",
+                    "institution": "Example University"
+                  }
+                },
+                "HealthcareProfessional": {
+                  "summary": "Healthcare Professional",
+                  "description": "Shows profession, and optional workplace and years of experience.",
+                  "value": {
+                    "account_type": "healthcare_professional",
+                    "name": "Jane Smith",
+                    "email": "jane.smith@example.com",
+                    "password": "password123",
+                    "password_confirmation": "password123",
+                    "agreed_educational_disclaimer": true,
+                    "agreed_terms": true,
+                    "profession": "Chiropractic",
+                    "workplace": "City Clinic",
+                    "years_of_experience": "5-10"
                   }
                 }
               }
@@ -279,7 +473,7 @@
         },
         "security": [
           {
-            "bearer": []
+            "user_token": []
           }
         ],
         "summary": "Refresh token",
@@ -303,7 +497,7 @@
         },
         "security": [
           {
-            "bearer": []
+            "user_token": []
           }
         ],
         "summary": "Logout user",
@@ -314,7 +508,7 @@
     },
     "/api/auth/update": {
       "patch": {
-        "description": "Updates profile fields for authenticated user. Avatar should be sent as multipart file.",
+        "description": "Updates the current profile fields and the extra fields for the logged-in account type. A student can update field of study, institution, and year of study. An educator can update role and institution. A healthcare professional can update profession, workplace, and years of experience. Fields for another account type are ignored. Avatar should be sent as a multipart file.",
         "operationId": "AuthController_updateUser",
         "parameters": [],
         "requestBody": {
@@ -360,6 +554,34 @@
                     "type": "string",
                     "example": "2001-11-14"
                   },
+                  "field_of_study": {
+                    "type": "string",
+                    "example": "Chiropractic"
+                  },
+                  "institution": {
+                    "type": "string",
+                    "example": "Example University"
+                  },
+                  "year_of_study": {
+                    "type": "string",
+                    "example": "Year 2"
+                  },
+                  "role": {
+                    "type": "string",
+                    "example": "Lecturer"
+                  },
+                  "profession": {
+                    "type": "string",
+                    "example": "Chiropractic"
+                  },
+                  "workplace": {
+                    "type": "string",
+                    "example": "City Clinic"
+                  },
+                  "years_of_experience": {
+                    "type": "string",
+                    "example": "5-10"
+                  },
                   "avatar": {
                     "type": "string",
                     "format": "binary"
@@ -379,7 +601,7 @@
         },
         "security": [
           {
-            "bearer": []
+            "user_token": []
           }
         ],
         "summary": "Update current user profile",
@@ -583,7 +805,7 @@
         },
         "security": [
           {
-            "bearer": []
+            "user_token": []
           }
         ],
         "summary": "Change password",
@@ -1691,7 +1913,14 @@
             "in": "query",
             "description": "User type filter.",
             "schema": {
-              "example": "coach"
+              "enum": [
+                "super_admin",
+                "admin",
+                "student",
+                "educator",
+                "healthcare_professional"
+              ],
+              "type": "string"
             }
           },
           {
@@ -3658,8 +3887,15 @@
           },
           "type": {
             "type": "string",
-            "description": "The type of the user",
-            "example": "user"
+            "description": "User role. Only a super admin can assign admin or super_admin. Defaults to student.",
+            "enum": [
+              "super_admin",
+              "admin",
+              "student",
+              "educator",
+              "healthcare_professional"
+            ],
+            "example": "student"
           },
           "avatar": {
             "type": "string",
@@ -3708,8 +3944,15 @@
           },
           "type": {
             "type": "string",
-            "description": "The type of the user",
-            "example": "user"
+            "description": "User role. Only a super admin can assign admin or super_admin. Defaults to student.",
+            "enum": [
+              "super_admin",
+              "admin",
+              "student",
+              "educator",
+              "healthcare_professional"
+            ],
+            "example": "student"
           },
           "avatar": {
             "type": "string",

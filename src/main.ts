@@ -278,7 +278,9 @@ async function bootstrap() {
               }
 
               var key =
-                type === 'su_admin' || 'admin' ? 'admin_token' : 'user_token';
+                type === 'super_admin' || type === 'admin'
+                  ? 'admin_token'
+                  : 'user_token';
 
               var ui = (window as any).ui;
 
