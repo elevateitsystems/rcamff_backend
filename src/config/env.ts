@@ -1,0 +1,109 @@
+import { z } from 'zod';
+
+/** Treat empty strings from .env as "not set". */
+const optional = <T extends z.ZodTypeAny>(schema: T) =>
+  z.preprocess((v) => (v === '' ? undefined : v), schema.optional());
+
+const bool = (fallback: boolean) =>
+  z.preprocess(
+    (v) =>
+      v === '' || v === undefined
+        ? fallback
+        : String(v).toLowerCase() === 'true',
+    z.boolean(),
+  );
+
+const url = z.string().url();
+
+const envSchema = z
+  .object({
+    APP_ENV: z
+      .enum(['development', 'test', 'production'])
+      .default('development'),
+    APP_NAME: z.string().min(1).default('WriteXrayReports'),
+    PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+
+    /** Public URL of this API, e.g. https://api.writexrayreports.com */
+    APP_URL: url,
+    /** Public URL of the frontend, used in email links and as the default CORS origin. */
+    CLIENT_APP_URL: url,
+    /** Extra allowed browser origins (comma separated). CLIENT_APP_URL is always allowed. */
+    CORS_ORIGINS: optional(z.string()),
+
+    /** Number of reverse proxies in front of the app (nginx = 1). Needed for real client IPs. */
+    TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(1),
+
+    DATABASE_URL: z.string().min(1),
+
+    REDIS_HOST: z.string().min(1).default('127.0.0.1'),
+    REDIS_PORT: z.coerce.number().int().default(6379),
+    REDIS_DB: z.coerce.number().int().min(0).max(15).default(0),
+    REDIS_USERNAME: optional(z.string()),
+    REDIS_PASSWORD: optional(z.string()),
+
+    // Sessions
+    SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+    SESSION_IDLE_DAYS: z.coerce.number().int().min(1).max(90).default(14),
+    /** Secure cookies (HTTPS only). Forced on in production. */
+    COOKIE_SECURE: optional(z.string()),
+
+    // Mail (required in production; in development emails are logged instead of sent)
+    MAIL_HOST: optional(z.string()),
+    MAIL_PORT: z.coerce.number().int().default(587),
+    MAIL_USERNAME: optional(z.string()),
+    MAIL_PASSWORD: optional(z.string()),
+    MAIL_FROM_ADDRESS: optional(z.string().email()),
+    MAIL_FROM_NAME: optional(z.string()),
+
+    SWAGGER_ENABLED: optional(z.string()),
+  })
+  .transform((e) => {
+    const isProd = e.APP_ENV === 'production';
+    const origins = new Set<string>([new URL(e.CLIENT_APP_URL).origin]);
+    for (const o of (e.CORS_ORIGINS ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)) {
+      origins.add(new URL(o).origin);
+    }
+    return {
+      ...e,
+      isProd,
+      corsOrigins: [...origins],
+      cookieSecure: isProd ? true : bool(false).parse(e.COOKIE_SECURE),
+      swaggerEnabled: bool(!isProd).parse(e.SWAGGER_ENABLED),
+      mailConfigured: Boolean(
+        e.MAIL_HOST &&
+          e.MAIL_USERNAME &&
+          e.MAIL_PASSWORD &&
+          e.MAIL_FROM_ADDRESS,
+      ),
+    };
+  })
+  .superRefine((e, ctx) => {
+    if (!e.isProd) return;
+    const fail = (message: string) =>
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message });
+    if (!e.APP_URL.startsWith('https://'))
+      fail('APP_URL must use https:// in production');
+    if (!e.CLIENT_APP_URL.startsWith('https://'))
+      fail('CLIENT_APP_URL must use https:// in production');
+    if (!e.mailConfigured)
+      fail(
+        'MAIL_HOST, MAIL_USERNAME, MAIL_PASSWORD and MAIL_FROM_ADDRESS are required in production',
+      );
+  });
+
+export type Env = z.infer<typeof envSchema>;
+
+/** Used by ConfigModule: fails fast at startup with a readable list of problems. */
+export function validateEnv(raw: Record<string, unknown>): Env {
+  const parsed = envSchema.safeParse(raw);
+  if (!parsed.success) {
+    const problems = parsed.error.issues
+      .map((i) => `  - ${i.path.join('.') || 'env'}: ${i.message}`)
+      .join('\n');
+    throw new Error(`Invalid environment configuration:\n${problems}`);
+  }
+  return parsed.data;
+}

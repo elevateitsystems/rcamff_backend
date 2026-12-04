@@ -1,6 +1,8 @@
+// WriteXrayReports — database schema
+// Field names are camelCase (API contract); columns are snake_case via @map.
+
 generator client {
-  provider        = "prisma-client-js"
-  previewFeatures = ["fullTextSearchPostgres"]
+  provider = "prisma-client-js"
 }
 
 datasource db {
@@ -8,711 +10,140 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Account {
-  id         String   @id @default(cuid())
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now())
+// ─────────────────────────────── Enums ───────────────────────────────
 
-  user_id String
-  user    User   @relation(fields: [user_id], references: [id], onDelete: Cascade)
-
-  type                String?
-  provider            String?
-  provider_account_id String?
-  refresh_token       String?
-  access_token        String?
-  expires_at          DateTime?
-  token_type          String?
-  scope               String?
-  id_token            String?
-  session_state       String?
-
-  @@unique([provider, provider_account_id])
-  @@map("accounts")
+/// Access control. super_admin is internal and is exposed to the frontend as "admin".
+enum UserRole {
+  student
+  educator // faculty record (contributor / reviewer)
+  admin
+  super_admin
 }
 
-model User {
-  id         String    @id @default(cuid())
-  created_at DateTime  @default(now())
-  updated_at DateTime  @default(now())
-  deleted_at DateTime?
-  status     Int?      @default(1) @db.SmallInt
-
-  approved_at  DateTime?
-  availability String?
-
-  google_id   String? @unique
-  facebook_id String? @unique
-  apple_id    String? @unique
-
-  email      String? @unique
-  username   String? @unique
-  name       String? @db.VarChar(255)
-  first_name String? @db.VarChar(255)
-  last_name  String? @db.VarChar(255)
-  password   String? @db.VarChar(255)
-  domain     String? @unique
-  avatar     String?
-
-  phone_number  String?
-  country       String?
-  state         String?
-  city          String?
-  address       String?
-  zip_code      String?
-  gender        String?
-  date_of_birth DateTime? @db.Date
-  lastSeenAt    DateTime? @map("last_seen_at")
-
-  // billing id. e.g. stripe customer id
-  billing_id String?
-
-  // role: super_admin | admin | student | educator | healthcare_professional
-  type              String?   @default("student")
-  email_verified_at DateTime?
-
-  account_type AccountType?
-  // Student
-  field_of_study String?
-  year_of_study  String?
-  // Student and educator
-  institution String?
-  // Educator
-  educator_role String?
-  // Healthcare professional
-  profession          String?
-  workplace           String?
-  years_of_experience String?
-
-  agreed_educational_disclaimer Boolean @default(false)
-  agreed_terms                  Boolean @default(false)
-
-  is_two_factor_enabled Int?    @default(0)
-  two_factor_secret     String? // secret key for two factor authentication
-
-  accounts                  Account[]
-  creator_conversations     Conversation[] @relation("creator")
-  participant_conversations Conversation[] @relation("participant")
-  receiver_messages         Message[]      @relation("receiver")
-  sender_messages           Message[]      @relation("sender")
-  deleted_messages          Message[]      @relation("message_deleted_by")
-  receiver_notifications    Notification[] @relation("receiver")
-  sender_notifications      Notification[] @relation("sender")
-  memberships               Membership[]
-  blocksInitiated           Block[]        @relation("Blocker")
-  blockedBy                 Block[]        @relation("Blocked")
-  callParticipations        CallParticipant[]
-  startedCalls              CallSession[]  @relation("CallStartedBy")
-  reportsFiled              Report[]       @relation("ReportReporter")
-
-  user_payment_methods UserPaymentMethod[]
-  user_settings        UserSetting[]
-  ucodes               Ucode[]
-  roles                Role[]
-  role_users           RoleUser[]
-
-  payment_transactions PaymentTransaction[]
-  paymentMethods       PaymentMethod[]
-
-  subscription   Subscription? @relation(fields: [subscriptionId], references: [id])
-  subscriptionId String?
-
-  @@map("users")
-}
-
-model Ucode {
-  id         String   @id @default(cuid())
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now())
-  status     Int?     @default(1) @db.SmallInt
-
-  user_id String?
-  user    User?   @relation(fields: [user_id], references: [id])
-
-  token      String?
-  email      String?
-  expired_at DateTime?
-
-  @@map("ucodes")
-}
-
-model Role {
-  id         String    @id @default(cuid())
-  created_at DateTime  @default(now())
-  updated_at DateTime  @default(now())
-  deleted_at DateTime?
-
-  status Int?    @default(1) @db.SmallInt
-  title  String?
-  name   String?
-
-  user_id String?
-  user    User?   @relation(fields: [user_id], references: [id], onDelete: Cascade)
-
-  permission_roles PermissionRole[]
-  role_users       RoleUser[]
-  permissions      Permission[]     @relation("PermissionToRole")
-
-  @@map("roles")
-}
-
-model Permission {
-  id         String    @id @default(cuid())
-  created_at DateTime  @default(now())
-  updated_at DateTime  @default(now())
-  deleted_at DateTime?
-
-  status     Int?    @default(1) @db.SmallInt
-  title      String?
-  action     String?
-  subject    String?
-  conditions String?
-  fields     String?
-
-  permission_roles PermissionRole[]
-  roles            Role[]           @relation("PermissionToRole")
-
-  @@map("permissions")
-}
-
-model PermissionRole {
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now())
-
-  permission_id String
-  permission    Permission @relation(fields: [permission_id], references: [id], onDelete: Cascade)
-
-  role_id String
-  role    Role   @relation(fields: [role_id], references: [id], onDelete: Cascade)
-
-  @@id([permission_id, role_id])
-  @@map("permission_roles")
-}
-
-model RoleUser {
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now())
-
-  role_id String
-  role    Role   @relation(fields: [role_id], references: [id], onDelete: Cascade)
-
-  user_id String
-  user    User   @relation(fields: [user_id], references: [id], onDelete: Cascade)
-
-  @@id([role_id, user_id])
-  @@map("role_users")
-}
-
-// this table stores notification event
-model NotificationEvent {
-  id         String    @id @default(cuid())
-  created_at DateTime  @default(now())
-  updated_at DateTime  @default(now())
-  deleted_at DateTime?
-
-  status Int?    @default(1) @db.SmallInt
-  type   String?
-  text   String?
-
-  notifications Notification[]
-
-  @@map("notification_events")
-}
-
-model Notification {
-  id         String    @id @default(cuid())
-  created_at DateTime  @default(now())
-  updated_at DateTime  @default(now())
-  deleted_at DateTime?
-
-  read_at DateTime?
-
-  status Int? @default(1) @db.SmallInt
-
-  sender_id String?
-  sender    User?   @relation("sender", fields: [sender_id], references: [id])
-
-  receiver_id String?
-  receiver    User?   @relation("receiver", fields: [receiver_id], references: [id])
-
-  notification_event_id String?
-  notification_event    NotificationEvent? @relation(fields: [notification_event_id], references: [id])
-
-  entity_id String?
-
-  @@map("notifications")
-}
-
-model UserPaymentMethod {
-  id         String    @id @default(cuid())
-  created_at DateTime  @default(now())
-  updated_at DateTime  @default(now())
-  deleted_at DateTime?
-
-  user_id String?
-  user    User?   @relation(fields: [user_id], references: [id])
-
-  payment_method_id String?
-  checkout_id       String?
-
-  @@map("user_payment_methods")
-}
-
-model PaymentTransaction {
-  id         String    @id @default(cuid())
-  created_at DateTime  @default(now())
-  updated_at DateTime  @default(now())
-  deleted_at DateTime?
-
-  store_id String?
-
-  user_id String?
-  user    User?   @relation(fields: [user_id], references: [id])
-
-  order_id         String?
-  type             String?  @default("order")
-  withdraw_via     String?  @default("wallet")
-  provider         String?
-  reference_number String?
-  status           String?  @default("pending")
-  raw_status       String?
-  amount           Decimal?
-  currency         String?
-  paid_amount      Decimal?
-  paid_currency    String?
-
-  @@map("payment_transactions")
-}
-
+/// Profile branch chosen at sign-up. Changes form labels only, never permissions.
 enum AccountType {
   student
   educator
-  healthcare_professional
+  professional
 }
 
-enum Interval {
-  MONTH
-  YEAR
+enum UserStatus {
+  active
+  suspended
 }
 
-model SubsPlan {
-  id                String  @id @default(cuid())
-  name              String
-  slug              String  @unique // free, premium_monthly, premium_yearly
-  description       String?
-  price_description String?
-
-  // Billing details
-  isFree        Boolean   @default(false)
-  price         Decimal?
-  currency      String?
-  interval      Interval?
-  intervalCount Int?
-
-  // Stripe
-  stripeProductId String?
-  stripePriceId   String?
-
-  // Trial (for free plan)
-  trialDays Int?
-  type      SubscriptionPlan @default(FREE)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  subscriptions Subscription[]
+enum PlanId {
+  free
+  semester
+  annual
 }
 
-model PaymentMethod {
-  id         String    @id @default(cuid())
-  created_at DateTime  @default(now())
-  updated_at DateTime  @default(now())
-  deleted_at DateTime?
-
-  status            Int?    @default(1) @db.SmallInt
-  type              String?
-  brand             String?
-  last4             String?
-  exp_month         Int?
-  exp_year          Int?
-  cardholder_name   String?
-  payment_method_id String
-
-  sort_order Int? @default(0)
-
-  user_id String
-  user    User?  @relation(fields: [user_id], references: [id], onDelete: Cascade)
-
-  @@map("payment_methods")
+enum ReportMode {
+  coach
+  exam
 }
 
-model Subscription {
-  id     String @id @default(cuid())
-  userId String
+// ─────────────────────────────── Identity ───────────────────────────────
 
-  planId String
-  plan   SubsPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+model User {
+  id           String  @id @default(cuid())
+  email        String  @unique @db.VarChar(254) // stored trimmed + lowercased
+  passwordHash String? @map("password_hash") // argon2id; null for faculty-only records
+  name         String  @db.VarChar(120)
 
-  // Required for tracking
-  startDate     DateTime  @default(now())
-  endDate       DateTime?
-  trialEndsAt   DateTime?
-  status        String?
-  remainingDays Int?
+  role        UserRole     @default(student)
+  accountType AccountType? @map("account_type")
+  status      UserStatus   @default(active)
 
-  // Plan type
-  type String
+  // Profile (meaning depends on accountType)
+  profession  String? @db.VarChar(120) // field of study / educator role / profession
+  institution String? @db.VarChar(160) // institution list (student/educator) or workplace (professional)
+  studyYear   String? @map("study_year") @db.VarChar(40)
 
-  // Stripe subscription
-  stripeSubId String?
+  // Access pass
+  plan          PlanId    @default(free)
+  planStartedAt DateTime? @map("plan_started_at") @db.Date
+  planEndsAt    DateTime? @map("plan_ends_at")
 
-  // Auto-renew
-  isActive          Boolean @default(true)
-  cancelAtPeriodEnd Boolean @default(false)
-  isTrial           Boolean @default(false)
+  // Faculty / attribution
+  credentials String? @db.VarChar(160) // post-nominals
+  designation String? @db.VarChar(40) // gold-standard-contributor | senior-clinical-reviewer | educational-advisor
+  founding    Boolean @default(false)
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  users     User[]
+  // Study Buddy referrals
+  referralCode  String? @unique @map("referral_code") @db.VarChar(32)
+  referredById  String? @map("referred_by_id")
+  referredBy    User?   @relation("UserReferrals", fields: [referredById], references: [id], onDelete: SetNull)
+  referredUsers User[]  @relation("UserReferrals")
 
-  @@map("subscriptions")
+  acceptedTermsAt      DateTime? @map("accepted_terms_at")
+  acceptedDisclaimerAt DateTime? @map("accepted_disclaimer_at")
+  passwordChangedAt    DateTime? @map("password_changed_at")
+  lastActiveAt         DateTime? @map("last_active_at")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  settings            UserSettings?
+  sessions            Session[]
+  passwordResetTokens PasswordResetToken[]
+
+  @@index([role, status])
+  @@index([referredById])
+  @@map("users")
 }
 
-enum SubscriptionPlan {
-  FREE
-  TRIALING
-  BASIC
-  PREMIUM
-}
-
-// ---------Start Chat schema---------
-
-enum MessageStatus {
-  PENDING
-  SENT
-  DELIVERED
-  READ
-}
-
-enum ConversationType {
-  DM
-  GROUP
-}
-
-enum MemberRole {
-  MEMBER
-  ADMIN
-}
-
-enum MessageKind {
-  TEXT
-  IMAGE
-  VIDEO
-  FILE
-  AUDIO
-  SYSTEM
-}
-
-enum CallKind {
-  AUDIO
-  VIDEO
-}
-
-enum ReportStatus {
-  OPEN
-  REVIEWED
-  RESOLVED
-  DISMISSED
-}
-
-// message is used for conversation
-model Message {
-  id          String       @id @default(cuid())
-  createdAt   DateTime     @default(now()) @map("created_at")
-  updatedAt   DateTime     @default(now()) @map("updated_at")
-  deletedAt   DateTime?    @map("deleted_at")
-  readAt      DateTime?    @map("read_at")
-
-  status MessageStatus? @default(PENDING)
-  kind   MessageKind    @default(TEXT)
-
-  senderId String? @map("sender_id")
-  sender   User?   @relation("sender", fields: [senderId], references: [id])
-
-  receiverId String? @map("receiver_id")
-  receiver   User?   @relation("receiver", fields: [receiverId], references: [id])
-
-  conversationId String?       @map("conversation_id")
-  conversation   Conversation? @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-
-  attachmentId String?      @map("attachment_id")
-  attachment   Attachment?  @relation(fields: [attachmentId], references: [id])
-  deletedById  String?      @map("deleted_by_id")
-  deletedBy    User?        @relation("message_deleted_by", fields: [deletedById], references: [id])
-  media_Url    String?      @map("media_url")
-  content      Json?
-  message      String?
-  reports      Report[]
-
-  @@index([conversationId, createdAt])
-  @@index([senderId])
-
-  @@map("messages")
-}
-
-// this table stores attachment of message
-model Attachment {
-  id         String    @id @default(cuid())
-  created_at DateTime  @default(now())
-  updated_at DateTime  @default(now())
-  deleted_at DateTime?
-
-  name     String?
-  type     String?
-  size     Int?
-  file     String?
-  file_alt String?
-
-  messages Message[]
-
-  @@map("attachments")
-}
-
-// this table stores conversation
-model Conversation {
-  id        String    @id @default(cuid())
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime  @default(now()) @map("updated_at")
-  deletedAt DateTime? @map("deleted_at")
-
-  type          ConversationType @default(DM)
-  title         String?
-  avatarUrl     String? @map("avatar_url")
-  senderTitle   String? @map("sender_title")
-  receiverTitle String? @map("receiver_title")
-  dmKey         String? @unique @map("dm_key")
-  createdBy     String? @map("created_by")
-
-  creatorId String? @map("creator_id")
-  creator   User?   @relation("creator", fields: [creatorId], references: [id])
-
-  participantId String? @map("participant_id")
-  participant   User?   @relation("participant", fields: [participantId], references: [id])
-
-  messages     Message[]
-  memberships  Membership[]
-  callSessions CallSession[]
-
-  @@index([type])
-  @@index([updatedAt])
-
-  @@map("conversations")
-}
-
-model Membership {
-  id        String    @id @default(cuid())
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime  @default(now()) @map("updated_at")
-  deletedAt DateTime? @map("deleted_at")
-
-  conversationId String       @map("conversation_id")
-  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-
-  userId String @map("user_id")
+model UserSettings {
+  userId String @id @map("user_id")
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  role       MemberRole @default(MEMBER)
-  lastReadAt DateTime?  @map("last_read_at")
-  clearedAt  DateTime?  @map("cleared_at")
-  archivedAt DateTime?  @map("archived_at")
+  defaultMode        ReportMode @default(coach) @map("default_mode")
+  coachGuidance      Boolean    @default(true) @map("coach_guidance")
+  dailyGoal          Int        @default(2) @map("daily_goal") @db.SmallInt
+  practiceReminders  Boolean    @default(true) @map("practice_reminders")
+  feedbackReady      Boolean    @default(true) @map("feedback_ready")
+  newCases           Boolean    @default(true) @map("new_cases")
+  weeklySummary      Boolean    @default(false) @map("weekly_summary")
+  reducedMotion      Boolean    @default(false) @map("reduced_motion")
+  studyGoal          String     @default("") @map("study_goal") @db.VarChar(120)
+  learningObjectives String[]   @default([]) @map("learning_objectives")
+  focusRegions       String[]   @default([]) @map("focus_regions")
+  examDate           String     @default("") @map("exam_date") @db.VarChar(10) // YYYY-MM-DD or ""
 
-  @@unique([conversationId, userId])
-  @@index([userId])
-  @@index([conversationId])
-  @@map("memberships")
-}
-
-model Block {
-  id        String   @id @default(cuid())
-  createdAt DateTime @default(now()) @map("created_at")
-
-  blockerId String @map("blocker_id")
-  blocker   User   @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
-
-  blockedId String @map("blocked_id")
-  blocked   User   @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
-
-  @@unique([blockerId, blockedId])
-  @@index([blockedId])
-  @@map("blocks")
-}
-
-model CallSession {
-  id        String    @id @default(cuid())
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime  @default(now()) @map("updated_at")
-  startedAt DateTime  @default(now()) @map("started_at")
-  endedAt   DateTime? @map("ended_at")
-
-  conversationId String       @map("conversation_id")
-  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-
-  startedBy String @map("started_by")
-  starter   User   @relation("CallStartedBy", fields: [startedBy], references: [id], onDelete: Cascade)
-
-  kind         CallKind
-  participants CallParticipant[]
-
-  @@index([conversationId, endedAt])
-  @@map("call_sessions")
-}
-
-model CallParticipant {
-  id        String    @id @default(cuid())
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime  @default(now()) @map("updated_at")
-  joinedAt  DateTime  @default(now()) @map("joined_at")
-  leftAt    DateTime? @map("left_at")
-
-  callId String      @map("call_id")
-  call   CallSession @relation(fields: [callId], references: [id], onDelete: Cascade)
-
-  userId String @map("user_id")
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([callId, userId])
-  @@index([userId])
-  @@map("call_participants")
-}
-
-model Report {
-  id        String       @id @default(cuid())
-  createdAt DateTime     @default(now()) @map("created_at")
-  updatedAt DateTime     @default(now()) @map("updated_at")
-
-  messageId String  @map("message_id")
-  message   Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
-
-  reporterId String @map("reporter_id")
-  reporter   User   @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
-
-  reason String?
-  status ReportStatus @default(OPEN)
-
-  @@index([messageId])
-  @@index([reporterId])
-  @@map("reports")
-}
-
-// ---------End Chat schema---------
-
-model Faq {
-  id         String    @id @default(cuid())
-  created_at DateTime  @default(now())
-  updated_at DateTime  @default(now())
-  deleted_at DateTime?
-
-  status     Int?    @default(1) @db.SmallInt
-  sort_order Int?    @default(0)
-  question   String?
-  answer     String?
-
-  @@map("faqs")
-}
-
-model Contact {
-  id         String    @id @default(cuid())
-  created_at DateTime  @default(now())
-  updated_at DateTime  @default(now())
-  deleted_at DateTime?
-
-  name         String?
-  email        String?
-  phone_number String?
-  message      String?
-
-  @@map("contacts")
-}
-
-model SocialMedia {
-  id         String    @id @default(cuid())
-  created_at DateTime  @default(now())
-  updated_at DateTime  @default(now())
-  deleted_at DateTime?
-
-  status     Int?    @default(1) @db.SmallInt
-  sort_order Int?    @default(0)
-  name       String?
-  url        String?
-  icon       String?
-
-  @@map("social_medias")
-}
-
-model WebsiteInfo {
-  id         String    @id @default(cuid())
-  created_at DateTime  @default(now())
-  updated_at DateTime  @default(now())
-  deleted_at DateTime?
-
-  name                String?
-  phone_number        String?
-  email               String?
-  address             String?
-  logo                String?
-  favicon             String?
-  copyright           String?
-  cancellation_policy String?
-
-  @@map("website_infos")
-}
-
-model Setting {
-  id         String    @id @default(cuid())
-  created_at DateTime  @default(now())
-  updated_at DateTime  @default(now())
-  deleted_at DateTime?
-
-  category      String?
-  label         String?
-  description   String?
-  key           String? @unique
-  default_value String?
-
-  user_settings UserSetting[]
-
-  @@map("settings")
-}
-
-model UserSetting {
-  id         String    @id @default(cuid())
-  created_at DateTime  @default(now())
-  updated_at DateTime  @default(now())
-  deleted_at DateTime?
-
-  user_id String?
-  user    User?   @relation(fields: [user_id], references: [id])
-
-  setting_id String?
-  setting    Setting? @relation(fields: [setting_id], references: [id])
-
-  value String?
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("user_settings")
 }
 
-// this table stores example
-// model Note {
-//   id                String  @id @default(cuid())
-//   created_at DateTime  @default(now())
-//   updated_at DateTime  @default(now())
-//   deleted_at DateTime?
-//   status     Int?      @default(1) @db.SmallInt
+/// Server-side session, one row per signed-in device.
+/// The cookie holds a random 256-bit token; only its sha256 hash is stored here.
+model Session {
+  id     String @id @default(cuid())
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-//   title String?
-//   body  String? @db.Text
+  tokenHash String @unique @map("token_hash") @db.Char(64)
 
-//   tenant_id Int?
-//   tenant    Organization? @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
-//   @@map("posts")
-// }
+  userAgent  String?   @map("user_agent") @db.VarChar(255)
+  ip         String?   @db.VarChar(64)
+  expiresAt  DateTime  @map("expires_at") // absolute lifetime
+  revokedAt  DateTime? @map("revoked_at") // logout / password reset / suspension
+  lastUsedAt DateTime  @default(now()) @map("last_used_at") // idle timeout
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model PasswordResetToken {
+  id     String @id @default(cuid())
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  tokenHash String    @unique @map("token_hash") @db.Char(64) // sha256 hex; raw token only ever emailed
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}

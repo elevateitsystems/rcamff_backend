@@ -1,101 +1,56 @@
-// external imports
-import { MiddlewareConsumer, Module } from '@nestjs/common';
-// import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
-// import { APP_GUARD } from '@nestjs/core';
-import { ConfigModule } from '@nestjs/config';
+import { ThrottlerStorageRedisService } from '@nest-lab/throttler-storage-redis';
 import { BullModule } from '@nestjs/bullmq';
-import { RedisModule } from '@nestjs-modules/ioredis';
-
-// internal imports
-import appConfig from './config/app.config';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
-import { LoggerMiddleware } from './common/middleware/logger.middleware';
-import { AuthModule } from './modules/auth/auth.module';
-import { PrismaModule } from './prisma/prisma.module';
-// import { ThrottlerBehindProxyGuard } from './common/guard/throttler-behind-proxy.guard';
-import { AbilityModule } from './ability/ability.module';
+import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import Redis from 'ioredis';
+import type { AppConfig } from './config/app-config';
+import { validateEnv } from './config/env';
+import { AllExceptionsFilter } from './common/errors/all-exceptions.filter';
+import { REDIS, RedisModule, redisOptions } from './common/redis/redis.module';
 import { MailModule } from './mail/mail.module';
-import { ApplicationModule } from './modules/application/application.module';
-import { AdminModule } from './modules/admin/admin.module';
-import { PaymentModule } from './modules/payment/payment.module';
-import { SubscriptionModule } from './modules/subscription/subscription.module';
-import { NotificationModule } from './modules/application/notification/notification.module';
-import { ChatModule } from './modules/chat/chat.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { RolesGuard } from './modules/auth/guards/roles.guard';
+import { SessionAuthGuard } from './modules/auth/guards/session-auth.guard';
+import { HealthController } from './modules/health/health.controller';
+import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      load: [appConfig],
+      cache: true,
+      expandVariables: true,
+      validate: validateEnv,
     }),
-    BullModule.forRoot({
-      connection: {
-        host: appConfig().redis.host,
-        password: appConfig().redis.password,
-        port: +appConfig().redis.port,
-      },
-      // redis: {
-      //   host: appConfig().redis.host,
-      //   password: appConfig().redis.password,
-      //   port: +appConfig().redis.port,
-      // },
+    RedisModule,
+    BullModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: AppConfig) => ({
+        connection: redisOptions(config),
+        prefix: 'wxr',
+      }),
     }),
-    RedisModule.forRoot({
-      type: 'single',
-      options: {
-        host: appConfig().redis.host,
-        password: appConfig().redis.password,
-        port: +appConfig().redis.port,
-      },
+    ThrottlerModule.forRootAsync({
+      inject: [REDIS],
+      useFactory: (redis: Redis) => ({
+        // Global default per client IP. Sensitive routes add stricter @Throttle() limits.
+        throttlers: [{ name: 'default', ttl: 60_000, limit: 300 }],
+        storage: new ThrottlerStorageRedisService(redis),
+      }),
     }),
-
-    // disabling throttling for dev
-    // ThrottlerModule.forRoot([
-    //   {
-    //     name: 'short',
-    //     ttl: 1000,
-    //     limit: 3,
-    //   },
-    //   {
-    //     name: 'medium',
-    //     ttl: 10000,
-    //     limit: 20,
-    //   },
-    //   {
-    //     name: 'long',
-    //     ttl: 60000,
-    //     limit: 100,
-    //   },
-    // ]),
-    // General modules
     PrismaModule,
-    AuthModule,
-    AbilityModule,
     MailModule,
-    ApplicationModule,
-    AdminModule,
-    PaymentModule,
-    SubscriptionModule,
-    NotificationModule,
-    ChatModule,
+    AuthModule,
   ],
-  controllers: [AppController],
+  controllers: [HealthController],
   providers: [
-    // disabling throttling for dev
-    // {
-    //   provide: APP_GUARD,
-    //   useClass: ThrottlerGuard,
-    // },
-    // disbling throttling for dev {
-    //   provide: APP_GUARD,
-    //   useClass: ThrottlerBehindProxyGuard,
-    // },
-    AppService,
+    // Order matters: rate limit → authenticate → authorise.
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: SessionAuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_FILTER, useClass: AllExceptionsFilter },
   ],
 })
-export class AppModule {
-  configure(consumer: MiddlewareConsumer) {
-    consumer.apply(LoggerMiddleware).forRoutes('*');
-  }
-}
+export class AppModule {}

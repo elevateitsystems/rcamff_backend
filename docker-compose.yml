@@ -1,77 +1,45 @@
-name: backend-common-infra
+# Local development infrastructure only (the API itself runs with `yarn start:dev`).
+# All ports are bound to 127.0.0.1 so nothing is exposed to the network.
+name: writexray-dev
 
 services:
-  minio:
-    image: cgr.dev/chainguard/minio:latest
-    container_name: minio-server
-    user: "0:0"
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: write_xray_reports_db
     ports:
-      - '9000:9000'
-      - '9001:9001'
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ['redis-server', '--appendonly', 'yes']
+    ports:
+      - '127.0.0.1:6379:6379'
+    volumes:
+      - redisdata:/data
+
+  # S3-compatible storage for case images and toolkit PDFs (used from Phase 2).
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: minioadmin
       MINIO_ROOT_PASSWORD: minioadmin
-    command: server /data --console-address ":9001"
-
-  minio-bucket:
-    image: cgr.dev/chainguard/minio-client:latest
-    container_name: minio-bucket
-    depends_on:
-      - minio
-    environment:
-      MC_HOST_local: http://minioadmin:minioadmin@minio:9000
-    entrypoint: ["/usr/bin/mc"]
-    command: ["mb", "--ignore-existing", "local/sazed"]
-    restart: on-failure
-
-  minio-policy:
-    image: cgr.dev/chainguard/minio-client:latest
-    container_name: minio-policy
-    depends_on:
-      minio-bucket:
-        condition: service_completed_successfully
-    environment:
-      MC_HOST_local: http://minioadmin:minioadmin@minio:9000
-    entrypoint: ["/usr/bin/mc"]
-    command: ["anonymous", "set", "download", "local/sazed"]
-    restart: on-failure
-
-  redis:
-    image: redis:latest
-    container_name: redis-server
     ports:
-      - '6379:6379'
-
-  turnserver:
-    image: coturn/coturn
-    container_name: turn-server
-    restart: always
-    ports:
-      - '3478:3478/udp'
-      - '3478:3478/tcp'
-      - '5349:5349/tcp'
-      - '55000-55050:55000-55050/udp'
+      - '127.0.0.1:9000:9000'
+      - '127.0.0.1:9001:9001'
     volumes:
-      - ./dockerfiles/coturn/turnserver.conf:/etc/turnserver.conf:ro
-    environment:
-      TURN_USERNAME: webrtc
-      TURN_PASSWORD: strongpassword
+      - miniodata:/data
 
-  livekit:
-    image: livekit/livekit-server:latest
-    container_name: livekit-server
-    depends_on:
-      - turnserver
-    ports:
-      - '7880:7880/tcp'
-      - '7881:7881/tcp'
-      - '7881:7881/udp'
-      - '55100-55150:55100-55150/udp'
-    environment:
-      LIVEKIT_LOG_LEVEL: info
-      LIVEKIT_KEYS: '${LIVEKIT_API_KEY:-devkey}: ${LIVEKIT_API_SECRET:-devsecret}'
-    command: >
-      --dev
-      --bind 0.0.0.0
-      --node-ip 127.0.0.1
-      --udp-port 55100-55150
+volumes:
+  pgdata:
+  redisdata:
+  miniodata:
