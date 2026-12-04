@@ -4,7 +4,6 @@
   "sourceRoot": "src",
   "compilerOptions": {
     "deleteOutDir": true,
-    "assets": ["mail/templates/**/*"],
-    "watchAssets": true
+    "tsConfigPath": "tsconfig.build.json"
   }
 }

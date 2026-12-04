@@ -1,2 +1,12 @@
 node_modules
 dist
+coverage
+.git
+.github
+.vscode
+docs
+test
+*.log
+.env
+.env.*
+openapi.json

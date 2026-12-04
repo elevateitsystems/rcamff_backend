@@ -1,43 +1,12 @@
-import { MailerModule } from '@nestjs-modules/mailer';
-import { Global, Module } from '@nestjs/common';
-import { EjsAdapter } from '@nestjs-modules/mailer/adapters/ejs.adapter';
-import { MailService } from './mail.service';
-import appConfig from '../config/app.config';
 import { BullModule } from '@nestjs/bullmq';
-import { MailProcessor } from './processors/mail.processor';
+import { Global, Module } from '@nestjs/common';
+import { MAIL_QUEUE } from './mail.constants';
+import { MailProcessor } from './mail.processor';
+import { MailService } from './mail.service';
 
 @Global()
 @Module({
-  imports: [
-    MailerModule.forRoot({
-      // transport: 'smtps://user@example.com:topsecret@smtp.example.com',
-      // or
-      transport: {
-        host: appConfig().mail.host,
-        port: +appConfig().mail.port,
-        secure: false,
-        auth: {
-          user: appConfig().mail.user,
-          pass: appConfig().mail.password,
-        },
-      },
-      defaults: {
-        from: appConfig().mail.from,
-      } as any,
-      template: {
-        // dir: join(__dirname, 'templates'),
-        dir: process.cwd() + '/dist/mail/templates/',
-        // adapter: new HandlebarsAdapter(), // or new PugAdapter() or new EjsAdapter()
-        adapter: new EjsAdapter(),
-        options: {
-          // strict: true,
-        },
-      },
-    }),
-    BullModule.registerQueue({
-      name: 'mail-queue',
-    }),
-  ],
+  imports: [BullModule.registerQueue({ name: MAIL_QUEUE })],
   providers: [MailService, MailProcessor],
   exports: [MailService],
 })
