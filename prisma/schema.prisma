@@ -59,6 +59,7 @@ model User {
   profession  String? @db.VarChar(120) // field of study / educator role / profession
   institution String? @db.VarChar(160) // institution list (student/educator) or workplace (professional)
   studyYear   String? @map("study_year") @db.VarChar(40)
+  experience  String? @db.VarChar(40) // years of experience (professional, optional)
 
   // Access pass
   plan          PlanId    @default(free)
@@ -86,6 +87,19 @@ model User {
   settings            UserSettings?
   sessions            Session[]
   passwordResetTokens PasswordResetToken[]
+
+  payments         Payment[]
+  tokenGrants      TokenGrant[]
+  examAttempts     ExamAttempt[]
+  coachDrafts      CoachDraft[]
+  reports          Report[]
+  savedItems       SavedItem[]
+  learningEvents   LearningEvent[]
+  referralsSent    Referral[]       @relation("ReferralReferrer")
+  referralJoined   Referral?        @relation("ReferralJoined")
+  contributedCases Case[]           @relation("CaseContributor")
+  reviewedCases    Case[]           @relation("CaseReviewer")
+  supportMessages  SupportMessage[]
 
   @@index([role, status])
   @@index([referredById])
@@ -146,4 +160,423 @@ model PasswordResetToken {
 
   @@index([userId])
   @@map("password_reset_tokens")
+}
+
+// ─────────────────────────────── Commerce ───────────────────────────────
+
+/// Admin-editable pass definitions. Ids are fixed; free is always $0 with no duration.
+model Plan {
+  id               PlanId   @id
+  name             String   @db.VarChar(80)
+  priceAud         Decimal  @map("price_aud") @db.Decimal(10, 2)
+  durationDays     Int?     @map("duration_days")
+  examinerAttempts Int      @map("examiner_attempts")
+  fullLibrary      Boolean  @map("full_library")
+  summary          String   @db.VarChar(500)
+  features         String[]
+  updatedAt        DateTime @updatedAt @map("updated_at")
+  updatedById      String?  @map("updated_by_id")
+
+  @@map("plans")
+}
+
+/// Examiner top-ups and Exam Elite™. Ids are fixed (topup-1, topup-3, topup-5, exam-elite).
+model Product {
+  id          String   @id @db.VarChar(20)
+  name        String   @db.VarChar(80)
+  priceAud    Decimal  @map("price_aud") @db.Decimal(10, 2)
+  tokens      Int
+  description String   @db.VarChar(300)
+  expires     Boolean  @default(false)
+  position    Int      @default(0)
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  updatedById String?  @map("updated_by_id")
+
+  @@map("products")
+}
+
+enum PaymentStatus {
+  pending
+  paid
+  failed
+  canceled
+  refunded
+}
+
+enum PaymentItemType {
+  plan
+  product
+}
+
+/// One purchase. Price, tokens and plan days are snapshotted when checkout starts,
+/// so later pricing edits never change what the customer bought.
+model Payment {
+  id        String          @id @default(cuid())
+  receiptNo Int             @unique @default(autoincrement()) @map("receipt_no") // shown as WXR-000123
+  userId    String          @map("user_id")
+  user      User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  itemType  PaymentItemType @map("item_type")
+  itemId    String          @map("item_id") @db.VarChar(20)
+  item      String          @db.VarChar(120)
+  amountAud Decimal         @map("amount_aud") @db.Decimal(10, 2)
+  tokens    Int             @default(0) // tokens granted on payment (product tokens or plan attempts)
+  planDays  Int?            @map("plan_days") // plan purchases only
+  status    PaymentStatus   @default(pending)
+
+  stripeSessionId       String? @unique @map("stripe_session_id")
+  stripePaymentIntentId String? @unique @map("stripe_payment_intent_id")
+
+  paidAt     DateTime? @map("paid_at")
+  refundedAt DateTime? @map("refunded_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  grants TokenGrant[]
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@map("payments")
+}
+
+enum TokenSource {
+  plan
+  top_up
+  exam_elite
+  referral
+  admin
+}
+
+/// Examiner token ledger. Negative amounts reverse a grant (refunds, admin corrections).
+model TokenGrant {
+  id          String      @id @default(cuid())
+  userId      String      @map("user_id")
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source      TokenSource
+  amount      Int
+  label       String      @db.VarChar(160)
+  paymentId   String?     @map("payment_id")
+  payment     Payment?    @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  referralId  String?     @map("referral_id")
+  referral    Referral?   @relation(fields: [referralId], references: [id], onDelete: SetNull)
+  createdById String?     @map("created_by_id") // admin adjustments
+  createdAt   DateTime    @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@map("token_grants")
+}
+
+// ─────────────────────────────── Content ───────────────────────────────
+
+enum ContentStatus {
+  published
+  draft
+}
+
+model Case {
+  id                       String        @id @db.VarChar(80)
+  code                     String        @unique @db.VarChar(30)
+  title                    String        @db.VarChar(200)
+  subtitle                 String        @db.VarChar(200)
+  region                   String        @db.VarChar(20)
+  modality                 String        @default("X-Ray") @db.VarChar(20)
+  examination              String        @default("") @db.VarChar(300)
+  pathology                String        @default("") @db.VarChar(300) // hidden from students
+  difficulty               String        @db.VarChar(20)
+  caseType                 String        @map("case_type") @db.VarChar(10)
+  views                    Json // [{label, image?}]
+  access                   String        @db.VarChar(10) // free | premium
+  modes                    ReportMode[]
+  examMinutes              Int           @map("exam_minutes")
+  averageCompletionMinutes Int           @map("average_completion_minutes")
+  targetProfessions        String[]      @map("target_professions")
+  presentingQuestion       String        @map("presenting_question")
+  reportingTask            String        @default("") @map("reporting_task")
+  learningObjectives       String[]      @map("learning_objectives")
+  patient                  Json
+  goldStandard             Json          @map("gold_standard") // restricted
+  rubric                   Json // admin only
+  acceptedTerminology      String[]      @map("accepted_terminology") // admin only
+  coachHints               Json          @map("coach_hints") // only for students who can open the case
+  relatedArticles          String[]      @map("related_articles")
+  whyItMatters             Json          @map("why_it_matters") // restricted
+  featured                 Boolean       @default(false)
+  contributorId            String?       @map("contributor_id")
+  contributor              User?         @relation("CaseContributor", fields: [contributorId], references: [id], onDelete: SetNull)
+  reviewerId               String?       @map("reviewer_id")
+  reviewer                 User?         @relation("CaseReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  status                   ContentStatus @default(published)
+  position                 Int           @default(0)
+  createdAt                DateTime      @default(now()) @map("created_at")
+  updatedAt                DateTime      @updatedAt @map("updated_at")
+  updatedById              String?       @map("updated_by_id")
+
+  drafts CoachDraft[]
+
+  @@index([status, position])
+  @@map("cases")
+}
+
+model KbArticle {
+  id                String        @id @default(cuid())
+  kbId              String        @unique @map("kb_id") @db.VarChar(30) // permanent, never changes
+  slug              String        @unique @db.VarChar(80)
+  title             String        @db.VarChar(200)
+  cardTitle         String        @map("card_title") @db.VarChar(200)
+  category          String        @db.VarChar(80)
+  subcategory       String        @default("") @db.VarChar(80)
+  region            String        @db.VarChar(20)
+  knowledgeType     String        @map("knowledge_type") @db.VarChar(30)
+  examRelevance     String        @map("exam_relevance") @db.VarChar(10)
+  summary           String
+  description       String
+  readTime          String        @default("") @map("read_time") @db.VarChar(30)
+  image             String        @default("") @db.VarChar(500)
+  imageAlt          String        @default("") @map("image_alt") @db.VarChar(300)
+  keywords          String[]
+  keyTerms          String[]      @map("key_terms")
+  learningObjective String[]      @map("learning_objective")
+  coreConcept       String        @map("core_concept")
+  /// Optional rich sections: definition, causes, normalAppearance, regionInfo, comparison, assessment,
+  /// reportingExamples, commonErrors, pearl, practice, keyPoints, sections.
+  details           Json          @default("{}")
+  relatedCases      String[]      @map("related_cases")
+  relatedArticles   String[]      @map("related_articles")
+  relatedGlossary   String[]      @map("related_glossary")
+  references        Json          @default("[]")
+  ai                Json? // admin only
+  demo              Boolean       @default(false)
+  status            ContentStatus @default(published)
+  position          Int           @default(0)
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+  updatedById       String?       @map("updated_by_id")
+
+  @@index([status, position])
+  @@map("kb_articles")
+}
+
+model GlossaryTerm {
+  slug                  String        @id @db.VarChar(80)
+  term                  String        @db.VarChar(120)
+  termKey               String        @unique @map("term_key") @db.VarChar(120) // lowercased term
+  category              String        @db.VarChar(40)
+  bodyRegion            String        @map("body_region") @db.VarChar(20)
+  definition            String
+  reportingExample      String        @default("") @map("reporting_example")
+  preferredAlternatives String[]      @map("preferred_alternatives")
+  avoidUsing            String[]      @map("avoid_using")
+  relatedTerms          String[]      @map("related_terms")
+  clinicalPearl         String        @default("") @map("clinical_pearl")
+  searchSynonyms        String[]      @map("search_synonyms")
+  status                ContentStatus @default(published)
+  position              Int           @default(0)
+  createdAt             DateTime      @default(now()) @map("created_at")
+  updatedAt             DateTime      @updatedAt @map("updated_at")
+  updatedById           String?       @map("updated_by_id")
+
+  @@index([status, position])
+  @@map("glossary_terms")
+}
+
+model ToolkitResource {
+  id          String        @id @db.VarChar(80)
+  title       String        @db.VarChar(160)
+  titleKey    String        @unique @map("title_key") @db.VarChar(160)
+  category    String        @db.VarChar(30)
+  pdf         String        @db.VarChar(500)
+  pdfStatus   String        @default("placeholder") @map("pdf_status") @db.VarChar(15)
+  thumbnail   String        @default("") @db.VarChar(500)
+  status      ContentStatus @default(published)
+  position    Int           @default(0)
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+  updatedById String?       @map("updated_by_id")
+
+  @@index([status, position])
+  @@map("toolkit_resources")
+}
+
+model Testimonial {
+  id          String        @id @db.VarChar(80)
+  quote       String        @db.VarChar(1000)
+  name        String        @db.VarChar(80)
+  course      String        @default("") @db.VarChar(120)
+  rating      Int           @default(5) @db.SmallInt
+  status      ContentStatus @default(draft)
+  position    Int           @default(0)
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+  updatedById String?       @map("updated_by_id")
+
+  @@index([status, position])
+  @@map("testimonials")
+}
+
+// ─────────────────────────────── Practice ───────────────────────────────
+
+model CoachDraft {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  caseId    String   @map("case_id")
+  case      Case     @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  sections  Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([userId, updatedAt])
+  @@map("coach_drafts")
+}
+
+enum AttemptStatus {
+  active
+  submitted
+}
+
+/// Every row consumes one Examiner token. At most one active attempt per user + case
+/// (partial unique index created in the migration).
+model ExamAttempt {
+  id              String        @id @default(cuid())
+  userId          String        @map("user_id")
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  caseId          String        @map("case_id") @db.VarChar(80) // no FK: attempts outlive deleted cases
+  caseCode        String        @map("case_code") @db.VarChar(30)
+  status          AttemptStatus @default(active)
+  startedAt       DateTime      @default(now()) @map("started_at")
+  durationSeconds Int           @map("duration_seconds")
+  deadlineAt      DateTime      @map("deadline_at")
+  text            String        @default("")
+  impression      String        @default("")
+  reportId        String?       @unique @map("report_id")
+  submittedAt     DateTime?     @map("submitted_at")
+  timedOut        Boolean       @default(false) @map("timed_out")
+
+  @@index([userId, startedAt])
+  @@index([status, deadlineAt])
+  @@map("exam_attempts")
+}
+
+/// Immutable once created. Case details are snapshotted so history survives case edits/deletion.
+model Report {
+  id          String     @id @default(cuid())
+  userId      String     @map("user_id")
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  caseId      String     @map("case_id") @db.VarChar(80)
+  caseCode    String     @map("case_code") @db.VarChar(30)
+  caseTitle   String     @map("case_title") @db.VarChar(200)
+  region      String     @db.VarChar(20)
+  mode        ReportMode
+  sections    Json?
+  text        String?
+  impression  String?
+  attemptId   String?    @unique @map("attempt_id")
+  clientKey   String?    @map("client_key") @db.VarChar(100) // draft id or Idempotency-Key
+  startedAt   DateTime?  @map("started_at")
+  submittedAt DateTime   @default(now()) @map("submitted_at")
+  timedOut    Boolean    @default(false) @map("timed_out")
+  score       Int        @db.SmallInt
+  engine      String     @db.VarChar(30)
+  feedback    Json
+
+  @@unique([userId, clientKey])
+  @@index([userId, submittedAt])
+  @@index([userId, caseId])
+  @@map("reports")
+}
+
+// ─────────────────────────────── Learning & referrals ───────────────────────────────
+
+enum SavedKind {
+  article
+  glossary
+}
+
+enum LearningKind {
+  article
+  glossary
+  toolkit
+}
+
+model SavedItem {
+  userId    String    @map("user_id")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      SavedKind
+  ref       String    @db.VarChar(80)
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@id([userId, kind, ref])
+  @@map("saved_items")
+}
+
+model LearningEvent {
+  id     String       @id @default(cuid())
+  userId String       @map("user_id")
+  user   User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind   LearningKind
+  ref    String       @db.VarChar(80)
+  label  String       @db.VarChar(200)
+  at     DateTime     @default(now())
+
+  @@index([userId, at])
+  @@map("learning_events")
+}
+
+enum ReferralStatus {
+  invited
+  joined
+}
+
+model Referral {
+  id             String         @id @default(cuid())
+  referrerId     String         @map("referrer_id")
+  referrer       User           @relation("ReferralReferrer", fields: [referrerId], references: [id], onDelete: Cascade)
+  name           String         @db.VarChar(120)
+  email          String         @db.VarChar(254) // lowercased
+  status         ReferralStatus @default(invited)
+  plan           PlanId?
+  referredUserId String?        @unique @map("referred_user_id")
+  referredUser   User?          @relation("ReferralJoined", fields: [referredUserId], references: [id], onDelete: SetNull)
+  createdAt      DateTime       @default(now()) @map("created_at")
+  joinedAt       DateTime?      @map("joined_at")
+  rewardedAt     DateTime?      @map("rewarded_at")
+
+  grants TokenGrant[]
+
+  @@unique([referrerId, email])
+  @@map("referrals")
+}
+
+// ─────────────────────────────── Support & admin ───────────────────────────────
+
+model SupportMessage {
+  id        String    @id @default(cuid())
+  userId    String?   @map("user_id")
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name      String    @db.VarChar(120)
+  email     String    @db.VarChar(254)
+  topic     String    @db.VarChar(60)
+  message   String    @db.VarChar(5000)
+  ip        String?   @db.VarChar(64)
+  handledAt DateTime? @map("handled_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("support_messages")
+}
+
+model KbImport {
+  id          String    @id @default(cuid())
+  fileName    String    @map("file_name") @db.VarChar(200)
+  rows        Json
+  counts      Json
+  asDrafts    Boolean?  @map("as_drafts")
+  added       Int       @default(0)
+  updated     Int       @default(0)
+  skipped     Int       @default(0)
+  createdById String    @map("created_by_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  appliedAt   DateTime? @map("applied_at")
+
+  @@index([appliedAt])
+  @@map("kb_imports")
 }

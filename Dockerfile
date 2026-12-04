@@ -20,6 +20,9 @@ COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --from=build --chown=node:node /app/prisma ./prisma
 COPY --chown=node:node package.json ./
+# Admin uploads (UPLOAD_DIR); mount a volume here so files survive redeploys.
+RUN mkdir -p /app/storage/uploads && chown -R node:node /app/storage
+VOLUME ["/app/storage"]
 USER node
 EXPOSE 4000
 # Apply pending migrations, then start.

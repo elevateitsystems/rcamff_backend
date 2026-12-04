@@ -24,7 +24,7 @@ export function getAppProfile() {
         'App_Developer_Email',
         'DEVELOPER_EMAIL',
         'AUTHOR_EMAIL',
-      ) ?? 'sazedulislam1237@gmail.com',
+      ) ?? 'sazedulislam9126@gmail.com',
     developerPhone:
       env('APP_DEVELOPER_PHONE', 'DEVELOPER_PHONE', 'AUTHOR_PHONE') ??
       '01786549126',

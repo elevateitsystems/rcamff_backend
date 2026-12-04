@@ -77,6 +77,7 @@ describe('Auth core (e2e)', () => {
     }).compile();
     app = moduleRef.createNestApplication<NestExpressApplication>({
       logger: false,
+      rawBody: true,
     });
     configureApp(app);
     await app.init();

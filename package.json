@@ -21,7 +21,8 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "seed:admin": "ts-node src/cli/seed-admin.ts",
     "db:migrate": "prisma migrate deploy",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "db:seed": "ts-node src/cli/seed.ts"
   },
   "dependencies": {
     "@nest-lab/throttler-storage-redis": "^1.1.0",
@@ -40,10 +41,12 @@
     "compression": "^1.8.0",
     "cookie-parser": "^1.4.7",
     "helmet": "8.1.0",
+    "image-size": "^2.3.0",
     "ioredis": "^5.6.1",
     "nodemailer": "^10.0.12",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
+    "stripe": "^23.2.0",
     "zod": "3.24.2"
   },
   "devDependencies": {

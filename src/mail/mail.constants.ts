@@ -5,4 +5,6 @@ export interface MailMessage {
   subject: string;
   html: string;
   text: string;
+  /** e.g. the sender of a contact-form message, so support can reply directly. */
+  replyTo?: string;
 }

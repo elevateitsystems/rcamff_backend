@@ -1,0 +1,1353 @@
+[
+  {
+    "kbId": "KB-AGE-012",
+    "slug": "age-related-alignment-changes",
+    "title": "Age-Related Alignment Changes",
+    "cardTitle": "Age-related alignment changes",
+    "category": "Anatomy & Alignment",
+    "subcategory": "Ageing and degeneration",
+    "region": "Spine",
+    "knowledgeType": "Concept",
+    "summary": "Recognise the gradual, symmetrical changes of normal ageing in the spine and tell them apart from findings that suggest pathology.",
+    "description": "Spinal alignment, disc height and vertebral margins change gradually across the lifespan. Learn to describe these changes objectively and to recognise when a finding goes beyond normal ageing.",
+    "readTime": "9 min read",
+    "image": "/assets/xray_black.png",
+    "imageAlt": "Illustrative spine radiograph icon",
+    "keywords": [
+      "ageing",
+      "degeneration",
+      "spine",
+      "alignment",
+      "disc height",
+      "osteophyte",
+      "spondylosis",
+      "lordosis",
+      "kyphosis"
+    ],
+    "keyTerms": [
+      "Spondylosis",
+      "Disc height loss",
+      "Osteophyte",
+      "Lordosis",
+      "Kyphosis",
+      "Facet joint degeneration",
+      "Osteopenia"
+    ],
+    "examRelevance": "High",
+    "learningObjective": [
+      "Describe the typical radiographic changes of normal ageing in each spinal region.",
+      "Distinguish expected, symmetrical age-related change from findings that raise concern for pathology.",
+      "Write an objective report that states the level and distribution of degenerative change without over-calling it."
+    ],
+    "coreConcept": "Ageing changes the spine gradually and usually symmetrically across several levels. Many of these findings are common in people without symptoms, so report what you see objectively, state the distribution, and correlate with the clinical history before deciding whether a finding is significant.",
+    "definition": "Age-related alignment changes are the progressive alterations in spinal curvature, disc height, joint surfaces and vertebral margins that accumulate over time. They are typically gradual, multilevel and broadly symmetrical.",
+    "causes": {
+      "intro": "Several processes contribute, usually together and over many years:",
+      "points": [
+        "Intervertebral discs lose water content and height, which changes loading on neighbouring structures.",
+        "Facet and uncovertebral joints undergo degenerative change as load is redistributed.",
+        "Bone density may reduce with age, altering vertebral trabecular pattern and shape.",
+        "Ligaments and paraspinal muscles change, which can alter posture and curvature.",
+        "Cumulative loading, previous injury and occupation can accelerate or localise change."
+      ]
+    },
+    "normalAppearance": [
+      "Gently curved spine in the sagittal plane for each region, with a smooth, continuous posterior vertebral body line.",
+      "Vertebral bodies of broadly similar shape and height from level to level.",
+      "Disc spaces that narrow modestly with age, often more at lower cervical and lower lumbar levels.",
+      "Small marginal osteophytes at several levels are common with increasing age.",
+      "Intact cortical outlines and a trabecular pattern appropriate for the patient's age."
+    ],
+    "regionInfo": [
+      {
+        "region": "Cervical spine",
+        "points": [
+          "Reduced lordosis can occur with age and with positioning; interpret it in context.",
+          "Lower cervical disc spaces (C5–C7) commonly narrow with marginal osteophytes.",
+          "Uncovertebral and facet degeneration may narrow the neural foramina on oblique views."
+        ]
+      },
+      {
+        "region": "Thoracic spine",
+        "points": [
+          "Mild increase in the normal kyphosis is common with age.",
+          "Anterior marginal osteophytes are frequently seen and are often described as bridging at some levels.",
+          "Assess vertebral body heights carefully for subtle compression."
+        ]
+      },
+      {
+        "region": "Lumbar spine",
+        "points": [
+          "Disc height loss is most often seen at the lower lumbar levels.",
+          "Facet joint degeneration may accompany disc narrowing.",
+          "Mild listhesis can accompany facet degeneration — describe its direction and extent if present."
+        ]
+      },
+      {
+        "region": "Pelvis / hip",
+        "points": [
+          "Joint space narrowing, marginal osteophytes and subchondral sclerosis are the usual signs of degenerative change.",
+          "Compare both sides, since age-related change is often broadly symmetrical.",
+          "Check Shenton's line and the femoral neck cortex before attributing findings to ageing alone."
+        ]
+      }
+    ],
+    "comparison": {
+      "title": "Normal ageing vs pathology",
+      "leftLabel": "Features favouring normal ageing",
+      "rightLabel": "Features that raise concern",
+      "rows": [
+        {
+          "feature": "Distribution",
+          "left": "Multilevel, gradual and broadly symmetrical.",
+          "right": "Focal, asymmetric or out of proportion to neighbouring levels."
+        },
+        {
+          "feature": "Disc height",
+          "left": "Progressive, modest narrowing, often at expected levels.",
+          "right": "Sudden or marked loss at a single level, particularly with endplate irregularity."
+        },
+        {
+          "feature": "Vertebral margins and cortex",
+          "left": "Smooth marginal osteophytes; cortical outlines intact.",
+          "right": "Cortical breach, destruction, or a new step in the vertebral outline."
+        },
+        {
+          "feature": "Alignment",
+          "left": "Smooth curvature preserved or gently altered.",
+          "right": "Abrupt step-off, angulation or listhesis that does not fit the pattern."
+        },
+        {
+          "feature": "Clinical context",
+          "left": "Long-standing or non-specific symptoms in an older patient.",
+          "right": "Recent trauma, unexplained pain at night, fever, weight loss or neurological signs."
+        }
+      ]
+    },
+    "assessment": [
+      {
+        "title": "Confirm adequacy",
+        "detail": "State the projections provided and whether positioning and exposure allow a reliable assessment."
+      },
+      {
+        "title": "Assess overall alignment",
+        "detail": "Follow the anterior and posterior vertebral body lines and the overall curvature in each region."
+      },
+      {
+        "title": "Check vertebral bodies",
+        "detail": "Compare heights and shapes from level to level and look for subtle loss of height."
+      },
+      {
+        "title": "Review disc spaces",
+        "detail": "Compare each disc space with its neighbours and note the level and degree of any narrowing."
+      },
+      {
+        "title": "Examine posterior elements",
+        "detail": "Review facet joints, pedicles and spinous processes for degenerative change or asymmetry."
+      },
+      {
+        "title": "Correlate and conclude",
+        "detail": "Relate the pattern to the clinical history and decide whether the findings are in keeping with ageing or need comment."
+      }
+    ],
+    "reportingExamples": [
+      {
+        "label": "Mild age-related change",
+        "text": "Mild multilevel disc height loss with small marginal osteophytes, most marked at the lower lumbar levels, in keeping with degenerative change. Alignment is maintained. No acute bony abnormality."
+      },
+      {
+        "label": "Descriptive wording with distribution",
+        "text": "There is moderate disc space narrowing at C5/C6 and C6/C7 with anterior and posterior marginal osteophytes. The cervical lordosis is reduced. Prevertebral soft tissues are normal."
+      },
+      {
+        "label": "Finding that needs further comment",
+        "text": "Focal loss of height of the L1 vertebral body, not explained by the pattern of change elsewhere. Clinical correlation and further imaging are recommended."
+      }
+    ],
+    "commonErrors": [
+      "Calling every age-related finding pathological, rather than describing it and stating its distribution.",
+      "Reporting 'degenerative changes' without naming the level, the structure or the severity.",
+      "Assuming reduced bone density is ‘just ageing’ and missing a subtle vertebral compression.",
+      "Using informal wording such as ‘wear and tear’ instead of standard descriptive terminology.",
+      "Not correlating with the clinical history, so a significant focal finding is lumped in with background change."
+    ],
+    "pearl": "When one level looks different from all the others, stop and re-assess it. Normal ageing is usually multilevel and symmetrical — a single outlier deserves its own sentence in your report.",
+    "practice": "Apply this to a degenerative case: describe the pattern and distribution of change, state what is in keeping with age, and decide whether anything needs separate comment.",
+    "relatedCases": [
+      "knee-002"
+    ],
+    "relatedArticles": [
+      "normal-spinal-alignment",
+      "objective-description",
+      "identifying-traumatic-changes"
+    ],
+    "relatedGlossary": [
+      "spondylosis",
+      "osteophyte",
+      "joint-space-narrowing",
+      "cervical-lordosis",
+      "subchondral-sclerosis"
+    ],
+    "references": [
+      {
+        "title": "Example reference — replace with an approved source",
+        "author": "Placeholder author or organisation",
+        "year": "Year",
+        "example": true
+      },
+      {
+        "title": "Radiopaedia.org — musculoskeletal and spine articles (general resource, example link)",
+        "author": "Radiopaedia.org",
+        "url": "https://radiopaedia.org/",
+        "example": true
+      },
+      {
+        "title": "Royal Australian and New Zealand College of Radiologists (organisation website, example link)",
+        "author": "RANZCR",
+        "url": "https://www.ranzcr.com/",
+        "example": true
+      }
+    ],
+    "ai": {
+      "teachingFocus": "Teach students to describe distribution and symmetry before deciding significance; prompt them to compare adjacent levels.",
+      "feedbackTemplate": "You described {finding}. State the level and distribution, and say whether it is in keeping with age. Check whether any level differs from the rest.",
+      "reviewNotes": "Demonstration draft — clinical content must be verified and replaced by approved KB-AGE-012 document."
+    },
+    "demo": true
+  },
+  {
+    "kbId": "KB-REP-007",
+    "slug": "objective-description",
+    "title": "Objective Description",
+    "cardTitle": "Objective description",
+    "category": "Reporting Skills",
+    "subcategory": "Descriptive language",
+    "region": "General",
+    "knowledgeType": "Reporting Skill",
+    "summary": "Describe what you can see — location, size, shape, margins and density — before interpreting what it means.",
+    "description": "A good report separates observation from interpretation. Learn to describe findings in a way another clinician could picture without seeing the image.",
+    "readTime": "6 min read",
+    "image": "/assets/students at study table.png",
+    "imageAlt": "Radiography student writing a report",
+    "keywords": [
+      "description",
+      "objective",
+      "observation",
+      "interpretation",
+      "wording",
+      "report writing"
+    ],
+    "keyTerms": [
+      "Location",
+      "Margin",
+      "Density",
+      "Distribution",
+      "Descriptive terminology"
+    ],
+    "examRelevance": "High",
+    "learningObjective": [
+      "Separate what is seen (observation) from what it means (interpretation).",
+      "Use a consistent set of descriptors: location, size, shape, margins, density and distribution.",
+      "Write sentences that another clinician could picture without seeing the image."
+    ],
+    "coreConcept": "Describe before you diagnose. An objective description lets the reader judge the evidence for themselves, and protects you from anchoring on a diagnosis the image does not support.",
+    "definition": "Objective description is the use of precise, neutral language to record the location, size, shape, margins, density and distribution of a finding without assuming its cause.",
+    "assessment": [
+      {
+        "title": "Locate it",
+        "detail": "Name the bone, side, level or zone, and the part of the structure involved."
+      },
+      {
+        "title": "Size and shape",
+        "detail": "Give an approximate size where it matters and describe the shape in simple terms."
+      },
+      {
+        "title": "Margins and density",
+        "detail": "Is the edge sharp or ill-defined? Is the finding denser or lucent compared with its surroundings?"
+      },
+      {
+        "title": "Distribution",
+        "detail": "Single or multiple? Symmetrical or asymmetrical? Localised or widespread?"
+      },
+      {
+        "title": "Then interpret",
+        "detail": "Only after describing, state what the appearance is in keeping with, and how confident you are."
+      }
+    ],
+    "reportingExamples": [
+      {
+        "label": "Less helpful",
+        "text": "Abnormal shadow in the lung."
+      },
+      {
+        "label": "Objective description",
+        "text": "A 2 cm well-defined opacity in the right mid zone with smooth margins and no air bronchograms."
+      },
+      {
+        "label": "Description plus interpretation",
+        "text": "Focal opacity in the right mid zone with air bronchograms, in keeping with consolidation in this clinical context."
+      }
+    ],
+    "commonErrors": [
+      "Jumping to a diagnosis without describing the appearance that led to it.",
+      "Using vague words such as ‘shadow’, ‘something’ or ‘looks odd’.",
+      "Describing only the abnormal structure and omitting relevant normal findings.",
+      "Mixing several findings in one long sentence so the reader cannot tell which is which."
+    ],
+    "pearl": "If a colleague could not draw the finding from your sentence, add a descriptor — usually location or margins.",
+    "practice": "Pick a case and write the findings first without naming a diagnosis. Then add the interpretation in a separate sentence.",
+    "relatedCases": [
+      "elbow-001",
+      "knee-002"
+    ],
+    "relatedArticles": [
+      "clear-impression",
+      "precise-language",
+      "age-related-alignment-changes"
+    ],
+    "relatedGlossary": [
+      "osteophyte",
+      "cortical-breach",
+      "joint-space-narrowing"
+    ],
+    "references": [
+      {
+        "title": "Example reference — replace with an approved source",
+        "author": "Placeholder author or organisation",
+        "year": "Year",
+        "example": true
+      }
+    ],
+    "ai": {
+      "teachingFocus": "Prompt students to add one missing descriptor (location, margins, density) before accepting an interpretation.",
+      "feedbackTemplate": "Your sentence interprets before it describes. Add the location and margins of {finding}, then state what it is in keeping with.",
+      "reviewNotes": "Demonstration draft — replace with approved KB-REP-007 document."
+    },
+    "demo": true
+  },
+  {
+    "kbId": "KB-SPN-004",
+    "slug": "normal-spinal-alignment",
+    "title": "Normal Spinal Alignment",
+    "cardTitle": "Normal spinal alignment",
+    "category": "Anatomy & Alignment",
+    "subcategory": "Spinal curvature",
+    "region": "Spine",
+    "knowledgeType": "Anatomy",
+    "summary": "Learn the normal sagittal curves and the alignment lines you trace on every spinal radiograph.",
+    "description": "Before you can recognise abnormal alignment you need a clear picture of the normal curves and the continuous lines that should flow smoothly from one vertebra to the next.",
+    "readTime": "7 min read",
+    "image": "/assets/xray_white.png",
+    "imageAlt": "Illustrative spine radiograph icon",
+    "keywords": [
+      "spine",
+      "alignment",
+      "lordosis",
+      "kyphosis",
+      "vertebral body line",
+      "sagittal",
+      "curvature"
+    ],
+    "keyTerms": [
+      "Lordosis",
+      "Kyphosis",
+      "Anterior vertebral line",
+      "Posterior vertebral line",
+      "Spinolaminar line"
+    ],
+    "examRelevance": "High",
+    "learningObjective": [
+      "Describe the normal sagittal curvature of the cervical, thoracic and lumbar spine.",
+      "Trace the vertebral alignment lines on a lateral radiograph.",
+      "Recognise when a line is interrupted and needs a closer look."
+    ],
+    "coreConcept": "A healthy spine follows smooth, continuous curves. On a lateral view the alignment lines flow uninterrupted from one vertebra to the next; any step or break in a line is a prompt to look again.",
+    "normalAppearance": [
+      "Cervical and lumbar regions curve forward (lordosis); the thoracic region curves backward (kyphosis).",
+      "The anterior vertebral line, posterior vertebral line and spinolaminar line each form smooth, continuous curves.",
+      "Vertebral bodies stack with even, consistent disc spaces.",
+      "On a frontal view the spinous processes lie in the midline and the spine appears straight."
+    ],
+    "regionInfo": [
+      {
+        "region": "Cervical spine",
+        "points": [
+          "Gentle lordosis; positioning and muscle spasm can straighten it.",
+          "Check the posterior vertebral line and spinolaminar line for smooth continuity."
+        ]
+      },
+      {
+        "region": "Thoracic spine",
+        "points": [
+          "Gentle kyphosis; overlying ribs and soft tissue limit detail.",
+          "Check the anterior vertebral body heights for subtle wedging."
+        ]
+      },
+      {
+        "region": "Lumbar spine",
+        "points": [
+          "Lordosis is greatest in the lower lumbar region.",
+          "Check vertebral alignment at the lumbosacral junction."
+        ]
+      }
+    ],
+    "assessment": [
+      {
+        "title": "Check the projection",
+        "detail": "Confirm the view and whether the patient was positioned straight and the spine is well included."
+      },
+      {
+        "title": "Trace the anterior vertebral line",
+        "detail": "Follow the front of the vertebral bodies and look for steps or breaks."
+      },
+      {
+        "title": "Trace the posterior vertebral line",
+        "detail": "Follow the back of the vertebral bodies; this line borders the spinal canal."
+      },
+      {
+        "title": "Trace the spinolaminar line",
+        "detail": "Follow the line at the junction of the laminae; it should be smooth and continuous."
+      },
+      {
+        "title": "Check on the frontal view",
+        "detail": "Look for midline spinous processes, even pedicle spacing and absence of unexplained curvature."
+      }
+    ],
+    "reportingExamples": [
+      {
+        "label": "Normal alignment",
+        "text": "Normal alignment of the cervical spine. The anterior and posterior vertebral lines and the spinolaminar line are smooth and continuous. Normal lordosis is maintained."
+      },
+      {
+        "label": "Reduced lordosis",
+        "text": "There is straightening of the normal cervical lordosis. No step in the vertebral alignment lines."
+      }
+    ],
+    "commonErrors": [
+      "Describing alignment as normal without having traced the individual lines.",
+      "Assuming a straightened curve is always abnormal without considering positioning.",
+      "Looking only at the vertebral bodies and ignoring the posterior elements."
+    ],
+    "pearl": "Trace each line with your eye in one continuous sweep. A line that you have to ‘jump’ over is a line that is interrupted.",
+    "practice": "Use the Reporting Toolkit spine checklist on your next spinal case and confirm each alignment line explicitly in your report.",
+    "relatedCases": [],
+    "relatedArticles": [
+      "age-related-alignment-changes",
+      "technical-adequacy",
+      "radiographic-image-assessment"
+    ],
+    "relatedGlossary": [
+      "cervical-lordosis",
+      "spondylolisthesis",
+      "pars-interarticularis"
+    ],
+    "references": [],
+    "ai": {
+      "teachingFocus": "Check the student names the alignment lines they traced rather than stating 'normal alignment' alone.",
+      "feedbackTemplate": "You described alignment as normal. Which lines did you trace? Name them to show your assessment.",
+      "reviewNotes": "Demonstration draft — replace with approved KB-SPN-004 document. No related cases linked yet."
+    },
+    "demo": true
+  },
+  {
+    "kbId": "KB-TRA-003",
+    "slug": "identifying-traumatic-changes",
+    "title": "Identifying Traumatic Changes",
+    "cardTitle": "Identifying traumatic changes",
+    "category": "Trauma",
+    "subcategory": "Acute injury",
+    "region": "General",
+    "knowledgeType": "Pathology",
+    "summary": "Build a systematic approach to finding fractures, malalignment and the soft-tissue clues of acute injury.",
+    "description": "After trauma, subtle findings are easy to miss. A fixed search pattern and a habit of checking soft-tissue signs make acute injury much easier to recognise.",
+    "readTime": "8 min read",
+    "image": "/assets/chest_xray1.png",
+    "imageAlt": "Illustrative extremity radiograph",
+    "keywords": [
+      "trauma",
+      "fracture",
+      "acute",
+      "soft tissue",
+      "fat pad",
+      "effusion",
+      "alignment",
+      "injury"
+    ],
+    "keyTerms": [
+      "Cortical breach",
+      "Displacement",
+      "Angulation",
+      "Effusion",
+      "Soft-tissue swelling"
+    ],
+    "examRelevance": "High",
+    "learningObjective": [
+      "Apply a systematic search for bony, alignment and soft-tissue signs of trauma.",
+      "Describe a fracture by location, pattern, displacement and joint involvement.",
+      "Recognise soft-tissue signs that point to an injury you cannot see directly."
+    ],
+    "coreConcept": "Acute injury shows up in three places: the bone, the alignment, and the soft tissues. Check all three every time — the soft-tissue sign is often the only clue to a subtle fracture.",
+    "definition": "Traumatic changes are radiographic findings caused by acute force, including fractures, dislocations, malalignment and associated soft-tissue swelling or effusion.",
+    "causes": {
+      "intro": "The appearance depends on the force involved. Think about the mechanism when you search:",
+      "points": [
+        "Direct impact tends to produce fractures at the site of contact.",
+        "Axial loading can produce compression or impaction injuries.",
+        "Twisting forces may cause spiral patterns or ligament injury.",
+        "Pulling forces can avulse a fragment where a tendon or ligament attaches."
+      ]
+    },
+    "comparison": {
+      "title": "Acute injury vs old or developmental change",
+      "leftLabel": "Features favouring acute injury",
+      "rightLabel": "Features favouring old or normal variation",
+      "rows": [
+        {
+          "feature": "Fracture margins",
+          "left": "Sharp, lucent line with unremodelled edges.",
+          "right": "Smooth, corticated edges."
+        },
+        {
+          "feature": "Soft tissues",
+          "left": "Swelling or effusion adjacent to the finding.",
+          "right": "No associated swelling."
+        },
+        {
+          "feature": "Callus / healing",
+          "left": "No callus in the first days.",
+          "right": "Periosteal reaction or callus formation."
+        }
+      ]
+    },
+    "assessment": [
+      {
+        "title": "Check adequacy",
+        "detail": "Are two projections available and is the joint above and below included where needed?"
+      },
+      {
+        "title": "Check alignment",
+        "detail": "Follow the relevant lines and joint relationships for malalignment or dislocation."
+      },
+      {
+        "title": "Trace every cortex",
+        "detail": "Follow each bone in a fixed order and look for a lucent line or a step in the cortex."
+      },
+      {
+        "title": "Examine the joints",
+        "detail": "Look for effusion and congruity of the articular surfaces."
+      },
+      {
+        "title": "Review the soft tissues",
+        "detail": "Look for swelling, displaced fat planes and any foreign material."
+      }
+    ],
+    "reportingExamples": [
+      {
+        "label": "Fracture description",
+        "text": "Non-displaced fracture of the radial head with an associated joint effusion. Alignment is maintained."
+      },
+      {
+        "label": "Occult injury sign",
+        "text": "Elevated anterior fat pad with a visible posterior fat pad, indicating a joint effusion. No fracture is seen; a subtle injury cannot be excluded."
+      }
+    ],
+    "commonErrors": [
+      "Stopping the search after finding the first abnormality (satisfaction of search).",
+      "Ignoring soft-tissue signs because no fracture line is visible.",
+      "Describing a fracture without stating displacement or joint involvement.",
+      "Reviewing a single projection when two are needed."
+    ],
+    "pearl": "After you find one injury, deliberately look for a second. Associated injuries are commonly missed once the obvious finding has been identified.",
+    "practice": "Use these cases to practise a full bone, alignment and soft-tissue search, then write the fracture description in full.",
+    "relatedCases": [
+      "elbow-001",
+      "wrist-003",
+      "ankle-005",
+      "shoulder-006"
+    ],
+    "relatedArticles": [
+      "mechanisms-of-injury",
+      "objective-description",
+      "radiographic-image-assessment"
+    ],
+    "relatedGlossary": [
+      "cortical-breach",
+      "avulsion-fracture",
+      "joint-effusion",
+      "fat-pad-sign"
+    ],
+    "references": [
+      {
+        "title": "Radiopaedia.org — musculoskeletal and spine articles (general resource, example link)",
+        "author": "Radiopaedia.org",
+        "url": "https://radiopaedia.org/",
+        "example": true
+      },
+      {
+        "title": "Royal Australian and New Zealand College of Radiologists (organisation website, example link)",
+        "author": "RANZCR",
+        "url": "https://www.ranzcr.com/",
+        "example": true
+      }
+    ],
+    "ai": {
+      "teachingFocus": "Prompt the soft-tissue check and the 'look for a second injury' habit once the student names a fracture.",
+      "feedbackTemplate": "You identified {fracture}. Did you check the soft tissues and look for an associated injury?",
+      "reviewNotes": "Demonstration draft — replace with approved KB-TRA-003 document."
+    },
+    "demo": true
+  },
+  {
+    "kbId": "KB-IMG-009",
+    "slug": "radiographic-image-assessment",
+    "title": "Radiographic Image Assessment",
+    "cardTitle": "Radiographic image assessment",
+    "category": "Image Quality",
+    "subcategory": "Technical assessment",
+    "region": "General",
+    "knowledgeType": "Image Assessment",
+    "summary": "Judge whether an image is good enough to answer the clinical question before you interpret it.",
+    "description": "Technique affects what you can and cannot say. Assess positioning, exposure and coverage first, then state any limitation in your report.",
+    "readTime": "6 min read",
+    "image": "/assets/chest_xray.png",
+    "imageAlt": "Chest radiograph",
+    "keywords": [
+      "image quality",
+      "adequacy",
+      "positioning",
+      "exposure",
+      "rotation",
+      "inspiration",
+      "limitations"
+    ],
+    "keyTerms": [
+      "Adequacy",
+      "Projection",
+      "Rotation",
+      "Exposure",
+      "Collimation"
+    ],
+    "examRelevance": "High",
+    "learningObjective": [
+      "Assess positioning, exposure and coverage before interpreting findings.",
+      "Recognise how technical factors can mimic or hide pathology.",
+      "State the limitations of a study clearly in the report."
+    ],
+    "coreConcept": "Interpretation is only as reliable as the image. Check that the examination answers the clinical question, and say so when it does not.",
+    "definition": "Radiographic image assessment is the structured evaluation of positioning, exposure, coverage and artefacts to decide how reliably an image can be reported.",
+    "normalAppearance": [
+      "The correct projection for the clinical question, with the area of interest centred and included.",
+      "Appropriate exposure: bone detail and relevant soft tissue are both visible.",
+      "No rotation or tilt that distorts relationships between structures.",
+      "No artefacts that obscure the region of interest."
+    ],
+    "assessment": [
+      {
+        "title": "Identify the projection",
+        "detail": "Name the views provided and whether additional views would help."
+      },
+      {
+        "title": "Check positioning",
+        "detail": "Look for rotation or tilt and confirm the region of interest is centred."
+      },
+      {
+        "title": "Check exposure",
+        "detail": "Can you see the structures you need to see?"
+      },
+      {
+        "title": "Check coverage",
+        "detail": "Is the whole region, including joints above and below where needed, included?"
+      },
+      {
+        "title": "Look for artefacts",
+        "detail": "Jewellery, clothing, dressings or processing artefacts may mimic or hide findings."
+      },
+      {
+        "title": "State limitations",
+        "detail": "If the image limits your assessment, say what and why."
+      }
+    ],
+    "reportingExamples": [
+      {
+        "label": "Adequate study",
+        "text": "Frontal and lateral views of the right knee. Adequate positioning and exposure."
+      },
+      {
+        "label": "Limited study",
+        "text": "Single projection only; the study is limited and a second view is recommended."
+      }
+    ],
+    "commonErrors": [
+      "Skipping adequacy and moving straight to findings.",
+      "Reporting a ‘normal’ study when a missing view makes that conclusion unreliable.",
+      "Not mentioning rotation when it alters the apparent size or position of a structure."
+    ],
+    "pearl": "‘No abnormality seen on this limited study’ is a more honest and useful statement than ‘normal’.",
+    "practice": "On your next case, write the adequacy section first and state any limitation explicitly.",
+    "relatedCases": [
+      "chest-004",
+      "chest-007",
+      "knee-008"
+    ],
+    "relatedArticles": [
+      "technical-adequacy",
+      "systematic-chest-review",
+      "identifying-traumatic-changes"
+    ],
+    "relatedGlossary": [
+      "projection",
+      "rotation",
+      "horizontal-beam-lateral"
+    ],
+    "references": [],
+    "ai": {
+      "teachingFocus": "Make sure the student comments on adequacy and limitations before findings.",
+      "feedbackTemplate": "Your report moves straight to findings. State the projections and any limitation of the study first.",
+      "reviewNotes": "Demonstration draft — replace with approved KB-IMG-009 document."
+    },
+    "demo": true
+  },
+  {
+    "kbId": "KB-TRA-001",
+    "slug": "mechanisms-of-injury",
+    "title": "Mechanisms of Injury",
+    "cardTitle": "Mechanisms of injury",
+    "category": "Clinical concepts",
+    "subcategory": "Mechanism of injury",
+    "region": "General",
+    "knowledgeType": "Concept",
+    "summary": "Understand how physical forces produce predictable patterns of injury.",
+    "description": "Understanding how injuries occur helps you predict likely findings, identify associated injuries and interpret radiographs in the clinical context.",
+    "readTime": "7 min read",
+    "image": "/assets/students at study table.png",
+    "imageAlt": "Radiography student reviewing musculoskeletal imaging",
+    "keywords": [
+      "trauma",
+      "fracture",
+      "force",
+      "mechanism"
+    ],
+    "keyTerms": [],
+    "examRelevance": "Medium",
+    "learningObjective": [
+      "The mechanism of injury describes the physical forces involved in an event that lead to tissue damage. Correctly identifying the mechanism is essential for predicting the pattern of injury and ensuring no associated injuries are missed."
+    ],
+    "coreConcept": "Always consider the mechanism of injury with the clinical history and radiographic findings.",
+    "keyPoints": [
+      "The mechanism helps predict the pattern and severity of injury.",
+      "High-energy mechanisms can carry a higher risk of multiple injuries.",
+      "Always consider associated injuries based on the mechanism.",
+      "Correlate the mechanism with clinical and radiographic findings."
+    ],
+    "sections": [
+      {
+        "title": "Direct impact",
+        "description": "Force is applied directly to a body part.",
+        "example": "Motor-vehicle collision, fall onto an object or assault.",
+        "takeaway": "Fractures, contusions and internal organ injury."
+      },
+      {
+        "title": "Compression",
+        "description": "A force squeezes or crushes a body part.",
+        "example": "Axial load to the spine or a crush injury.",
+        "takeaway": "Vertebral compression fractures and rib fractures."
+      },
+      {
+        "title": "Shear",
+        "description": "Parallel forces act in opposite directions, causing tissues to slide.",
+        "example": "Seat-belt injury or traumatic dislocation.",
+        "takeaway": "Ligament tears and avulsion fractures."
+      },
+      {
+        "title": "Torsion",
+        "description": "Rotational force causes twisting of a body part.",
+        "example": "Sports injury or motor-vehicle collision.",
+        "takeaway": "Meniscal tears and spiral fractures."
+      },
+      {
+        "title": "Tension",
+        "description": "Force acts to pull tissues apart.",
+        "example": "Avulsion injury or excessive stretching.",
+        "takeaway": "Tendon avulsions and ligament tears."
+      }
+    ],
+    "reportingExamples": [
+      {
+        "label": "Example 1",
+        "text": "Rib fracture — direct impact"
+      },
+      {
+        "label": "Example 2",
+        "text": "Calcaneal fracture — axial load"
+      },
+      {
+        "label": "Example 3",
+        "text": "Spiral fracture — torsion"
+      },
+      {
+        "label": "Example 4",
+        "text": "Avulsion fracture — tension"
+      }
+    ],
+    "relatedCases": [
+      "elbow-001",
+      "wrist-003",
+      "ankle-005"
+    ],
+    "relatedArticles": [
+      "identifying-traumatic-changes",
+      "precise-language"
+    ],
+    "relatedGlossary": [
+      "avulsion-fracture",
+      "cortical-breach"
+    ],
+    "references": [],
+    "ai": {
+      "teachingFocus": "",
+      "feedbackTemplate": "",
+      "reviewNotes": "Migrated from the earlier Knowledge Base format; AI metadata pending."
+    }
+  },
+  {
+    "kbId": "KB-CHE-002",
+    "slug": "silhouette-sign",
+    "title": "Understanding the silhouette sign",
+    "cardTitle": "The silhouette sign",
+    "category": "Chest anatomy",
+    "subcategory": "Airspace disease",
+    "region": "Chest",
+    "knowledgeType": "Image Assessment",
+    "summary": "Use border loss to localise adjacent chest pathology.",
+    "description": "Learn how an obscured thoracic border can help you localise airspace disease and describe it confidently in a radiographic report.",
+    "readTime": "6 min read",
+    "image": "/assets/chest_xray1.png",
+    "imageAlt": "Chest radiograph used to study the silhouette sign",
+    "keywords": [
+      "silhouette",
+      "heart border",
+      "consolidation",
+      "chest"
+    ],
+    "keyTerms": [],
+    "examRelevance": "Medium",
+    "learningObjective": [
+      "On a well-exposed chest radiograph, interfaces between air-filled lung and soft-tissue structures create visible borders. Loss of one of these borders is a localisation clue rather than a diagnosis on its own.",
+      "The most useful approach is to identify exactly which border has disappeared, then match that border with the adjacent lobe or segment."
+    ],
+    "coreConcept": "The silhouette sign occurs when two structures of similar radiographic density touch, causing their shared border to disappear.",
+    "keyPoints": [
+      "Border loss helps localise, but does not diagnose, pathology.",
+      "Compare both heart borders and both hemidiaphragms.",
+      "Confirm the finding on a second projection whenever available.",
+      "Describe the opacity before offering an impression."
+    ],
+    "sections": [
+      {
+        "title": "Right heart border",
+        "description": "The right middle lobe lies directly beside the right heart border on the frontal projection.",
+        "example": "Loss of the right heart border with adjacent opacity.",
+        "takeaway": "Think right middle lobe airspace disease or collapse."
+      },
+      {
+        "title": "Left heart border",
+        "description": "The lingula contacts the left cardiac contour and can obscure it when affected.",
+        "example": "Ill-defined left cardiac border with lingular opacity.",
+        "takeaway": "Localise the process to the lingula."
+      },
+      {
+        "title": "Hemidiaphragms",
+        "description": "Lower-lobe disease may erase part of a hemidiaphragm while the adjacent heart border remains visible.",
+        "example": "Posterior basal opacity obscuring the right hemidiaphragm.",
+        "takeaway": "Assess the lower lobes and costophrenic angles carefully."
+      },
+      {
+        "title": "Confirming localisation",
+        "description": "A lateral radiograph can show whether the opacity sits anteriorly or posteriorly and may reveal volume loss.",
+        "example": "Triangular anterior opacity on the lateral view.",
+        "takeaway": "Use all available projections before finalising the report."
+      }
+    ],
+    "reportingExamples": [
+      {
+        "label": "Example 1",
+        "text": "Right middle lobe consolidation"
+      },
+      {
+        "label": "Example 2",
+        "text": "Lingular airspace opacity"
+      },
+      {
+        "label": "Example 3",
+        "text": "Lower-lobe collapse"
+      }
+    ],
+    "relatedCases": [
+      "chest-004"
+    ],
+    "relatedArticles": [
+      "airspace-opacity",
+      "systematic-chest-review"
+    ],
+    "relatedGlossary": [
+      "silhouette-sign",
+      "consolidation"
+    ],
+    "references": [],
+    "ai": {
+      "teachingFocus": "",
+      "feedbackTemplate": "",
+      "reviewNotes": "Migrated from the earlier Knowledge Base format; AI metadata pending."
+    }
+  },
+  {
+    "kbId": "KB-REP-005",
+    "slug": "clear-impression",
+    "title": "Writing a clear impression",
+    "cardTitle": "Clear impressions",
+    "category": "Professional reporting",
+    "subcategory": "Clinical impression",
+    "region": "General",
+    "knowledgeType": "Reporting Skill",
+    "summary": "Turn observations into a concise, clinically useful conclusion.",
+    "description": "Build an impression that prioritises the important finding, answers the clinical question and communicates the right level of certainty.",
+    "readTime": "5 min read",
+    "image": "/assets/students at study table.png",
+    "imageAlt": "Radiography student reviewing a report",
+    "keywords": [
+      "impression",
+      "conclusion",
+      "report"
+    ],
+    "keyTerms": [],
+    "examRelevance": "Medium",
+    "learningObjective": [
+      "The impression is often the first part of a report a referrer reads. It should make the most important result immediately clear and relate that result to the clinical question.",
+      "Use a short, ordered structure: major positive finding, important associated finding, then a recommendation only when it will change management."
+    ],
+    "coreConcept": "A strong impression synthesises the findings; it does not simply repeat the body of the report.",
+    "keyPoints": [
+      "Lead with the most clinically important conclusion.",
+      "Answer the referral question directly.",
+      "Match diagnostic certainty to the available evidence.",
+      "Avoid repeating every observation from the findings."
+    ],
+    "sections": [
+      {
+        "title": "Prioritise the finding",
+        "description": "Order the impression by clinical importance rather than by the order used to inspect the image.",
+        "example": "Focal right lower-lobe airspace opacity, suspicious for pneumonia.",
+        "takeaway": "Make the main conclusion the first sentence."
+      },
+      {
+        "title": "Use calibrated language",
+        "description": "Words such as consistent with, suspicious for and may represent communicate different levels of confidence.",
+        "example": "Findings are suspicious for a small pleural effusion.",
+        "takeaway": "Do not overstate certainty when appearances are non-specific."
+      },
+      {
+        "title": "Include useful negatives",
+        "description": "A relevant negative can be valuable when it directly addresses the reason for imaging.",
+        "example": "No focal airspace opacity or pleural effusion.",
+        "takeaway": "Include negatives selectively, not as a checklist."
+      },
+      {
+        "title": "Recommend with purpose",
+        "description": "A recommendation should be specific, justified by the finding and appropriate to the clinical context.",
+        "example": "Follow-up chest radiograph after treatment is suggested to document resolution.",
+        "takeaway": "Recommend only when the next step is supported and actionable."
+      }
+    ],
+    "reportingExamples": [
+      {
+        "label": "Example 1",
+        "text": "Suspected pneumonia"
+      },
+      {
+        "label": "Example 2",
+        "text": "No acute osseous injury"
+      },
+      {
+        "label": "Example 3",
+        "text": "Interval follow-up advice"
+      }
+    ],
+    "relatedCases": [
+      "elbow-001",
+      "knee-002"
+    ],
+    "relatedArticles": [
+      "objective-description",
+      "precise-language"
+    ],
+    "relatedGlossary": [],
+    "references": [],
+    "ai": {
+      "teachingFocus": "",
+      "feedbackTemplate": "",
+      "reviewNotes": "Migrated from the earlier Knowledge Base format; AI metadata pending."
+    }
+  },
+  {
+    "kbId": "KB-CHE-006",
+    "slug": "systematic-chest-review",
+    "title": "A systematic chest review",
+    "cardTitle": "Systematic chest review",
+    "category": "Clinical reasoning",
+    "subcategory": "Search pattern",
+    "region": "Chest",
+    "knowledgeType": "Image Assessment",
+    "summary": "Reduce missed findings with a repeatable interpretation sequence.",
+    "description": "Use a consistent search pattern that covers image quality, lungs, pleura, mediastinum, bones and soft tissues every time.",
+    "readTime": "8 min read",
+    "image": "/assets/chest_xray.png",
+    "imageAlt": "Chest radiograph for systematic review",
+    "keywords": [
+      "chest",
+      "search pattern",
+      "review areas"
+    ],
+    "keyTerms": [],
+    "examRelevance": "Medium",
+    "learningObjective": [
+      "There is no single perfect review sequence. The best sequence is one that covers every region, works on both normal and abnormal studies, and is repeated consistently.",
+      "Begin with technical adequacy because projection, rotation, inspiration and exposure can change the apparent size or density of anatomy."
+    ],
+    "coreConcept": "A reliable search pattern protects attention: it reduces the chance that one obvious abnormality hides a second important finding.",
+    "keyPoints": [
+      "Confirm identity, date, projection and prior imaging first.",
+      "Assess technical adequacy before pathology.",
+      "Review the hidden areas deliberately.",
+      "Perform a final check after identifying an abnormality."
+    ],
+    "sections": [
+      {
+        "title": "Technical review",
+        "description": "Check projection, rotation, inspiration, exposure and anatomical coverage before interpreting appearances.",
+        "example": "Low-volume AP image with mild patient rotation.",
+        "takeaway": "Recognise when technique may mimic disease."
+      },
+      {
+        "title": "Airways and lungs",
+        "description": "Trace the trachea, compare lung volumes and inspect each lung zone side by side.",
+        "example": "Focal opacity in the left lower zone.",
+        "takeaway": "Compare equivalent regions rather than scanning one lung at a time."
+      },
+      {
+        "title": "Pleura and mediastinum",
+        "description": "Check the apices and costophrenic angles, then assess hila, mediastinal contours and heart size.",
+        "example": "Small blunting of the right costophrenic angle.",
+        "takeaway": "Give the edges and central structures their own review pass."
+      },
+      {
+        "title": "Bones and final check",
+        "description": "Review ribs, clavicles, shoulders, spine and visible soft tissues before returning to the clinical question.",
+        "example": "Healing posterolateral rib fracture seen on the final review.",
+        "takeaway": "A deliberate last look helps prevent satisfaction-of-search errors."
+      }
+    ],
+    "reportingExamples": [
+      {
+        "label": "Example 1",
+        "text": "Hidden apical lesion"
+      },
+      {
+        "label": "Example 2",
+        "text": "Small pleural effusion"
+      },
+      {
+        "label": "Example 3",
+        "text": "Incidental rib fracture"
+      }
+    ],
+    "relatedCases": [
+      "chest-004",
+      "chest-007"
+    ],
+    "relatedArticles": [
+      "silhouette-sign",
+      "radiographic-image-assessment"
+    ],
+    "relatedGlossary": [
+      "costophrenic-angle",
+      "cardiothoracic-ratio"
+    ],
+    "references": [],
+    "ai": {
+      "teachingFocus": "",
+      "feedbackTemplate": "",
+      "reviewNotes": "Migrated from the earlier Knowledge Base format; AI metadata pending."
+    }
+  },
+  {
+    "kbId": "KB-IMG-008",
+    "slug": "technical-adequacy",
+    "title": "Assessing technical adequacy",
+    "cardTitle": "Technical adequacy",
+    "category": "Image quality",
+    "subcategory": "Technical adequacy",
+    "region": "General",
+    "knowledgeType": "Image Assessment",
+    "summary": "Judge image quality before deciding whether an apparent finding is real.",
+    "description": "Recognise how projection, rotation, inspiration, exposure and coverage affect the appearance of a chest radiograph.",
+    "readTime": "7 min read",
+    "image": "/assets/xray_black.png",
+    "imageAlt": "Radiographic image representing technical image assessment",
+    "keywords": [
+      "adequacy",
+      "exposure",
+      "positioning",
+      "rotation"
+    ],
+    "keyTerms": [],
+    "examRelevance": "Medium",
+    "learningObjective": [
+      "A technically limited radiograph may still be diagnostic, but its limitations must be recognised before normal and abnormal appearances are judged.",
+      "Describe limitations when they materially affect the interpretation, and avoid attributing a technical artefact to disease."
+    ],
+    "coreConcept": "Technical quality is part of interpretation because image acquisition can create, conceal or exaggerate apparent pathology.",
+    "keyPoints": [
+      "Identify AP, PA and lateral projections.",
+      "Check rotation using consistent anatomical landmarks.",
+      "Relate lung volume to apparent cardiac and basal density.",
+      "State limitations that affect confidence."
+    ],
+    "sections": [
+      {
+        "title": "Projection",
+        "description": "AP projection magnifies the heart and often accompanies lower inspiration or supine positioning.",
+        "example": "Portable AP chest radiograph with apparent cardiac enlargement.",
+        "takeaway": "Account for projection before judging heart size."
+      },
+      {
+        "title": "Rotation",
+        "description": "Compare the medial clavicles with the spinous processes and assess symmetry of the thorax.",
+        "example": "Rotation producing asymmetric hilar prominence.",
+        "takeaway": "Do not mistake positional asymmetry for pathology."
+      },
+      {
+        "title": "Inspiration",
+        "description": "Low lung volumes crowd basal markings and can make the cardiomediastinal silhouette appear larger.",
+        "example": "Bibasal crowding on a low-volume film.",
+        "takeaway": "Consider volume before calling basal airspace change."
+      },
+      {
+        "title": "Exposure and coverage",
+        "description": "Ensure the thorax is included and that density allows meaningful assessment of lung and mediastinal structures.",
+        "example": "Clipped costophrenic angle limiting evaluation for effusion.",
+        "takeaway": "Name the anatomy that cannot be assessed confidently."
+      }
+    ],
+    "reportingExamples": [
+      {
+        "label": "Example 1",
+        "text": "AP cardiac magnification"
+      },
+      {
+        "label": "Example 2",
+        "text": "Rotational asymmetry"
+      },
+      {
+        "label": "Example 3",
+        "text": "Low-volume basal crowding"
+      }
+    ],
+    "relatedCases": [
+      "chest-004",
+      "elbow-001"
+    ],
+    "relatedArticles": [
+      "radiographic-image-assessment"
+    ],
+    "relatedGlossary": [
+      "projection",
+      "rotation"
+    ],
+    "references": [],
+    "ai": {
+      "teachingFocus": "",
+      "feedbackTemplate": "",
+      "reviewNotes": "Migrated from the earlier Knowledge Base format; AI metadata pending."
+    }
+  },
+  {
+    "kbId": "KB-CHE-010",
+    "slug": "airspace-opacity",
+    "title": "Understanding airspace opacity",
+    "cardTitle": "Airspace opacity",
+    "category": "Pathology",
+    "subcategory": "Airspace disease",
+    "region": "Chest",
+    "knowledgeType": "Pathology",
+    "summary": "Differentiate consolidation, collapse and other causes of increased lung opacity.",
+    "description": "Use distribution, air bronchograms, volume change and associated signs to reason through increased pulmonary density.",
+    "readTime": "9 min read",
+    "image": "/assets/chest_xray1.png",
+    "imageAlt": "Chest radiograph used to study airspace opacity",
+    "keywords": [
+      "opacity",
+      "consolidation",
+      "air bronchogram"
+    ],
+    "keyTerms": [],
+    "examRelevance": "Medium",
+    "learningObjective": [
+      "Airspace filling replaces normally aerated lung and increases radiographic density. The appearance may be focal, multifocal or diffuse and may contain air bronchograms.",
+      "Always assess for volume loss, pleural fluid, vascular change and the silhouette sign before suggesting a cause."
+    ],
+    "coreConcept": "Airspace opacity is a radiographic pattern with several possible causes; distribution and associated signs narrow the differential.",
+    "keyPoints": [
+      "Describe pattern and distribution before diagnosis.",
+      "Look for air bronchograms and silhouette signs.",
+      "Volume loss supports collapse rather than simple consolidation.",
+      "Integrate imaging with the clinical history."
+    ],
+    "sections": [
+      {
+        "title": "Distribution",
+        "description": "Decide whether the opacity is lobar, segmental, patchy, perihilar or diffuse.",
+        "example": "Confluent right lower-zone airspace opacity.",
+        "takeaway": "A precise location makes the report more useful."
+      },
+      {
+        "title": "Air bronchograms",
+        "description": "Visible air-filled bronchi within opacity support an airspace process but are not specific to infection.",
+        "example": "Air bronchograms within left perihilar opacity.",
+        "takeaway": "Treat air bronchograms as a pattern clue, not a diagnosis."
+      },
+      {
+        "title": "Volume change",
+        "description": "Fissural displacement, hilar shift and elevation of a hemidiaphragm indicate loss of volume.",
+        "example": "Triangular opacity with upward fissural displacement.",
+        "takeaway": "Volume loss raises collapse in the differential."
+      },
+      {
+        "title": "Clinical integration",
+        "description": "Symptoms, time course and prior imaging help distinguish infection, oedema, haemorrhage and atelectasis.",
+        "example": "New focal opacity in a patient with fever and cough.",
+        "takeaway": "Use cautious diagnostic language when the pattern is non-specific."
+      }
+    ],
+    "reportingExamples": [
+      {
+        "label": "Example 1",
+        "text": "Lobar consolidation"
+      },
+      {
+        "label": "Example 2",
+        "text": "Segmental collapse"
+      },
+      {
+        "label": "Example 3",
+        "text": "Pulmonary oedema pattern"
+      }
+    ],
+    "relatedCases": [
+      "chest-004"
+    ],
+    "relatedArticles": [
+      "silhouette-sign"
+    ],
+    "relatedGlossary": [
+      "consolidation",
+      "air-bronchogram"
+    ],
+    "references": [],
+    "ai": {
+      "teachingFocus": "",
+      "feedbackTemplate": "",
+      "reviewNotes": "Migrated from the earlier Knowledge Base format; AI metadata pending."
+    }
+  },
+  {
+    "kbId": "KB-REP-011",
+    "slug": "precise-language",
+    "title": "Using precise reporting language",
+    "cardTitle": "Precise language",
+    "category": "Terminology",
+    "subcategory": "Terminology",
+    "region": "General",
+    "knowledgeType": "Reporting Skill",
+    "summary": "Replace vague descriptions with accepted professional radiographic terms.",
+    "description": "Describe density, location, distribution and morphology clearly while separating observed evidence from diagnostic interpretation.",
+    "readTime": "5 min read",
+    "image": "/assets/students at study table.png",
+    "imageAlt": "Student developing professional radiographic reporting language",
+    "keywords": [
+      "terminology",
+      "wording",
+      "language"
+    ],
+    "keyTerms": [],
+    "examRelevance": "Medium",
+    "learningObjective": [
+      "A useful finding is specific enough to be reproducible. Terms such as opacity, lucency, displaced and obscured describe visible evidence more clearly than vague words such as shadow.",
+      "Keep the findings observational. Reserve diagnostic synthesis and certainty statements for the impression."
+    ],
+    "coreConcept": "Precise language lets another clinician understand what you observed, where it is and how confident you are without seeing the image.",
+    "keyPoints": [
+      "Name the finding and its exact location.",
+      "Describe morphology and distribution when relevant.",
+      "Avoid vague or conversational terminology.",
+      "Separate observation from interpretation."
+    ],
+    "sections": [
+      {
+        "title": "Describe the evidence",
+        "description": "Start with what is visibly different in density, contour, alignment or position.",
+        "example": "Patchy airspace opacity in the right lower zone.",
+        "takeaway": "Use observable features before naming a disease."
+      },
+      {
+        "title": "Localise precisely",
+        "description": "Use side, zone, bone, segment or anatomical relationship to remove ambiguity.",
+        "example": "Transverse lucency through the distal radial metaphysis.",
+        "takeaway": "Avoid location words that another reader could interpret differently."
+      },
+      {
+        "title": "Qualify morphology",
+        "description": "Size, margin, orientation and distribution can materially change the interpretation.",
+        "example": "Well-defined 8 mm rounded nodular opacity.",
+        "takeaway": "Include qualifiers that affect the differential."
+      },
+      {
+        "title": "Calibrate certainty",
+        "description": "Make clear whether the diagnosis is definite, likely, possible or unsupported.",
+        "example": "Appearance is suspicious for a non-displaced fracture.",
+        "takeaway": "Let the strength of the evidence determine the wording."
+      }
+    ],
+    "reportingExamples": [
+      {
+        "label": "Example 1",
+        "text": "Specific fracture description"
+      },
+      {
+        "label": "Example 2",
+        "text": "Measured focal opacity"
+      },
+      {
+        "label": "Example 3",
+        "text": "Calibrated diagnostic impression"
+      }
+    ],
+    "relatedCases": [
+      "knee-002",
+      "wrist-003"
+    ],
+    "relatedArticles": [
+      "objective-description",
+      "clear-impression"
+    ],
+    "relatedGlossary": [
+      "osteophyte",
+      "joint-space-narrowing"
+    ],
+    "references": [],
+    "ai": {
+      "teachingFocus": "",
+      "feedbackTemplate": "",
+      "reviewNotes": "Migrated from the earlier Knowledge Base format; AI metadata pending."
+    }
+  }
+]

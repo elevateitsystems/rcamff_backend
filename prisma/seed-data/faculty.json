@@ -1,0 +1,93 @@
+[
+  {
+    "id": "fac-samantha-reyes",
+    "name": "Dr. Samantha Reyes",
+    "email": "s.reyes@writexrayreports.com",
+    "role": "educator",
+    "status": "active",
+    "joinedAt": "2024-11-04T00:00:00.000Z",
+    "credentials": "BMedSc (Hons), DACBR",
+    "designation": "gold-standard-contributor",
+    "founding": true
+  },
+  {
+    "id": "fac-michael-carter",
+    "name": "Dr. Michael Carter",
+    "email": "m.carter@writexrayreports.com",
+    "role": "educator",
+    "status": "active",
+    "joinedAt": "2024-11-04T00:00:00.000Z",
+    "credentials": "FRANZCR",
+    "designation": "senior-clinical-reviewer"
+  },
+  {
+    "id": "fac-priya-nair",
+    "name": "Dr. Priya Nair",
+    "email": "p.nair@writexrayreports.com",
+    "role": "educator",
+    "status": "active",
+    "joinedAt": "2025-02-17T00:00:00.000Z",
+    "credentials": "BChiro, MChiro, DACBR",
+    "designation": "gold-standard-contributor"
+  },
+  {
+    "id": "fac-james-oconnell",
+    "name": "Dr. James O'Connell",
+    "email": "j.oconnell@writexrayreports.com",
+    "role": "educator",
+    "status": "active",
+    "joinedAt": "2025-03-02T00:00:00.000Z",
+    "credentials": "MBBS, FRANZCR",
+    "designation": "senior-clinical-reviewer"
+  },
+  {
+    "id": "fac-daniel-kim",
+    "name": "Dr. Daniel Kim",
+    "email": "d.kim@writexrayreports.com",
+    "role": "educator",
+    "status": "active",
+    "joinedAt": "2025-04-22T00:00:00.000Z",
+    "credentials": "DC, DACBR",
+    "designation": "gold-standard-contributor"
+  },
+  {
+    "id": "fac-thomas-walsh",
+    "name": "Dr. Thomas Walsh",
+    "email": "t.walsh@writexrayreports.com",
+    "role": "educator",
+    "status": "active",
+    "joinedAt": "2025-05-08T00:00:00.000Z",
+    "credentials": "MBChB, FRCR",
+    "designation": "senior-clinical-reviewer"
+  },
+  {
+    "id": "fac-helen-brooks",
+    "name": "Assoc. Prof. Helen Brooks",
+    "email": "h.brooks@writexrayreports.com",
+    "role": "educator",
+    "status": "active",
+    "joinedAt": "2024-11-04T00:00:00.000Z",
+    "credentials": "PhD, MMedRad",
+    "designation": "educational-advisor",
+    "founding": true
+  },
+  {
+    "id": "fac-olivia-grant",
+    "name": "Dr. Olivia Grant",
+    "email": "o.grant@writexrayreports.com",
+    "role": "educator",
+    "status": "active",
+    "joinedAt": "2025-07-14T00:00:00.000Z",
+    "credentials": "BAppSc (MRS), PhD",
+    "designation": "educational-advisor"
+  },
+  {
+    "id": "fac-rebecca-tan",
+    "name": "Dr. Rebecca Tan",
+    "email": "r.tan@writexrayreports.com",
+    "role": "educator",
+    "status": "active",
+    "joinedAt": "2025-09-30T00:00:00.000Z",
+    "credentials": "BChiro, MSc (Clin Rad)"
+  }
+]

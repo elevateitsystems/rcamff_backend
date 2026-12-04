@@ -14,6 +14,15 @@ import { AuthModule } from './modules/auth/auth.module';
 import { RolesGuard } from './modules/auth/guards/roles.guard';
 import { SessionAuthGuard } from './modules/auth/guards/session-auth.guard';
 import { HealthController } from './modules/health/health.controller';
+import { AdminModule } from './modules/admin/admin.module';
+import { BillingModule } from './modules/billing/billing.module';
+import { CatalogModule } from './modules/catalog/catalog.module';
+import { ContentModule } from './modules/content/content.module';
+import { LearningModule } from './modules/learning/learning.module';
+import { MaintenanceModule } from './modules/maintenance/maintenance.module';
+import { PracticeModule } from './modules/practice/practice.module';
+import { ReferralsModule } from './modules/referrals/referrals.module';
+import { UsersModule } from './modules/users/users.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
@@ -43,6 +52,15 @@ import { PrismaModule } from './prisma/prisma.module';
     PrismaModule,
     MailModule,
     AuthModule,
+    UsersModule,
+    MaintenanceModule,
+    CatalogModule,
+    BillingModule,
+    ContentModule,
+    LearningModule,
+    PracticeModule,
+    ReferralsModule,
+    AdminModule,
   ],
   controllers: [HealthController],
   providers: [
