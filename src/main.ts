@@ -28,6 +28,46 @@ function setupSwagger(app: NestExpressApplication, config: AppConfig) {
       .addCookieAuth(
         sessionCookieName(config.get('cookieSecure', { infer: true })),
       )
+      .addTag(
+        'Auth',
+        'Sign up, log in/out, session user, password reset and change',
+      )
+      .addTag('Me', 'Profile and settings of the signed-in user')
+      .addTag('Pricing', 'Public plans and Examiner top-up products (AUD)')
+      .addTag('Billing', 'Entitlements, billing history and Stripe Checkout')
+      .addTag(
+        'Cases',
+        'Case library (student-safe), Gold Standard and faculty attribution',
+      )
+      .addTag('Coach drafts', 'Coach Mode drafts (autosave)')
+      .addTag('Reports', 'Submitted reports, marking feedback and progress')
+      .addTag(
+        'Examiner attempts',
+        'Timed Examiner Mode: start, autosave, submit; expired attempts are auto-submitted',
+      )
+      .addTag('Learning', 'Saved items and recently viewed learning content')
+      .addTag(
+        'Learning resources',
+        'Knowledge Base, glossary, toolkit, testimonials and support (public)',
+      )
+      .addTag('Study Buddy', 'Referral code, invitations and rewards')
+      .addTag('Admin · Dashboard', 'Admin only')
+      .addTag(
+        'Admin · Cases',
+        'Admin only — full case content including hidden marking fields',
+      )
+      .addTag('Admin · Knowledge Base', 'Admin only — articles and CSV import')
+      .addTag('Admin · Glossary', 'Admin only')
+      .addTag('Admin · Toolkit', 'Admin only')
+      .addTag('Admin · Testimonials', 'Admin only')
+      .addTag('Admin · Uploads', 'Admin only — images and PDFs')
+      .addTag('Admin · Pricing', 'Admin only')
+      .addTag(
+        'Admin · Members',
+        'Admin only — members, faculty and Examiner attempt adjustments',
+      )
+      .addTag('Admin · Payments', 'Admin only — payments and refunds')
+      .addTag('Health', 'Liveness / readiness')
       .build(),
   );
   if (!config.get('isProd', { infer: true }))
@@ -38,7 +78,9 @@ function setupSwagger(app: NestExpressApplication, config: AppConfig) {
 }
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    rawBody: true, // Stripe webhook signatures are computed over the exact bytes
+  });
   const config = app.get<AppConfig>(ConfigService);
 
   configureApp(app);

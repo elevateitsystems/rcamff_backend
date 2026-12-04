@@ -56,6 +56,16 @@ const envSchema = z
     MAIL_FROM_NAME: optional(z.string()),
 
     SWAGGER_ENABLED: optional(z.string()),
+
+    // Payments (Stripe, AUD). Required in production; without them checkout returns 503.
+    STRIPE_SECRET_KEY: optional(z.string().regex(/^(sk|rk)_(test|live)_/)),
+    STRIPE_WEBHOOK_SECRET: optional(z.string().startsWith('whsec_')),
+
+    /** Where contact-form messages are forwarded (optional; they are always stored). */
+    SUPPORT_EMAIL: optional(z.string().email()),
+
+    /** Local directory for admin uploads (case images, PDFs). Served under /api/files. */
+    UPLOAD_DIR: z.string().min(1).default('./storage/uploads'),
   })
   .transform((e) => {
     const isProd = e.APP_ENV === 'production';
@@ -72,6 +82,7 @@ const envSchema = z
       corsOrigins: [...origins],
       cookieSecure: isProd ? true : bool(false).parse(e.COOKIE_SECURE),
       swaggerEnabled: bool(!isProd).parse(e.SWAGGER_ENABLED),
+      stripeConfigured: Boolean(e.STRIPE_SECRET_KEY && e.STRIPE_WEBHOOK_SECRET),
       mailConfigured: Boolean(
         e.MAIL_HOST &&
           e.MAIL_USERNAME &&
@@ -88,6 +99,10 @@ const envSchema = z
       fail('APP_URL must use https:// in production');
     if (!e.CLIENT_APP_URL.startsWith('https://'))
       fail('CLIENT_APP_URL must use https:// in production');
+    if (!e.stripeConfigured)
+      fail(
+        'STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET are required in production',
+      );
     if (!e.mailConfigured)
       fail(
         'MAIL_HOST, MAIL_USERNAME, MAIL_PASSWORD and MAIL_FROM_ADDRESS are required in production',

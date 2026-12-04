@@ -35,12 +35,19 @@ export class MailProcessor extends WorkerHost {
   }
 
   async process(job: Job<MailMessage>): Promise<void> {
-    const { to, subject, html, text } = job.data;
+    const { to, subject, html, text, replyTo } = job.data;
     if (!this.transport) {
       this.logger.log(`[dev] Email to ${to} — "${subject}"\n${text}`);
       return;
     }
-    await this.transport.sendMail({ from: this.from, to, subject, html, text });
+    await this.transport.sendMail({
+      from: this.from,
+      to,
+      subject,
+      html,
+      text,
+      replyTo,
+    });
     this.logger.log(`Sent "${subject}" (job ${job.id})`);
   }
 }

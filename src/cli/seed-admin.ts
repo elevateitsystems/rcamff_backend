@@ -23,8 +23,8 @@ async function main() {
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw new Error('SYSTEM_EMAIL must be a valid email address');
   }
-  if (password.length < 12) {
-    throw new Error('SYSTEM_PASSWORD must be at least 12 characters');
+  if (password.length < 8) {
+    throw new Error('SYSTEM_PASSWORD must be at least 8 characters');
   }
 
   const prisma = new PrismaClient();

@@ -9,7 +9,11 @@ import { Reflector } from '@nestjs/core';
 import type { Request, Response } from 'express';
 import type { AppConfig } from '../../../config/app-config';
 import { AppException } from '../../../common/errors/app.exception';
-import { ALLOW_SUSPENDED, IS_PUBLIC } from '../decorators/auth.decorators';
+import {
+  ALLOW_SUSPENDED,
+  IS_PUBLIC,
+  OPTIONAL_AUTH,
+} from '../decorators/auth.decorators';
 import { clearSessionCookie, sessionCookieName } from '../session-cookie';
 import { SessionService } from '../session.service';
 
@@ -39,8 +43,21 @@ export class SessionAuthGuard implements CanActivate {
 
     const http = context.switchToHttp();
     const req = http.getRequest<Request>();
-    const token: string | undefined = req.cookies?.[this.cookieName];
-    if (!token) throw AppException.unauthenticated();
+    const token: unknown = req.cookies?.[this.cookieName];
+    const optional = this.reflector.getAllAndOverride<boolean>(
+      OPTIONAL_AUTH,
+      targets,
+    );
+
+    if (optional) {
+      const auth =
+        typeof token === 'string' ? await this.sessions.resolve(token) : null;
+      if (auth && auth.status === 'active') req.auth = auth;
+      return true;
+    }
+
+    if (typeof token !== 'string' || !token)
+      throw AppException.unauthenticated();
 
     const auth = await this.sessions.resolve(token);
     if (!auth) {

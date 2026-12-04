@@ -20,7 +20,11 @@ yarn install
 cp .env.example .env          # then fill in the values
 npx prisma migrate deploy     # create / update the database schema
 yarn seed:admin               # create the super admin from SYSTEM_EMAIL / SYSTEM_PASSWORD
+yarn db:seed                  # pricing, faculty and the (dummy) content library — never overwrites
 ```
+
+`yarn db:seed --force` also resets seeded content items to `prisma/seed-data/*.json`.
+In the Docker image (no ts-node) run `node dist/cli/seed.js` instead.
 
 ## Run
 
@@ -31,7 +35,36 @@ yarn build && yarn start:prod
 
 - API base: `http://localhost:4000/api`
 - Health: `GET /api/health`
-- API docs (non-production): `http://localhost:4000/api/docs`
+- API docs (non-production): `http://localhost:4000/api/docs` — every endpoint, request/response schema and
+  error status. `openapi.json` in the repo root is regenerated on each non-production start.
+
+## API overview
+
+| Area | Paths | Access |
+|---|---|---|
+| Auth | `/auth/register`, `/auth/login`, `/auth/logout`, `/auth/me`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/change-password` | public / session |
+| Me | `/me`, `/me/settings`, `/me/learning`, `/me/saved/{kind}/{ref}`, `/me/learning-events` | session |
+| Pricing & billing | `/pricing`, `/me/entitlements`, `/me/billing`, `/checkout/plan`, `/checkout/product`, `/webhooks/payments` (Stripe) | public / session |
+| Cases | `/cases`, `/cases/{id}`, `/cases/{id}/gold-standard`, `/members/public` | session |
+| Practice | `/me/drafts`, `/me/reports`, `/me/reports/coach`, `/me/progress`, `/me/exam-attempts` | session |
+| Learning resources | `/knowledge-base`, `/glossary`, `/toolkit`, `/testimonials`, `/support/messages` | public |
+| Study Buddy | `/me/referrals` | session |
+| Admin | `/admin/dashboard`, `/admin/{cases,articles,glossary,toolkit,testimonials}`, `/admin/knowledge-base/imports`, `/admin/uploads`, `/admin/pricing`, `/admin/members`, `/admin/payments` | admin |
+
+Students never receive hidden case fields (`pathology`, Gold Standard, rubric, accepted terminology);
+reports are marked on the server, and Examiner timers use the server clock (expired attempts are auto-submitted).
+
+## Payments (Stripe, AUD)
+
+Paid passes and top-ups use hosted Stripe Checkout; purchases are applied only by the signed webhook
+(`POST /api/webhooks/payments`, see `.env.example` for the events). Without Stripe keys (development) checkout returns
+`503 PAYMENTS_UNAVAILABLE`; production refuses to start without them. Admins refund from `/admin/payments/{id}/refund`.
+For local webhook testing: `stripe listen --forward-to localhost:4000/api/webhooks/payments`.
+
+## Uploads
+
+Admin uploads (JPG/PNG/WebP ≤ 20 MB, PDFs for toolkit) are checked by content, stored under `UPLOAD_DIR` with random names
+and served from `/api/files/…`. Persist that directory (Docker: mount a volume at `/app/storage`).
 
 ## Quality checks
 
@@ -56,8 +89,8 @@ yarn test:e2e         # end-to-end tests (uses <db>_test database and Redis DB 1
 ## Security summary
 
 Argon2id password hashing · server-side sessions with instant revocation · CSRF protection (SameSite=Strict + origin check) ·
-strict CORS allow-list · Helmet headers (HSTS in production) · Redis-backed rate limiting · strict input validation
-(unknown fields rejected) · 1 MB body limit · environment validated at startup (production requires HTTPS URLs and mail) ·
+strict CORS allow-list · signed Stripe webhooks · uploads checked by file content · Helmet headers (HSTS in production) · Redis-backed rate limiting · strict input validation
+(unknown fields rejected) · 1 MB body limit · environment validated at startup (production requires HTTPS URLs, mail and Stripe) ·
 no internal error details in responses · non-root production Docker image with no baked-in secrets.
 
 ## Developer

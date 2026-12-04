@@ -15,6 +15,8 @@ const prod = {
   MAIL_USERNAME: 'u',
   MAIL_PASSWORD: 'p',
   MAIL_FROM_ADDRESS: 'no-reply@example.com',
+  STRIPE_SECRET_KEY: 'sk_test_example',
+  STRIPE_WEBHOOK_SECRET: 'whsec_example',
 };
 
 describe('validateEnv', () => {
@@ -64,6 +66,12 @@ describe('validateEnv', () => {
 
   it('requires mail settings in production', () => {
     expect(() => validateEnv({ ...prod, MAIL_HOST: '' })).toThrow(/MAIL_HOST/);
+  });
+
+  it('requires Stripe keys in production', () => {
+    expect(() => validateEnv({ ...prod, STRIPE_WEBHOOK_SECRET: '' })).toThrow(
+      /STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET are required/,
+    );
   });
 
   it('fails fast with a readable message when required values are missing', () => {

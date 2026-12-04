@@ -48,6 +48,13 @@ export class AppException extends HttpException {
   static conflict(code: ErrorCode, message: string) {
     return new AppException(HttpStatus.CONFLICT, code, message);
   }
+  static rateLimited(message = 'Too many requests. Please try again later.') {
+    return new AppException(
+      HttpStatus.TOO_MANY_REQUESTS,
+      ErrorCode.RATE_LIMITED,
+      message,
+    );
+  }
   /** Business rule blocked the action (422). */
   static blocked(code: ErrorCode, message: string) {
     return new AppException(HttpStatus.UNPROCESSABLE_ENTITY, code, message);

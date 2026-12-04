@@ -1,0 +1,1060 @@
+[
+  {
+    "slug": "shentons-line",
+    "term": "Shenton's Line",
+    "category": "Lines of Mensuration",
+    "bodyRegion": "Pelvis",
+    "definition": "An imaginary smooth curve formed by the inferior border of the superior pubic ramus continuing along the medial aspect of the femoral neck.",
+    "reportingExample": "Shenton's line is smooth and continuous bilaterally.\nThere is disruption of Shenton's line on the left, suspicious for a femoral neck fracture.",
+    "preferredAlternatives": [],
+    "avoidUsing": [],
+    "relatedTerms": [
+      "femoral-neck-fracture",
+      "cortical-breach"
+    ],
+    "clinicalPearl": "On a normal hip the curve is unbroken. Any step or interruption should prompt a careful search for a femoral neck fracture or hip dislocation.",
+    "searchSynonyms": [
+      "Shenton line"
+    ]
+  },
+  {
+    "slug": "osteophyte",
+    "term": "Osteophyte",
+    "category": "Pathology",
+    "bodyRegion": "General",
+    "definition": "A bony outgrowth arising at the margin of a joint or vertebral body, typically associated with degenerative change.",
+    "reportingExample": "Marginal osteophytes are present at the medial tibiofemoral compartment.",
+    "preferredAlternatives": [
+      "Marginal osteophyte",
+      "Osteophytosis (multiple)"
+    ],
+    "avoidUsing": [
+      "Bone spur",
+      "Wear and tear"
+    ],
+    "relatedTerms": [
+      "joint-space-narrowing",
+      "subchondral-sclerosis",
+      "neural-foraminal-stenosis"
+    ],
+    "clinicalPearl": "Report the location and, in the spine, whether posterior osteophytes narrow the canal or neural foramina.",
+    "searchSynonyms": [
+      "Bone spur",
+      "Osteophytosis (multiple)"
+    ]
+  },
+  {
+    "slug": "scaphoid",
+    "term": "Scaphoid",
+    "category": "Anatomy",
+    "bodyRegion": "Upper Limb",
+    "definition": "The largest bone of the proximal carpal row, bridging the proximal and distal rows on the radial side of the wrist.",
+    "reportingExample": "The scaphoid is intact with no cortical breach or lucent fracture line.",
+    "preferredAlternatives": [],
+    "avoidUsing": [],
+    "relatedTerms": [
+      "cortical-breach",
+      "colles-fracture"
+    ],
+    "clinicalPearl": "Scaphoid waist fractures can be occult on initial radiographs. Recommend dedicated scaphoid views or follow-up when clinical suspicion is high.",
+    "searchSynonyms": [
+      "Carpal navicular (historical)"
+    ]
+  },
+  {
+    "slug": "pneumothorax",
+    "term": "Pneumothorax",
+    "category": "Pathology",
+    "bodyRegion": "Axial",
+    "definition": "Air within the pleural space, separating the visceral pleura from the chest wall.",
+    "reportingExample": "There is a right apical pneumothorax measuring 2 cm from the visceral pleural line to the chest wall. No mediastinal shift.",
+    "preferredAlternatives": [
+      "Pneumothorax (state side and size)"
+    ],
+    "avoidUsing": [
+      "Collapsed lung"
+    ],
+    "relatedTerms": [
+      "costophrenic-angle",
+      "consolidation"
+    ],
+    "clinicalPearl": "Look for a thin visceral pleural line with absent lung markings beyond it. State the side, approximate size and any mediastinal shift.",
+    "searchSynonyms": []
+  },
+  {
+    "slug": "bohlers-angle",
+    "term": "Böhler's Angle",
+    "category": "Measurements",
+    "bodyRegion": "Lower Limb",
+    "definition": "The angle on a lateral calcaneal radiograph between a line from the posterior tuberosity to the posterior facet apex and a line from the facet apex to the anterior process. Normally approximately 20–40°.",
+    "reportingExample": "Böhler's angle is reduced to 12°, in keeping with a depressed intra-articular calcaneal fracture.",
+    "preferredAlternatives": [],
+    "avoidUsing": [],
+    "relatedTerms": [
+      "cortical-breach",
+      "lisfranc-injury"
+    ],
+    "clinicalPearl": "A reduced Böhler's angle suggests depression of the posterior facet even when the fracture line is subtle.",
+    "searchSynonyms": [
+      "Tuber angle"
+    ]
+  },
+  {
+    "slug": "lisfranc-injury",
+    "term": "Lisfranc Injury",
+    "category": "Pathology",
+    "bodyRegion": "Lower Limb",
+    "definition": "Injury to the tarsometatarsal joint complex, ranging from ligamentous sprain to fracture-dislocation.",
+    "reportingExample": "There is widening between the base of the first and second metatarsals with a small fleck fracture, suspicious for a Lisfranc injury.",
+    "preferredAlternatives": [],
+    "avoidUsing": [],
+    "relatedTerms": [
+      "avulsion-fracture",
+      "jones-fracture"
+    ],
+    "clinicalPearl": "The medial border of the second metatarsal base should align with the medial border of the middle cuneiform. Weight-bearing views increase sensitivity.",
+    "searchSynonyms": [
+      "Tarsometatarsal injury"
+    ]
+  },
+  {
+    "slug": "silhouette-sign",
+    "term": "Silhouette Sign",
+    "category": "Reporting Terms",
+    "bodyRegion": "Axial",
+    "definition": "Loss of a normal soft tissue–air interface (such as a heart border or hemidiaphragm) caused by adjacent pathology of similar density.",
+    "reportingExample": "Loss of the right heart border indicates right middle lobe consolidation (positive silhouette sign).",
+    "preferredAlternatives": [
+      "Loss of the right heart border",
+      "Obscured hemidiaphragm"
+    ],
+    "avoidUsing": [
+      "Blurred heart"
+    ],
+    "relatedTerms": [
+      "consolidation",
+      "air-bronchogram"
+    ],
+    "clinicalPearl": "Right heart border loss localises disease to the right middle lobe; loss of the hemidiaphragm localises to the lower lobe.",
+    "searchSynonyms": []
+  },
+  {
+    "slug": "air-bronchogram",
+    "term": "Air Bronchogram",
+    "category": "Descriptive Terminology",
+    "bodyRegion": "Axial",
+    "definition": "Air-filled bronchi made visible because the surrounding alveoli are filled with fluid, pus, blood or cells.",
+    "reportingExample": "There is right mid-zone airspace opacity with air bronchograms, in keeping with consolidation.",
+    "preferredAlternatives": [
+      "Air bronchograms within the opacity"
+    ],
+    "avoidUsing": [
+      "Black lines in the lung"
+    ],
+    "relatedTerms": [
+      "consolidation",
+      "silhouette-sign"
+    ],
+    "clinicalPearl": "Air bronchograms indicate an airspace (alveolar) process rather than a pleural or mediastinal abnormality.",
+    "searchSynonyms": []
+  },
+  {
+    "slug": "consolidation",
+    "term": "Consolidation",
+    "category": "Pathology",
+    "bodyRegion": "Axial",
+    "definition": "Replacement of alveolar air by fluid, pus, blood or cells, producing airspace opacity.",
+    "reportingExample": "Focal consolidation in the right middle lobe, consistent with pneumonia in the given clinical context.",
+    "preferredAlternatives": [
+      "Airspace opacity",
+      "Focal opacity"
+    ],
+    "avoidUsing": [
+      "Shadow",
+      "White-out"
+    ],
+    "relatedTerms": [
+      "air-bronchogram",
+      "silhouette-sign",
+      "costophrenic-angle"
+    ],
+    "clinicalPearl": "Describe the location (lobe or zone), any air bronchograms and the silhouette sign, then correlate with the clinical history.",
+    "searchSynonyms": [
+      "Airspace opacity"
+    ]
+  },
+  {
+    "slug": "cardiothoracic-ratio",
+    "term": "Cardiothoracic Ratio",
+    "category": "Measurements",
+    "bodyRegion": "Axial",
+    "definition": "The maximum transverse cardiac diameter divided by the maximum internal thoracic diameter on a PA chest radiograph. A ratio above 0.5 suggests cardiomegaly.",
+    "reportingExample": "The cardiothoracic ratio is within normal limits (<0.5).",
+    "preferredAlternatives": [],
+    "avoidUsing": [],
+    "relatedTerms": [
+      "costophrenic-angle"
+    ],
+    "clinicalPearl": "Only apply the 0.5 threshold to a PA projection; AP films magnify the heart.",
+    "searchSynonyms": [
+      "CTR"
+    ]
+  },
+  {
+    "slug": "costophrenic-angle",
+    "term": "Costophrenic Angle",
+    "category": "Anatomy",
+    "bodyRegion": "Axial",
+    "definition": "The angle formed between the hemidiaphragm and the lateral chest wall on a frontal chest radiograph.",
+    "reportingExample": "The costophrenic angles are clear. No pleural effusion.",
+    "preferredAlternatives": [],
+    "avoidUsing": [],
+    "relatedTerms": [
+      "pneumothorax",
+      "cardiothoracic-ratio"
+    ],
+    "clinicalPearl": "Blunting of a costophrenic angle is often the first sign of a small pleural effusion.",
+    "searchSynonyms": [
+      "CP angle"
+    ]
+  },
+  {
+    "slug": "cervical-lordosis",
+    "term": "Cervical Lordosis",
+    "category": "Anatomy",
+    "bodyRegion": "Spine",
+    "definition": "The normal anteriorly convex curve of the cervical spine on a lateral radiograph.",
+    "reportingExample": "There is straightening of the normal cervical lordosis, which may reflect muscle spasm or positioning.",
+    "preferredAlternatives": [],
+    "avoidUsing": [],
+    "relatedTerms": [
+      "atlanto-dental-interval",
+      "neural-foraminal-stenosis"
+    ],
+    "clinicalPearl": "Loss of lordosis is non-specific; describe it without over-interpreting it as injury.",
+    "searchSynonyms": [
+      "Cervical curve"
+    ]
+  },
+  {
+    "slug": "atlanto-dental-interval",
+    "term": "Atlanto-Dental Interval",
+    "category": "Measurements",
+    "bodyRegion": "Spine",
+    "definition": "The distance between the posterior aspect of the anterior arch of C1 and the anterior surface of the dens. Normally less than 3 mm in adults.",
+    "reportingExample": "The atlanto-dental interval measures 2 mm, within normal limits.",
+    "preferredAlternatives": [],
+    "avoidUsing": [],
+    "relatedTerms": [
+      "cervical-lordosis"
+    ],
+    "clinicalPearl": "An ADI above 3 mm in an adult suggests atlantoaxial instability.",
+    "searchSynonyms": [
+      "ADI",
+      "Pre-dental space"
+    ]
+  },
+  {
+    "slug": "neural-foraminal-stenosis",
+    "term": "Neural Foraminal Stenosis",
+    "category": "Pathology",
+    "bodyRegion": "Spine",
+    "definition": "Narrowing of the intervertebral foramen through which a spinal nerve root exits, commonly from uncovertebral or facet osteophytes.",
+    "reportingExample": "Oblique views demonstrate right C5/C6 neural foraminal narrowing secondary to uncovertebral osteophytes.",
+    "preferredAlternatives": [],
+    "avoidUsing": [],
+    "relatedTerms": [
+      "osteophyte",
+      "joint-space-narrowing"
+    ],
+    "clinicalPearl": "Oblique projections show the cervical foramina best. Correlate with the dermatomal distribution of symptoms.",
+    "searchSynonyms": [
+      "Foraminal narrowing"
+    ]
+  },
+  {
+    "slug": "spondylolisthesis",
+    "term": "Spondylolisthesis",
+    "category": "Pathology",
+    "bodyRegion": "Spine",
+    "definition": "Displacement of one vertebral body relative to the vertebra below, graded by the percentage of slip (Meyerding grades I–IV).",
+    "reportingExample": "Grade 1 anterolisthesis of L4 on L5.",
+    "preferredAlternatives": [],
+    "avoidUsing": [],
+    "relatedTerms": [
+      "pars-interarticularis"
+    ],
+    "clinicalPearl": "State the level, direction and grade, and look for an associated pars defect.",
+    "searchSynonyms": [
+      "Anterolisthesis",
+      "Retrolisthesis"
+    ]
+  },
+  {
+    "slug": "pars-interarticularis",
+    "term": "Pars Interarticularis",
+    "category": "Anatomy",
+    "bodyRegion": "Spine",
+    "definition": "The portion of the vertebral lamina between the superior and inferior articular processes.",
+    "reportingExample": "There is a lucent defect through the L5 pars interarticularis, consistent with spondylolysis.",
+    "preferredAlternatives": [],
+    "avoidUsing": [],
+    "relatedTerms": [
+      "spondylolisthesis"
+    ],
+    "clinicalPearl": "On oblique lumbar views a pars defect appears as a 'collar' on the Scottie dog's neck.",
+    "searchSynonyms": [
+      "Pars"
+    ]
+  },
+  {
+    "slug": "joint-space-narrowing",
+    "term": "Joint Space Narrowing",
+    "category": "Descriptive Terminology",
+    "bodyRegion": "General",
+    "definition": "Reduction in the radiographic distance between articular surfaces, reflecting cartilage loss.",
+    "reportingExample": "Moderate medial compartment joint space narrowing with subchondral sclerosis.",
+    "preferredAlternatives": [
+      "Joint space narrowing (state the compartment)"
+    ],
+    "avoidUsing": [
+      "Arthritis (without description)",
+      "Wear and tear"
+    ],
+    "relatedTerms": [
+      "osteophyte",
+      "subchondral-sclerosis"
+    ],
+    "clinicalPearl": "Describe whether narrowing is uniform (inflammatory pattern) or asymmetric (degenerative pattern).",
+    "searchSynonyms": [
+      "Loss of joint space"
+    ]
+  },
+  {
+    "slug": "subchondral-sclerosis",
+    "term": "Subchondral Sclerosis",
+    "category": "Descriptive Terminology",
+    "bodyRegion": "General",
+    "definition": "Increased bone density immediately beneath the articular cartilage, commonly seen in osteoarthritis.",
+    "reportingExample": "Subchondral sclerosis along the weight-bearing surface of the acetabulum.",
+    "preferredAlternatives": [
+      "Subchondral sclerosis"
+    ],
+    "avoidUsing": [
+      "White bone under the joint"
+    ],
+    "relatedTerms": [
+      "joint-space-narrowing",
+      "osteophyte"
+    ],
+    "clinicalPearl": "Together with joint space narrowing and osteophytes, it forms the classic triad of degenerative joint disease.",
+    "searchSynonyms": [
+      "Eburnation (advanced)"
+    ]
+  },
+  {
+    "slug": "cortical-breach",
+    "term": "Cortical Breach",
+    "category": "Descriptive Terminology",
+    "bodyRegion": "General",
+    "definition": "Interruption of the continuous outer bony cortex, the key radiographic feature of a fracture.",
+    "reportingExample": "There is a cortical breach of the distal radial metaphysis with dorsal angulation.",
+    "preferredAlternatives": [
+      "Cortical breach",
+      "Lucent fracture line"
+    ],
+    "avoidUsing": [
+      "Crack",
+      "Break"
+    ],
+    "relatedTerms": [
+      "colles-fracture",
+      "avulsion-fracture"
+    ],
+    "clinicalPearl": "Trace every cortex around its full circumference. A subtle buckle or step may be the only sign.",
+    "searchSynonyms": [
+      "Cortical disruption",
+      "Cortical step"
+    ]
+  },
+  {
+    "slug": "colles-fracture",
+    "term": "Colles' Fracture",
+    "category": "Pathology",
+    "bodyRegion": "Upper Limb",
+    "definition": "A fracture of the distal radial metaphysis with dorsal angulation and displacement of the distal fragment, typically after a fall on an outstretched hand.",
+    "reportingExample": "Extra-articular fracture of the distal radius with dorsal angulation of the distal fragment, in keeping with a Colles' fracture.",
+    "preferredAlternatives": [
+      "Dorsally angulated distal radial fracture"
+    ],
+    "avoidUsing": [
+      "Broken wrist"
+    ],
+    "relatedTerms": [
+      "cortical-breach",
+      "scaphoid"
+    ],
+    "clinicalPearl": "Describe the fracture rather than relying on the eponym: articular involvement, angulation, displacement, shortening and any ulnar styloid fracture.",
+    "searchSynonyms": [
+      "Dorsally angulated distal radius fracture"
+    ]
+  },
+  {
+    "slug": "jones-fracture",
+    "term": "Jones Fracture",
+    "category": "Pathology",
+    "bodyRegion": "Lower Limb",
+    "definition": "A fracture at the metaphyseal–diaphyseal junction of the fifth metatarsal (zone 2), with a higher risk of non-union.",
+    "reportingExample": "Transverse fracture at the metaphyseal–diaphyseal junction of the fifth metatarsal, in keeping with a Jones fracture.",
+    "preferredAlternatives": [],
+    "avoidUsing": [],
+    "relatedTerms": [
+      "avulsion-fracture",
+      "lisfranc-injury"
+    ],
+    "clinicalPearl": "Distinguish it from the more proximal avulsion fracture (zone 1), which usually heals well.",
+    "searchSynonyms": [
+      "Zone 2 fifth metatarsal fracture"
+    ]
+  },
+  {
+    "slug": "avulsion-fracture",
+    "term": "Avulsion Fracture",
+    "category": "Pathology",
+    "bodyRegion": "General",
+    "definition": "A fracture in which a fragment of bone is pulled away at the attachment of a tendon or ligament.",
+    "reportingExample": "Small avulsion fracture from the base of the fifth metatarsal at the peroneus brevis insertion.",
+    "preferredAlternatives": [
+      "Avulsion fracture of the (site)"
+    ],
+    "avoidUsing": [
+      "Chip fracture"
+    ],
+    "relatedTerms": [
+      "jones-fracture",
+      "cortical-breach"
+    ],
+    "clinicalPearl": "Small fragments near tendon or ligament attachments often indicate significant soft tissue injury.",
+    "searchSynonyms": []
+  },
+  {
+    "slug": "femoral-neck-fracture",
+    "term": "Femoral Neck Fracture",
+    "category": "Pathology",
+    "bodyRegion": "Pelvis",
+    "definition": "A fracture of the femoral neck between the femoral head and the trochanters, often in older patients after a low-energy fall.",
+    "reportingExample": "Subcapital fracture of the left femoral neck with mild displacement. Disruption of Shenton's line.",
+    "preferredAlternatives": [
+      "Subcapital / transcervical / basicervical fracture"
+    ],
+    "avoidUsing": [
+      "Broken hip"
+    ],
+    "relatedTerms": [
+      "shentons-line",
+      "cortical-breach"
+    ],
+    "clinicalPearl": "If radiographs are normal but suspicion is high, recommend further imaging — occult fractures are common.",
+    "searchSynonyms": [
+      "Subcapital / transcervical fracture"
+    ]
+  },
+  {
+    "slug": "projection",
+    "term": "Projection",
+    "category": "Imaging Technique",
+    "bodyRegion": "General",
+    "definition": "The path of the X-ray beam through the patient, named by entry and exit points (for example PA, AP, lateral, oblique).",
+    "reportingExample": "PA and lateral projections of the chest.",
+    "preferredAlternatives": [],
+    "avoidUsing": [],
+    "relatedTerms": [
+      "rotation"
+    ],
+    "clinicalPearl": "State the projections in the adequacy section; interpretation depends on them (for example cardiac size on AP).",
+    "searchSynonyms": [
+      "View"
+    ]
+  },
+  {
+    "slug": "rotation",
+    "term": "Rotation",
+    "category": "Positioning",
+    "bodyRegion": "General",
+    "definition": "Turning of the patient away from the true projection, assessed on a chest radiograph by the medial clavicular heads relative to the spinous processes.",
+    "reportingExample": "The patient is not rotated; the medial clavicular heads are equidistant from the spinous process.",
+    "preferredAlternatives": [],
+    "avoidUsing": [],
+    "relatedTerms": [
+      "projection"
+    ],
+    "clinicalPearl": "Rotation can mimic mediastinal shift or alter the apparent lung density. Comment on it in adequacy.",
+    "searchSynonyms": []
+  },
+  {
+    "slug": "anterior-humeral-line",
+    "term": "Anterior Humeral Line",
+    "category": "Lines of Mensuration",
+    "bodyRegion": "Upper Limb",
+    "definition": "A line drawn along the anterior cortex of the distal humerus on a true lateral elbow radiograph. It should intersect the middle third of the capitellum.",
+    "reportingExample": "The anterior humeral line intersects the middle third of the capitellum.",
+    "preferredAlternatives": [],
+    "avoidUsing": [],
+    "relatedTerms": [
+      "radiocapitellar-line",
+      "fat-pad-sign"
+    ],
+    "clinicalPearl": "If the line passes anterior to or through the front third of the capitellum, consider a supracondylar fracture, especially in children.",
+    "searchSynonyms": []
+  },
+  {
+    "slug": "radiocapitellar-line",
+    "term": "Radiocapitellar Line",
+    "category": "Lines of Mensuration",
+    "bodyRegion": "Upper Limb",
+    "definition": "A line drawn along the long axis of the proximal radius. It should pass through the capitellum on every projection of the elbow.",
+    "reportingExample": "The radiocapitellar line is maintained on both projections.",
+    "preferredAlternatives": [],
+    "avoidUsing": [],
+    "relatedTerms": [
+      "anterior-humeral-line"
+    ],
+    "clinicalPearl": "Disruption suggests radial head dislocation — check the ulna for an associated fracture (Monteggia pattern).",
+    "searchSynonyms": []
+  },
+  {
+    "slug": "fat-pad-sign",
+    "term": "Fat Pad Sign",
+    "category": "Descriptive Terminology",
+    "bodyRegion": "Upper Limb",
+    "definition": "Elevation of the anterior elbow fat pad (sail sign) and/or visibility of the posterior fat pad on a lateral radiograph, indicating a joint effusion.",
+    "reportingExample": "Elevated anterior and visible posterior fat pads indicate an elbow joint effusion.",
+    "preferredAlternatives": [
+      "Joint effusion",
+      "Elevated anterior fat pad"
+    ],
+    "avoidUsing": [
+      "Swelling at the elbow"
+    ],
+    "relatedTerms": [
+      "joint-effusion",
+      "anterior-humeral-line"
+    ],
+    "clinicalPearl": "After trauma, a visible posterior fat pad should prompt a careful search for an occult fracture.",
+    "searchSynonyms": [
+      "Sail sign"
+    ]
+  },
+  {
+    "slug": "joint-effusion",
+    "term": "Joint Effusion",
+    "category": "Pathology",
+    "bodyRegion": "General",
+    "definition": "An abnormal increase in fluid within a joint, inferred on radiographs from displaced fat pads or soft-tissue density within the joint capsule.",
+    "reportingExample": "There is a moderate suprapatellar joint effusion.",
+    "preferredAlternatives": [],
+    "avoidUsing": [],
+    "relatedTerms": [
+      "fat-pad-sign",
+      "lipohaemarthrosis"
+    ],
+    "clinicalPearl": "In trauma, an effusion is a soft-tissue clue that can point to an occult intra-articular injury.",
+    "searchSynonyms": [
+      "Effusion"
+    ]
+  },
+  {
+    "slug": "lipohaemarthrosis",
+    "term": "Lipohaemarthrosis",
+    "category": "Pathology",
+    "bodyRegion": "Lower Limb",
+    "definition": "Fat and blood within a joint, seen as a horizontal fat–fluid level on a horizontal-beam radiograph. It indicates an intra-articular fracture with marrow fat released into the joint.",
+    "reportingExample": "A fat–fluid level in the suprapatellar bursa is in keeping with a lipohaemarthrosis.",
+    "preferredAlternatives": [],
+    "avoidUsing": [],
+    "relatedTerms": [
+      "joint-effusion",
+      "horizontal-beam-lateral"
+    ],
+    "clinicalPearl": "Only visible with a horizontal beam. If present, assume an intra-articular fracture even when the fracture is occult.",
+    "searchSynonyms": [
+      "Fat-fluid level"
+    ]
+  },
+  {
+    "slug": "horizontal-beam-lateral",
+    "term": "Horizontal-Beam Lateral",
+    "category": "Imaging Technique",
+    "bodyRegion": "General",
+    "definition": "A lateral projection taken with the X-ray beam parallel to the floor while the patient lies supine, allowing fluid levels to be demonstrated.",
+    "reportingExample": "Horizontal-beam lateral projection of the right knee.",
+    "preferredAlternatives": [],
+    "avoidUsing": [],
+    "relatedTerms": [
+      "lipohaemarthrosis",
+      "projection"
+    ],
+    "clinicalPearl": "Used in acute trauma when the patient cannot be moved, and to show fat–fluid levels.",
+    "searchSynonyms": [
+      "Cross-table lateral"
+    ]
+  },
+  {
+    "slug": "medial-clear-space",
+    "term": "Medial Clear Space",
+    "category": "Measurements",
+    "bodyRegion": "Lower Limb",
+    "definition": "The distance between the medial malleolus and the medial border of the talus on a mortise projection. It should be similar to the superior clear space.",
+    "reportingExample": "The medial clear space is normal and the mortise is congruent.",
+    "preferredAlternatives": [],
+    "avoidUsing": [],
+    "relatedTerms": [
+      "weber-classification"
+    ],
+    "clinicalPearl": "Widening suggests deltoid ligament injury and potential ankle instability.",
+    "searchSynonyms": []
+  },
+  {
+    "slug": "weber-classification",
+    "term": "Weber Classification",
+    "category": "Reporting Terms",
+    "bodyRegion": "Lower Limb",
+    "definition": "A classification of lateral malleolar fractures by level relative to the tibiofibular syndesmosis: A below, B at, and C above the syndesmosis.",
+    "reportingExample": "Oblique fracture of the distal fibula at the level of the syndesmosis (Weber B).",
+    "preferredAlternatives": [],
+    "avoidUsing": [],
+    "relatedTerms": [
+      "medial-clear-space"
+    ],
+    "clinicalPearl": "Higher fractures are more likely to involve the syndesmosis and be unstable.",
+    "searchSynonyms": [
+      "Danis–Weber classification"
+    ]
+  },
+  {
+    "slug": "hill-sachs-lesion",
+    "term": "Hill-Sachs Lesion",
+    "category": "Pathology",
+    "bodyRegion": "Upper Limb",
+    "definition": "An impaction fracture of the posterolateral humeral head caused by impact against the anterior glenoid rim during anterior shoulder dislocation.",
+    "reportingExample": "Wedge-shaped impaction defect of the posterolateral humeral head, in keeping with a Hill-Sachs lesion.",
+    "preferredAlternatives": [],
+    "avoidUsing": [],
+    "relatedTerms": [
+      "avulsion-fracture"
+    ],
+    "clinicalPearl": "After identifying a dislocation, look for a Hill-Sachs lesion and a bony Bankart lesion of the glenoid rim.",
+    "searchSynonyms": []
+  },
+  {
+    "slug": "varus-valgus",
+    "term": "Varus / Valgus",
+    "category": "Descriptive Terminology",
+    "bodyRegion": "General",
+    "definition": "Varus describes angulation of the distal part of a limb towards the midline; valgus describes angulation away from the midline.",
+    "reportingExample": "Mild varus alignment of the knee with medial compartment narrowing.",
+    "preferredAlternatives": [],
+    "avoidUsing": [],
+    "relatedTerms": [
+      "joint-space-narrowing"
+    ],
+    "clinicalPearl": "Varus knees typically load the medial compartment — correlate alignment with the compartment most affected.",
+    "searchSynonyms": []
+  },
+  {
+    "slug": "spondylosis",
+    "term": "Spondylosis",
+    "category": "Pathology",
+    "bodyRegion": "Spine",
+    "definition": "Age-related degenerative change of the spine, typically involving disc height loss, marginal osteophytes and facet joint degeneration.",
+    "reportingExample": "Multilevel spondylosis, most marked at the lower cervical levels, with preserved alignment.",
+    "preferredAlternatives": [
+      "Degenerative change (state level and distribution)"
+    ],
+    "avoidUsing": [
+      "Wear and tear",
+      "Arthritis of the spine"
+    ],
+    "relatedTerms": [
+      "osteophyte",
+      "joint-space-narrowing",
+      "cervical-lordosis"
+    ],
+    "clinicalPearl": "Spondylosis is common with increasing age and is often seen without symptoms — describe the level and distribution rather than only naming it.",
+    "searchSynonyms": [
+      "Spinal degenerative change"
+    ]
+  },
+  {
+    "slug": "lucency",
+    "term": "Lucency",
+    "category": "Descriptive Terminology",
+    "bodyRegion": "General",
+    "definition": "An area that appears darker than its surroundings because less of the X-ray beam is absorbed there.",
+    "reportingExample": "A linear lucency crosses the radial neck, in keeping with a fracture line.",
+    "preferredAlternatives": [
+      "Lucent line",
+      "Lucent lesion"
+    ],
+    "avoidUsing": [
+      "Black spot",
+      "Hole in the bone"
+    ],
+    "relatedTerms": [
+      "sclerosis",
+      "cortical-breach"
+    ],
+    "clinicalPearl": "Always describe the margin of a lucent lesion — a sharp, sclerotic edge and an ill-defined edge suggest different processes.",
+    "searchSynonyms": [
+      "radiolucency",
+      "radiolucent",
+      "dark area"
+    ]
+  },
+  {
+    "slug": "sclerosis",
+    "term": "Sclerosis",
+    "category": "Descriptive Terminology",
+    "bodyRegion": "General",
+    "definition": "An increase in bone density, seen as a whiter area on the radiograph.",
+    "reportingExample": "There is sclerosis of the medial tibial plateau.",
+    "preferredAlternatives": [
+      "Increased bone density"
+    ],
+    "avoidUsing": [
+      "White patch",
+      "Hard bone"
+    ],
+    "relatedTerms": [
+      "subchondral-sclerosis",
+      "lucency"
+    ],
+    "clinicalPearl": "State where the sclerosis is and whether it is focal or diffuse.",
+    "searchSynonyms": [
+      "sclerotic",
+      "increased density",
+      "bone density"
+    ]
+  },
+  {
+    "slug": "periosteal-reaction",
+    "term": "Periosteal Reaction",
+    "category": "Pathology",
+    "bodyRegion": "General",
+    "definition": "New bone laid down along the surface of a bone in response to irritation of the periosteum, which can follow trauma, infection or other disease.",
+    "reportingExample": "There is a thin, continuous periosteal reaction along the medial femoral shaft.",
+    "preferredAlternatives": [
+      "Periosteal new bone formation"
+    ],
+    "avoidUsing": [
+      "Bone growth",
+      "Extra bone"
+    ],
+    "relatedTerms": [
+      "cortical-breach",
+      "sclerosis"
+    ],
+    "clinicalPearl": "Describe the pattern (thin, thick, lamellated, spiculated) rather than assuming a cause.",
+    "searchSynonyms": [
+      "periostitis",
+      "periosteal new bone",
+      "periosteal elevation"
+    ]
+  },
+  {
+    "slug": "displacement",
+    "term": "Displacement",
+    "category": "Reporting Terms",
+    "bodyRegion": "General",
+    "definition": "Movement of a fracture fragment away from its normal anatomical position, described by direction and degree.",
+    "reportingExample": "The distal fragment is displaced dorsally by approximately half a shaft width.",
+    "preferredAlternatives": [
+      "Displaced by (direction and amount)"
+    ],
+    "avoidUsing": [
+      "Moved",
+      "Out of place"
+    ],
+    "relatedTerms": [
+      "angulation",
+      "colles-fracture"
+    ],
+    "clinicalPearl": "Name the position of the distal fragment relative to the proximal one.",
+    "searchSynonyms": [
+      "displaced",
+      "translation",
+      "offset"
+    ]
+  },
+  {
+    "slug": "angulation",
+    "term": "Angulation",
+    "category": "Descriptive Terminology",
+    "bodyRegion": "General",
+    "definition": "The angle between the long axes of the two main fracture fragments, described by the direction in which the apex points or the distal fragment tilts.",
+    "reportingExample": "There is 15 degrees of dorsal angulation at the fracture site.",
+    "preferredAlternatives": [
+      "Angulated (direction and degrees)"
+    ],
+    "avoidUsing": [
+      "Bent",
+      "Crooked"
+    ],
+    "relatedTerms": [
+      "displacement",
+      "colles-fracture"
+    ],
+    "clinicalPearl": "Give the direction of tilt as well as the angle — it influences how the fracture is managed.",
+    "searchSynonyms": [
+      "angulated",
+      "tilt",
+      "apex"
+    ]
+  },
+  {
+    "slug": "weight-bearing-projection",
+    "term": "Weight-Bearing Projection",
+    "category": "Positioning",
+    "bodyRegion": "Lower Limb",
+    "definition": "A radiograph taken with the patient standing so that the joint is loaded, which shows the true joint space and alignment under load.",
+    "reportingExample": "Weight-bearing AP and lateral projections of the left knee.",
+    "preferredAlternatives": [
+      "Weight-bearing AP"
+    ],
+    "avoidUsing": [
+      "Standing film"
+    ],
+    "relatedTerms": [
+      "joint-space-narrowing",
+      "varus-valgus",
+      "projection"
+    ],
+    "clinicalPearl": "Joint space narrowing can be under-estimated on non-weight-bearing views — always state the loading status.",
+    "searchSynonyms": [
+      "standing view",
+      "weight bearing",
+      "erect knee"
+    ]
+  },
+  {
+    "slug": "oblique-projection",
+    "term": "Oblique Projection",
+    "category": "Positioning",
+    "bodyRegion": "General",
+    "definition": "A view taken with the body part rotated relative to the X-ray beam, used to separate overlapping structures or to show a region in profile.",
+    "reportingExample": "AP, lateral and oblique projections of the right foot.",
+    "preferredAlternatives": [
+      "Medial oblique",
+      "Lateral oblique"
+    ],
+    "avoidUsing": [
+      "Angled view"
+    ],
+    "relatedTerms": [
+      "projection",
+      "rotation"
+    ],
+    "clinicalPearl": "Name the degree and direction of obliquity where relevant to the question.",
+    "searchSynonyms": [
+      "oblique view",
+      "angled projection",
+      "rotated view"
+    ]
+  },
+  {
+    "slug": "collimation",
+    "term": "Collimation",
+    "category": "Imaging Technique",
+    "bodyRegion": "General",
+    "definition": "Limiting the X-ray beam to the area of clinical interest, which reduces patient dose and improves image quality.",
+    "reportingExample": "The study is adequately collimated to the region of interest.",
+    "preferredAlternatives": [
+      "Collimated to the area of interest"
+    ],
+    "avoidUsing": [
+      "Cut off"
+    ],
+    "relatedTerms": [
+      "projection",
+      "rotation"
+    ],
+    "clinicalPearl": "Check that collimation has not cut off the area the clinical question concerns.",
+    "searchSynonyms": [
+      "beam limitation",
+      "field size",
+      "coning"
+    ]
+  },
+  {
+    "slug": "cobb-angle",
+    "term": "Cobb Angle",
+    "category": "Measurements",
+    "bodyRegion": "Spine",
+    "definition": "A measurement of spinal curvature in the coronal plane, taken between lines along the endplates of the most tilted vertebrae at the ends of the curve.",
+    "reportingExample": "The thoracic curve measures 24 degrees (Cobb), convex to the right.",
+    "preferredAlternatives": [
+      "Cobb angle of (degrees)"
+    ],
+    "avoidUsing": [
+      "Curve of about"
+    ],
+    "relatedTerms": [
+      "cervical-lordosis",
+      "spondylolisthesis"
+    ],
+    "clinicalPearl": "State the levels of the end vertebrae and the side of the curve convexity as well as the angle.",
+    "searchSynonyms": [
+      "scoliosis angle",
+      "curve measurement",
+      "spinal curvature angle"
+    ]
+  },
+  {
+    "slug": "insall-salvati-ratio",
+    "term": "Insall–Salvati Ratio",
+    "category": "Measurements",
+    "bodyRegion": "Lower Limb",
+    "definition": "The ratio of patellar tendon length to patellar length on a lateral knee view, used to judge patellar height.",
+    "reportingExample": "The Insall–Salvati ratio is within normal limits.",
+    "preferredAlternatives": [
+      "Patellar height (Insall–Salvati ratio)"
+    ],
+    "avoidUsing": [
+      "High-riding patella (without measurement)"
+    ],
+    "relatedTerms": [
+      "varus-valgus",
+      "horizontal-beam-lateral"
+    ],
+    "clinicalPearl": "Measure on a true lateral with the knee in the position described by the method used.",
+    "searchSynonyms": [
+      "patella height",
+      "patella alta",
+      "patella baja"
+    ]
+  },
+  {
+    "slug": "gilulas-arcs",
+    "term": "Gilula's Arcs",
+    "category": "Lines of Mensuration",
+    "bodyRegion": "Upper Limb",
+    "definition": "Three smooth arcs traced along the proximal and distal surfaces of the carpal rows on a PA wrist radiograph. A break in an arc suggests carpal malalignment.",
+    "reportingExample": "Gilula's arcs are smooth and continuous.",
+    "preferredAlternatives": [
+      "Carpal arcs"
+    ],
+    "avoidUsing": [
+      "Wrist lines"
+    ],
+    "relatedTerms": [
+      "scaphoid",
+      "colles-fracture"
+    ],
+    "clinicalPearl": "A step in an arc is a prompt to look for ligament injury or dislocation even when no fracture is seen.",
+    "searchSynonyms": [
+      "carpal arcs",
+      "gilula lines",
+      "wrist arcs"
+    ]
+  },
+  {
+    "slug": "acetabulum",
+    "term": "Acetabulum",
+    "category": "Anatomy",
+    "bodyRegion": "Pelvis",
+    "definition": "The cup-shaped socket of the pelvis that receives the femoral head to form the hip joint.",
+    "reportingExample": "The acetabulum and femoral head are congruent with no fracture.",
+    "preferredAlternatives": [
+      "Acetabular roof",
+      "Acetabular rim"
+    ],
+    "avoidUsing": [
+      "Hip socket"
+    ],
+    "relatedTerms": [
+      "shentons-line",
+      "femoral-neck-fracture"
+    ],
+    "clinicalPearl": "Trace the iliopectineal and ilioischial lines when assessing for acetabular fracture.",
+    "searchSynonyms": [
+      "hip socket",
+      "acetabular",
+      "pelvic cup"
+    ]
+  },
+  {
+    "slug": "growth-plate",
+    "term": "Growth Plate",
+    "category": "Anatomy",
+    "bodyRegion": "Paediatric",
+    "definition": "The cartilaginous zone near the ends of a child's long bones where lengthwise growth occurs. It appears as a lucent line until fusion.",
+    "reportingExample": "The growth plates are open and normally aligned.",
+    "preferredAlternatives": [
+      "Physis",
+      "Epiphyseal plate"
+    ],
+    "avoidUsing": [
+      "Growth line"
+    ],
+    "relatedTerms": [
+      "salter-harris-classification",
+      "greenstick-fracture"
+    ],
+    "clinicalPearl": "Compare with the opposite side when you are unsure whether a lucent line is a normal physis or a fracture.",
+    "searchSynonyms": [
+      "physis",
+      "epiphyseal plate",
+      "physeal line",
+      "epiphyseal line"
+    ]
+  },
+  {
+    "slug": "salter-harris-classification",
+    "term": "Salter–Harris Classification",
+    "category": "Reporting Terms",
+    "bodyRegion": "Paediatric",
+    "definition": "A system that classifies growth plate fractures into types I to V according to how the fracture relates to the physis, epiphysis and metaphysis.",
+    "reportingExample": "Salter–Harris II fracture of the distal radius with a metaphyseal fragment.",
+    "preferredAlternatives": [
+      "Salter–Harris type (I–V)"
+    ],
+    "avoidUsing": [
+      "Growth plate break"
+    ],
+    "relatedTerms": [
+      "growth-plate",
+      "greenstick-fracture"
+    ],
+    "clinicalPearl": "Report the type and whether the fracture crosses the growth plate; it affects follow-up.",
+    "searchSynonyms": [
+      "salter harris",
+      "physeal fracture",
+      "growth plate fracture"
+    ]
+  },
+  {
+    "slug": "greenstick-fracture",
+    "term": "Greenstick Fracture",
+    "category": "Pathology",
+    "bodyRegion": "Paediatric",
+    "definition": "An incomplete fracture in a child in which one cortex is broken and the other is bent, like a young green twig.",
+    "reportingExample": "There is a greenstick fracture of the distal radial metaphysis with dorsal angulation.",
+    "preferredAlternatives": [
+      "Incomplete fracture",
+      "Buckle fracture (if cortex buckled only)"
+    ],
+    "avoidUsing": [
+      "Partial break"
+    ],
+    "relatedTerms": [
+      "growth-plate",
+      "angulation"
+    ],
+    "clinicalPearl": "Look for a subtle cortical buckle or bend; it may be the only sign on one view.",
+    "searchSynonyms": [
+      "incomplete fracture",
+      "buckle",
+      "torus fracture"
+    ]
+  }
+]
