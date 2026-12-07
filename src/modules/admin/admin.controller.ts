@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -28,6 +29,7 @@ import type { Response } from 'express';
 import { ApiAdmin, ApiErrors } from '../../common/swagger/api-docs';
 import type { AuthContext } from '../auth/auth.types';
 import { CurrentAuth, Roles } from '../auth/decorators/auth.decorators';
+import { AdminFacultyService } from './admin-faculty.service';
 import { AdminCommerceService } from './admin-commerce.service';
 import { AdminMembersService } from './admin-members.service';
 import {
@@ -45,14 +47,19 @@ import {
   LastImport,
 } from './dto/admin-import.dto';
 import {
-  CreateMemberDto,
+  CreateFacultyDto,
+  FacultyCreditsResponse,
+  FacultyListQuery,
   FacultyListResponse,
-  MemberCreditsResponse,
+  FacultyView,
+  UpdateFacultyDto,
+} from './dto/admin-faculty.dto';
+import {
+  CreateAdminDto,
   MemberListQuery,
   MemberListResponse,
   MemberStatusDto,
   MemberView,
-  UpdateMemberDto,
 } from './dto/admin-members.dto';
 import { PricingConfigDto } from './dto/admin-pricing.dto';
 import {
@@ -68,7 +75,7 @@ import {
   UploadsService,
 } from './uploads.service';
 
-// ───────────────────────── Members (UM1–UM6) ─────────────────────────
+// ───────────────────────── Members (UM1, UM2, UM4) ─────────────────────────
 
 @ApiTags('Admin · Members')
 @ApiAdmin()
@@ -81,7 +88,8 @@ export class AdminMembersController {
   ) {}
 
   @ApiOperation({
-    summary: 'UM1 · All members (`role=admin` includes super admins)',
+    summary:
+      'UM1 · Student and admin accounts (`role=admin` includes the super admin)',
   })
   @ApiOkResponse({ type: MemberListResponse })
   @ApiErrors(400)
@@ -91,40 +99,15 @@ export class AdminMembersController {
   }
 
   @ApiOperation({
-    summary: 'UM6 · Contributor / reviewer picker (active non-student members)',
-  })
-  @ApiOkResponse({ type: FacultyListResponse })
-  @Get('faculty')
-  faculty() {
-    return this.members.faculty();
-  }
-
-  @ApiOperation({
-    summary: 'UM2 · Add a faculty member or an admin',
+    summary: 'UM2 · Add an admin (super admin only)',
     description:
-      'Educators are attribution records (no login). Admins can only be added by a super admin and receive an email to set their own password.',
+      'The new admin receives an email with a single-use link (72 h) to choose their own password. Students sign up themselves.',
   })
   @ApiCreatedResponse({ type: MemberView })
   @ApiErrors(400, 409)
   @Post()
-  create(@CurrentAuth() auth: AuthContext, @Body() dto: CreateMemberDto) {
-    return this.members.create(auth, dto);
-  }
-
-  @ApiOperation({
-    summary: 'UM3 · Update credentials, designation, founding',
-    description:
-      '`designation: null` removes it; `founding` is forced to false without a designation. Students cannot receive a designation. Name/email can only be changed for faculty records without a login.',
-  })
-  @ApiOkResponse({ type: MemberView })
-  @ApiErrors(400, 404, 409)
-  @Patch(':id')
-  update(
-    @CurrentAuth() auth: AuthContext,
-    @Param('id') id: string,
-    @Body() dto: UpdateMemberDto,
-  ) {
-    return this.members.update(auth, id, dto);
+  create(@CurrentAuth() auth: AuthContext, @Body() dto: CreateAdminDto) {
+    return this.members.createAdmin(auth, dto);
   }
 
   @ApiOperation({
@@ -144,16 +127,6 @@ export class AdminMembersController {
   }
 
   @ApiOperation({
-    summary: 'UM5 · Cases this member contributed to or reviewed',
-  })
-  @ApiOkResponse({ type: MemberCreditsResponse })
-  @ApiErrors(404)
-  @Get(':id/credits')
-  credits(@Param('id') id: string) {
-    return this.members.credits(id);
-  }
-
-  @ApiOperation({
     summary: 'Add or remove Examiner attempts for a member',
     description:
       'Goodwill credits or corrections. Recorded in the member’s billing history with the reason. A balance cannot go below zero.',
@@ -167,6 +140,83 @@ export class AdminMembersController {
     @Body() dto: GrantTokensDto,
   ) {
     return this.commerce.grantTokens(id, dto, auth.userId);
+  }
+}
+
+// ───────────────────────── Faculty ─────────────────────────
+
+@ApiTags('Admin · Faculty')
+@ApiAdmin()
+@Roles('admin')
+@Controller('admin/faculty')
+export class AdminFacultyController {
+  constructor(private readonly faculty: AdminFacultyService) {}
+
+  @ApiOperation({
+    summary: 'Faculty credited on cases',
+    description:
+      'Use `status=active` for the contributor / reviewer picker. Faculty are not user accounts and cannot sign in.',
+  })
+  @ApiOkResponse({ type: FacultyListResponse })
+  @ApiErrors(400)
+  @Get()
+  async list(@Query() query: FacultyListQuery): Promise<FacultyListResponse> {
+    return { faculty: await this.faculty.list(query) };
+  }
+
+  @ApiOperation({ summary: 'One faculty member' })
+  @ApiOkResponse({ type: FacultyView })
+  @ApiErrors(404)
+  @Get(':id')
+  get(@Param('id') id: string) {
+    return this.faculty.get(id);
+  }
+
+  @ApiOperation({
+    summary: 'Add a faculty member',
+    description:
+      '`founding` is forced to false without a designation. The id is generated from the name (e.g. `fac-grace-liu`).',
+  })
+  @ApiCreatedResponse({ type: FacultyView })
+  @ApiErrors(400, 409)
+  @Post()
+  create(@Body() dto: CreateFacultyDto) {
+    return this.faculty.create(dto);
+  }
+
+  @ApiOperation({
+    summary: 'Update a faculty member',
+    description:
+      '`designation: null` removes the designation (and Founding Faculty). `active: false` hides them from the picker; existing case credits stay.',
+  })
+  @ApiOkResponse({ type: FacultyView })
+  @ApiErrors(400, 404, 409)
+  @Patch(':id')
+  update(@Param('id') id: string, @Body() dto: UpdateFacultyDto) {
+    return this.faculty.update(id, dto);
+  }
+
+  @ApiOperation({
+    summary: 'Delete a faculty member',
+    description:
+      'Only when they are not credited on any case (409 otherwise — set them inactive instead).',
+  })
+  @ApiNoContentResponse()
+  @ApiErrors(404, 409)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Delete(':id')
+  remove(@Param('id') id: string) {
+    return this.faculty.remove(id);
+  }
+
+  @ApiOperation({
+    summary: 'Cases this faculty member contributed to or reviewed',
+  })
+  @ApiOkResponse({ type: FacultyCreditsResponse })
+  @ApiErrors(404)
+  @Get(':id/credits')
+  credits(@Param('id') id: string) {
+    return this.faculty.credits(id);
   }
 }
 
@@ -249,14 +299,14 @@ export class AdminUploadsController {
   constructor(private readonly uploads: UploadsService) {}
 
   @ApiOperation({
-    summary: 'F1 · Upload an image or PDF',
+    summary: 'F1 · Upload an image, PDF or video (stored in MinIO)',
     description:
-      'The file type is checked from its content, not its name. Files get a random name and are served from `/api/files/…`.',
+      'The file type is checked from its content, not its name. Files are stored in MinIO under a random name and the public URL is returned — save it in the content item (case view, KB image, toolkit thumbnail/PDF).',
   })
   @ApiConsumes('multipart/form-data')
   @ApiBody({ type: UploadBody })
   @ApiCreatedResponse({ type: UploadResponse })
-  @ApiErrors(400, 413)
+  @ApiErrors(400, 413, 503)
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @UseInterceptors(
     FileInterceptor('file', {

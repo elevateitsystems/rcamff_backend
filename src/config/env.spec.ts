@@ -17,6 +17,9 @@ const prod = {
   MAIL_FROM_ADDRESS: 'no-reply@example.com',
   STRIPE_SECRET_KEY: 'sk_test_example',
   STRIPE_WEBHOOK_SECRET: 'whsec_example',
+  AWS_S3_BUCKET: 'public',
+  AWS_ACCESS_KEY_ID: 'key',
+  AWS_SECRET_ACCESS_KEY: 'secret',
 };
 
 describe('validateEnv', () => {

@@ -1,31 +1,30 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { AccountType, PlanId, UserStatus } from '@prisma/client';
 import {
-  IsBoolean,
   IsEmail,
   IsIn,
   IsNotEmpty,
   IsOptional,
   IsString,
   MaxLength,
-  ValidateIf,
 } from 'class-validator';
 import { NormalizeEmail, Trim } from '../../../common/validation/transforms';
-import { DESIGNATIONS } from '../../content/content.constants';
 
-const PUBLIC_ROLES = ['student', 'educator', 'admin'] as const;
-export const FACULTY_ROLES = ['educator', 'admin'] as const;
+const PUBLIC_ROLES = ['student', 'admin'] as const;
 
-/** `UserRecord` as the admin Members page shows it. */
+/** A user account (student or admin) as the admin Members page shows it. */
 export class MemberView {
-  /** @example fac-samantha-reyes */
+  /** @example cmx8p6lf50001t6yooni9zuey */
   id!: string;
-  /** @example Dr. Samantha Reyes */
+  /** @example Rensy C */
   name!: string;
-  /** @example s.reyes@writexrayreports.com */
+  /** @example rensy@example.edu */
   email!: string;
+  /** Super admins are shown as `admin`. */
   @ApiProperty({ enum: PUBLIC_ROLES })
   role!: (typeof PUBLIC_ROLES)[number];
+  /** True for the super admin (can add and suspend admins). */
+  superAdmin!: boolean;
   @ApiPropertyOptional({ enum: AccountType })
   accountType?: AccountType;
   @ApiProperty({ enum: PlanId })
@@ -34,12 +33,7 @@ export class MemberView {
   status!: UserStatus;
   joinedAt!: string;
   lastActiveAt?: string;
-  /** Post-nominals. @example BMedSc (Hons), DACBR */
-  credentials?: string;
-  @ApiPropertyOptional({ enum: DESIGNATIONS })
-  designation?: string;
-  founding?: boolean;
-  /** False for faculty records that have never set a password (cannot sign in). */
+  /** False for a new admin who has not set a password yet. */
   canSignIn!: boolean;
 }
 
@@ -60,15 +54,10 @@ export class MemberListQuery {
   @IsOptional()
   @IsIn(Object.values(UserStatus))
   status?: UserStatus;
-
-  @ApiPropertyOptional({ enum: DESIGNATIONS })
-  @IsOptional()
-  @IsIn(DESIGNATIONS)
-  designation?: string;
 }
 
-/** UM2 — add a faculty member (educator) or an admin. */
-export class CreateMemberDto {
+/** UM2 — add an admin (super admin only). They get an email to set their own password. */
+export class CreateAdminDto {
   @Trim()
   @IsString()
   @IsNotEmpty({ message: 'Name is required.' })
@@ -80,62 +69,6 @@ export class CreateMemberDto {
   @MaxLength(254)
   @IsEmail({}, { message: 'Enter a valid email address.' })
   email!: string;
-
-  /** Only a super admin can add admins. Admins get an email to set their password. */
-  @ApiProperty({ enum: FACULTY_ROLES })
-  @IsIn(FACULTY_ROLES, { message: 'Role must be educator or admin.' })
-  role!: (typeof FACULTY_ROLES)[number];
-
-  @IsOptional()
-  @Trim()
-  @IsString()
-  @MaxLength(160)
-  credentials?: string;
-
-  @ApiPropertyOptional({ enum: DESIGNATIONS, nullable: true })
-  @IsOptional()
-  @ValidateIf((_, v) => v !== null)
-  @IsIn(DESIGNATIONS, { message: 'Choose a valid designation.' })
-  designation?: string | null;
-
-  /** Forced to false without a designation. */
-  @IsOptional()
-  @IsBoolean()
-  founding?: boolean;
-}
-
-/** UM3 — credentials, designation, founding (+ name/email for faculty records without a login). */
-export class UpdateMemberDto {
-  @IsOptional()
-  @Trim()
-  @IsString()
-  @IsNotEmpty({ message: 'Name is required.' })
-  @MaxLength(120)
-  name?: string;
-
-  @IsOptional()
-  @NormalizeEmail()
-  @IsString()
-  @MaxLength(254)
-  @IsEmail({}, { message: 'Enter a valid email address.' })
-  email?: string;
-
-  @IsOptional()
-  @Trim()
-  @IsString()
-  @MaxLength(160)
-  credentials?: string;
-
-  /** `null` removes the designation. */
-  @ApiPropertyOptional({ enum: DESIGNATIONS, nullable: true })
-  @IsOptional()
-  @ValidateIf((_, v) => v !== null)
-  @IsIn(DESIGNATIONS, { message: 'Choose a valid designation.' })
-  designation?: string | null;
-
-  @IsOptional()
-  @IsBoolean()
-  founding?: boolean;
 }
 
 /** UM4. */
@@ -145,33 +78,4 @@ export class MemberStatusDto {
     message: 'Status must be active or suspended.',
   })
   status!: UserStatus;
-}
-
-class CreditedCase {
-  id!: string;
-  code!: string;
-  title!: string;
-  @ApiProperty({ enum: ['contributor', 'reviewer'] })
-  as!: 'contributor' | 'reviewer';
-  @ApiProperty({ enum: ['published', 'draft'] })
-  status!: string;
-}
-
-/** UM5. */
-export class MemberCreditsResponse {
-  @ApiProperty({ type: [CreditedCase] }) cases!: CreditedCase[];
-}
-
-class FacultyOption {
-  id!: string;
-  name!: string;
-  credentials!: string;
-  @ApiProperty({ enum: DESIGNATIONS, nullable: true })
-  designation!: string | null;
-  founding!: boolean;
-}
-
-/** UM6 — contributor / reviewer picker. */
-export class FacultyListResponse {
-  @ApiProperty({ type: [FacultyOption] }) members!: FacultyOption[];
 }

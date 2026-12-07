@@ -64,8 +64,23 @@ const envSchema = z
     /** Where contact-form messages are forwarded (optional; they are always stored). */
     SUPPORT_EMAIL: optional(z.string().email()),
 
-    /** Local directory for admin uploads (case images, PDFs). Served under /api/files. */
-    UPLOAD_DIR: z.string().min(1).default('./storage/uploads'),
+    // File storage (MinIO or any S3-compatible service). All uploads go here.
+    STORAGE_DRIVER: z.enum(['s3']).default('s3'),
+    AWS_REGION: z.string().min(1).default('us-east-1'),
+    AWS_S3_BUCKET: optional(z.string().min(3).max(63)),
+    /** MinIO / custom endpoint, e.g. http://localhost:9000. Omit for AWS S3. */
+    AWS_S3_ENDPOINT: optional(url),
+    AWS_S3_FORCE_PATH_STYLE: bool(false),
+    AWS_ACCESS_KEY_ID: optional(z.string().min(1)),
+    AWS_SECRET_ACCESS_KEY: optional(z.string().min(1)),
+    /** Public base URL for stored files (CDN or proxy). Default: endpoint/bucket. */
+    AWS_S3_PUBLIC_URL: optional(url),
+
+    // AI Radiographic Coach (OpenAI). Without a key the coach uses its built-in guidance.
+    OPENAI_API_KEY: optional(z.string().min(20)),
+    OPENAI_MODEL: z.string().min(1).default('gpt-5.4-mini'),
+    /** AI coach replies per student per day. */
+    COACH_DAILY_LIMIT: z.coerce.number().int().min(1).max(10000).default(150),
   })
   .transform((e) => {
     const isProd = e.APP_ENV === 'production';
@@ -83,6 +98,9 @@ const envSchema = z
       cookieSecure: isProd ? true : bool(false).parse(e.COOKIE_SECURE),
       swaggerEnabled: bool(!isProd).parse(e.SWAGGER_ENABLED),
       stripeConfigured: Boolean(e.STRIPE_SECRET_KEY && e.STRIPE_WEBHOOK_SECRET),
+      storageConfigured: Boolean(
+        e.AWS_S3_BUCKET && e.AWS_ACCESS_KEY_ID && e.AWS_SECRET_ACCESS_KEY,
+      ),
       mailConfigured: Boolean(
         e.MAIL_HOST &&
           e.MAIL_USERNAME &&
@@ -102,6 +120,10 @@ const envSchema = z
     if (!e.stripeConfigured)
       fail(
         'STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET are required in production',
+      );
+    if (!e.storageConfigured)
+      fail(
+        'AWS_S3_BUCKET, AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY are required in production',
       );
     if (!e.mailConfigured)
       fail(

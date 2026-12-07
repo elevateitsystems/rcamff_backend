@@ -2,8 +2,6 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { execSync } from 'child_process';
 import Redis from 'ioredis';
-import { rmSync } from 'fs';
-import { join } from 'path';
 import Stripe from 'stripe';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
@@ -13,7 +11,8 @@ import type { MailMessage } from '../src/mail/mail.constants';
 import { MailService } from '../src/mail/mail.service';
 import { PasswordService } from '../src/modules/auth/password.service';
 import { StripeService } from '../src/modules/billing/stripe.service';
-import { UploadsService } from '../src/modules/admin/uploads.service';
+import { StorageService } from '../src/common/storage/storage.service';
+import { OpenAiService } from '../src/modules/coach/openai.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 
 const ORIGIN = 'http://localhost:3000';
@@ -40,6 +39,13 @@ const fakeStripe = {
   refund: jest.fn(async () => ({ id: 're_test' })),
 };
 
+/** OpenAI stand-in: the tests control the reply and inspect the prompt. */
+const fakeAi = {
+  configured: true,
+  model: 'test-model',
+  coachReply: jest.fn(),
+};
+
 const PNG_1x1 = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
   'base64',
@@ -50,7 +56,7 @@ describe('Platform (e2e)', () => {
   let prisma: PrismaService;
   let redis: Redis;
   const sent: MailMessage[] = [];
-  /** Files written by the upload test (removed afterwards). */
+  /** MinIO keys written by the upload test (removed afterwards). */
   const uploaded: string[] = [];
   let n = 0;
 
@@ -159,6 +165,8 @@ describe('Platform (e2e)', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(StripeService)
       .useValue(fakeStripe)
+      .overrideProvider(OpenAiService)
+      .useValue(fakeAi)
       .compile();
     app = moduleRef.createNestApplication<NestExpressApplication>({
       logger: false,
@@ -183,7 +191,7 @@ describe('Platform (e2e)', () => {
     await cleanup();
     await prisma.kbImport.deleteMany({});
     await prisma.case.deleteMany({ where: { id: { startsWith: 'e2e-' } } });
-    for (const file of uploaded) rmSync(file, { force: true });
+    for (const key of uploaded) await app.get(StorageService).delete(key);
     await app.close();
   });
 
@@ -315,6 +323,132 @@ describe('Platform (e2e)', () => {
         .send({ caseId: 'wrist-003', sections: { impression: 'Normal.' } })
         .expect(403);
       expect(res.body.error.code).toBe('CASE_LOCKED');
+    });
+  });
+
+  // ───────────── AI Coach ─────────────
+
+  describe('AI coach', () => {
+    const ask = (cookie: string, body: Record<string, unknown>) =>
+      call('post', '/coach/respond', cookie).send({
+        caseId: 'elbow-001',
+        domain: 'softTissues',
+        ...body,
+      });
+
+    beforeEach(() => fakeAi.coachReply.mockReset());
+
+    it('walks the help ladder with built-in guidance', async () => {
+      const { cookie } = await signup();
+      const q = await ask(cookie, { kind: 'stage', stage: 0 }).expect(200);
+      expect(q.body).toMatchObject({
+        role: 'coach',
+        domain: 'softTissues',
+        kind: 'question',
+        title: 'Question · Soft Tissue',
+        source: 'guide',
+      });
+      const hint = await ask(cookie, { kind: 'stage', stage: 1 }).expect(200);
+      const c = await prisma.case.findUniqueOrThrow({
+        where: { id: 'elbow-001' },
+      });
+      const hints =
+        (c.coachHints as Record<string, string[]>).softTissues ?? [];
+      if (hints[0]) expect(hint.body.text).toBe(hints[0]);
+      const reading = await ask(cookie, { kind: 'stage', stage: 3 }).expect(
+        200,
+      );
+      expect(reading.body.kind).toBe('resource');
+      expect(reading.body.links[0].href).toMatch(/^\/knowledge-base\//);
+      const terms = await ask(cookie, { kind: 'terminology' }).expect(200);
+      expect(terms.body.links[0].href).toMatch(/^\/glossary\?q=/);
+      expect(fakeAi.coachReply).not.toHaveBeenCalled();
+    });
+
+    it('refuses to give the diagnosis without calling the AI', async () => {
+      const { cookie } = await signup();
+      const res = await ask(cookie, {
+        kind: 'reply',
+        question: 'What is the diagnosis?',
+      }).expect(200);
+      expect(res.body).toMatchObject({ kind: 'refusal', source: 'guide' });
+      expect(fakeAi.coachReply).not.toHaveBeenCalled();
+    });
+
+    it('answers with the AI and never sends it the diagnosis or Gold Standard', async () => {
+      const { cookie } = await signup();
+      fakeAi.coachReply.mockResolvedValue({
+        title: 'Soft tissues on an elbow series',
+        text: 'Look at the fat pads on the lateral view.',
+        bullets: ['Check: anterior fat pad'],
+      });
+      const res = await ask(cookie, {
+        kind: 'reply',
+        question: 'Which soft tissues matter here?',
+        sectionText: 'Soft tissues look ok',
+      }).expect(200);
+      expect(res.body).toMatchObject({
+        kind: 'answer',
+        source: 'ai',
+        text: 'Look at the fat pads on the lateral view.',
+        bullets: ['Check: anterior fat pad'],
+      });
+      expect(res.body.links.length).toBeGreaterThan(0);
+
+      const [system, prompt] = fakeAi.coachReply.mock.calls[0] as [
+        string,
+        string,
+      ];
+      expect(system).toMatch(
+        /Never state, guess, hint at, confirm or rule out/,
+      );
+      const c = await prisma.case.findUniqueOrThrow({
+        where: { id: 'elbow-001' },
+      });
+      const gold = c.goldStandard as { sections: Record<string, string> };
+      expect(prompt).not.toContain(c.pathology);
+      for (const text of Object.values(gold.sections))
+        if (text) expect(prompt).not.toContain(text);
+      expect(prompt).toContain('<student_question>');
+    });
+
+    it('falls back to the guide if the AI reply names the pathology or fails', async () => {
+      const { cookie } = await signup();
+      const c = await prisma.case.findUniqueOrThrow({
+        where: { id: 'elbow-001' },
+      });
+      fakeAi.coachReply.mockResolvedValueOnce({
+        title: 'x',
+        text: `This looks like ${c.pathology}.`,
+        bullets: [],
+      });
+      const leak = await ask(cookie, {
+        kind: 'reply',
+        question: 'How do I search the bones?',
+        domain: 'bones',
+      }).expect(200);
+      expect(leak.body.source).toBe('guide');
+      expect(JSON.stringify(leak.body).toLowerCase()).not.toContain(
+        c.pathology.toLowerCase(),
+      );
+
+      fakeAi.coachReply.mockResolvedValueOnce(null);
+      const down = await ask(cookie, {
+        kind: 'check',
+        sectionText: 'Fat pads are not elevated.',
+      }).expect(200);
+      expect(down.body).toMatchObject({ kind: 'check', source: 'guide' });
+    });
+
+    it('is only available on cases the student can open', async () => {
+      const { cookie } = await signup();
+      const res = await ask(cookie, {
+        caseId: 'wrist-003',
+        kind: 'stage',
+        stage: 0,
+      }).expect(403);
+      expect(res.body.error.code).toBe('CASE_LOCKED');
+      await ask(cookie, { kind: 'reply' }).expect(400); // question required
     });
   });
 
@@ -636,7 +770,7 @@ describe('Platform (e2e)', () => {
       await prisma.kbArticle.delete({ where: { kbId: 'KB-E2E-IMP' } });
     });
 
-    it('uploads images (type checked by content) and serves them', async () => {
+    it('uploads images to MinIO (type checked by content)', async () => {
       const a = await admin();
       const res = await call('post', '/admin/uploads', a.cookie)
         .field('purpose', 'case-view')
@@ -649,13 +783,18 @@ describe('Platform (e2e)', () => {
         height: 1,
         type: 'image/png',
       });
-      const path = new URL(res.body.url).pathname;
-      uploaded.push(
-        join(app.get(UploadsService).root, ...path.split('/').slice(-2)),
+      const storage = app.get(StorageService);
+      expect(res.body.url).toMatch(
+        new RegExp(
+          `/${storage.bucket}/case-view/\\d{4}/\\d{2}/[a-f0-9]{32}\\.png$`,
+        ),
       );
-      const file = await http().get(path).expect(200);
-      expect(file.headers['content-type']).toBe('image/png');
-      expect(file.headers['x-content-type-options']).toBe('nosniff');
+      uploaded.push(res.body.url.split(`/${storage.bucket}/`)[1]);
+      // Publicly readable straight from MinIO.
+      const file = await fetch(res.body.url);
+      expect(file.status).toBe(200);
+      expect(file.headers.get('content-type')).toBe('image/png');
+      expect(Buffer.from(await file.arrayBuffer()).equals(PNG_1x1)).toBe(true);
 
       const fake = await call('post', '/admin/uploads', a.cookie)
         .field('purpose', 'case-view')
@@ -665,6 +804,10 @@ describe('Platform (e2e)', () => {
       await call('post', '/admin/uploads', a.cookie)
         .field('purpose', 'toolkit-pdf')
         .attach('file', PNG_1x1, 'x.pdf')
+        .expect(400);
+      await call('post', '/admin/uploads', a.cookie)
+        .field('purpose', 'video')
+        .attach('file', PNG_1x1, 'x.mp4')
         .expect(400);
     });
 
@@ -702,60 +845,40 @@ describe('Platform (e2e)', () => {
       ).toBe(29);
     });
 
-    it('manages members: faculty records, admin invites, suspension rules', async () => {
+    it('manages accounts: only students and admins, super-admin rules, suspension', async () => {
       const sup = await admin('super_admin');
       const plain = await admin('admin');
 
-      const fac = await call('post', '/admin/members', plain.cookie)
-        .send({
-          name: 'Dr. E2E Faculty',
-          email: `fac.${Date.now()}@${DOMAIN}`,
-          role: 'educator',
-          credentials: 'MBBS',
-          founding: true,
-        })
-        .expect(201);
-      expect(fac.body).toMatchObject({ role: 'educator', canSignIn: false });
-      expect(fac.body).not.toHaveProperty('founding'); // no designation → no founding
-
       await call('post', '/admin/members', plain.cookie)
-        .send({
-          name: 'New Admin',
-          email: `na.${Date.now()}@${DOMAIN}`,
-          role: 'admin',
-        })
+        .send({ name: 'New Admin', email: `na.${Date.now()}@${DOMAIN}` })
         .expect(403);
       const newAdmin = await call('post', '/admin/members', sup.cookie)
-        .send({
-          name: 'New Admin',
-          email: `na.${Date.now()}@${DOMAIN}`,
-          role: 'admin',
-        })
+        .send({ name: 'New Admin', email: `na.${Date.now()}@${DOMAIN}` })
         .expect(201);
+      expect(newAdmin.body).toMatchObject({
+        role: 'admin',
+        superAdmin: false,
+        canSignIn: false,
+      });
       expect(sent.find((m) => m.to === newAdmin.body.email)?.subject).toMatch(
         /Set up your/,
       );
-
       await call('post', '/admin/members', sup.cookie)
-        .send({ name: 'Dup', email: newAdmin.body.email, role: 'educator' })
+        .send({ name: 'Dup', email: newAdmin.body.email })
         .expect(409);
+      await call('post', '/admin/members', sup.cookie)
+        .send({
+          name: 'X',
+          email: `x.${Date.now()}@${DOMAIN}`,
+          role: 'educator',
+        })
+        .expect(400); // unknown field
 
-      const upd = await call(
-        'patch',
-        `/admin/members/${fac.body.id}`,
-        plain.cookie,
-      )
-        .send({ designation: 'senior-clinical-reviewer', founding: true })
-        .expect(200);
-      expect(upd.body).toMatchObject({
-        designation: 'senior-clinical-reviewer',
-        founding: true,
-      });
-
-      const s = await signup();
-      await call('patch', `/admin/members/${s.user.id}`, plain.cookie)
-        .send({ designation: 'educational-advisor' })
-        .expect(400);
+      const list = await call('get', '/admin/members', plain.cookie).expect(
+        200,
+      );
+      for (const m of list.body.members)
+        expect(['student', 'admin']).toContain(m.role);
 
       // Plain admins cannot suspend admins; nobody can suspend themselves.
       await call(
@@ -773,27 +896,80 @@ describe('Platform (e2e)', () => {
         .expect(403);
 
       // Suspending a student signs them out.
+      const s = await signup();
       await call('patch', `/admin/members/${s.user.id}/status`, plain.cookie)
         .send({ status: 'suspended' })
         .expect(200);
       await call('get', '/cases', s.cookie).expect((r) =>
         expect([401, 403]).toContain(r.status),
       );
+    });
 
-      const faculty = await call(
+    it('manages faculty separately from accounts', async () => {
+      const a = await admin('admin');
+      const fac = await call('post', '/admin/faculty', a.cookie)
+        .send({ name: 'Dr. E2E Faculty', credentials: 'MBBS', founding: true })
+        .expect(201);
+      expect(fac.body).toMatchObject({
+        id: 'fac-dr-e2e-faculty',
+        founding: false, // no designation → no founding
+        active: true,
+        caseCount: 0,
+      });
+      const upd = await call('patch', `/admin/faculty/${fac.body.id}`, a.cookie)
+        .send({ designation: 'senior-clinical-reviewer', founding: true })
+        .expect(200);
+      expect(upd.body).toMatchObject({
+        designation: 'senior-clinical-reviewer',
+        founding: true,
+      });
+
+      const picker = await call(
         'get',
-        '/admin/members/faculty',
-        plain.cookie,
+        '/admin/faculty?status=active',
+        a.cookie,
       ).expect(200);
       expect(
-        faculty.body.members.some((m: { id: string }) => m.id === fac.body.id),
+        picker.body.faculty.some((f: { id: string }) => f.id === fac.body.id),
       ).toBe(true);
+
+      await call('patch', `/admin/faculty/${fac.body.id}`, a.cookie)
+        .send({ active: false })
+        .expect(200);
+      const after = await call(
+        'get',
+        '/admin/faculty?status=active',
+        a.cookie,
+      ).expect(200);
+      expect(
+        after.body.faculty.some((f: { id: string }) => f.id === fac.body.id),
+      ).toBe(false);
+
+      // Credited faculty can't be deleted; uncredited can.
       const credits = await call(
         'get',
-        '/admin/members/fac-samantha-reyes/credits',
-        plain.cookie,
+        '/admin/faculty/fac-samantha-reyes/credits',
+        a.cookie,
       ).expect(200);
-      expect(Array.isArray(credits.body.cases)).toBe(true);
+      expect(credits.body.cases.length).toBeGreaterThan(0);
+      await call(
+        'delete',
+        '/admin/faculty/fac-samantha-reyes',
+        a.cookie,
+      ).expect(409);
+      await call('delete', `/admin/faculty/${fac.body.id}`, a.cookie).expect(
+        204,
+      );
+
+      // Public attribution comes from faculty.
+      const s = await signup();
+      const pub = await call(
+        'get',
+        '/members/public?ids=fac-samantha-reyes',
+        s.cookie,
+      ).expect(200);
+      expect(JSON.stringify(pub.body)).toContain('Samantha Reyes');
+      expect(JSON.stringify(pub.body)).not.toContain('@');
     });
 
     it('grants tokens and refunds a payment (reversing the purchase)', async () => {

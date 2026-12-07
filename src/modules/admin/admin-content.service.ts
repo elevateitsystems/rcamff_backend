@@ -94,8 +94,8 @@ export class AdminContentService {
       );
     const ids = [contributorId, reviewerId].filter((x): x is string => !!x);
     if (ids.length) {
-      const faculty = await this.prisma.user.findMany({
-        where: { id: { in: ids }, role: { not: 'student' } },
+      const faculty = await this.prisma.faculty.findMany({
+        where: { id: { in: ids } },
         select: { id: true },
       });
       const ok = new Set(faculty.map((f) => f.id));
@@ -105,8 +105,8 @@ export class AdminContentService {
       ] as const)
         if (id && !ok.has(id))
           throw AppException.badRequest(
-            'Choose a faculty member (not a student).',
-            { [field]: 'Choose a faculty member (not a student).' },
+            'Choose a member from the faculty list.',
+            { [field]: 'Choose a member from the faculty list.' },
           );
     }
   }

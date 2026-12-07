@@ -276,6 +276,8 @@ export class AdminCommerceService {
       testimonials,
       members,
       roles,
+      facultyTotal,
+      facultyActive,
       paid,
       paid30,
     ] = await Promise.all([
@@ -295,6 +297,8 @@ export class AdminCommerceService {
       }),
       this.prisma.user.groupBy({ by: ['status'], _count: { _all: true } }),
       this.prisma.user.groupBy({ by: ['role'], _count: { _all: true } }),
+      this.prisma.faculty.count(),
+      this.prisma.faculty.count({ where: { active: true } }),
       this.prisma.payment.aggregate({
         where: { status: 'paid' },
         _sum: { amountAud: true },
@@ -322,9 +326,9 @@ export class AdminCommerceService {
         total: (memberBy.active ?? 0) + (memberBy.suspended ?? 0),
         suspended: memberBy.suspended ?? 0,
         students: roleBy.student ?? 0,
-        faculty: roleBy.educator ?? 0,
         admins: (roleBy.admin ?? 0) + (roleBy.super_admin ?? 0),
       },
+      faculty: { total: facultyTotal, active: facultyActive },
       revenue: {
         totalAud: Number(paid._sum.amountAud ?? 0),
         last30DaysAud: Number(paid30._sum.amountAud ?? 0),

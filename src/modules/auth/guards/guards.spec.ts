@@ -142,16 +142,13 @@ describe('RolesGuard', () => {
     },
   );
 
-  it.each<UserRole>(['student', 'educator'])(
-    'forbids %s on admin routes (403)',
-    async (role) => {
-      await expectCode(
-        () => guardFor(['admin']).canActivate(reqAs(role)),
-        403,
-        'FORBIDDEN',
-      );
-    },
-  );
+  it('forbids students on admin routes (403)', async () => {
+    await expectCode(
+      () => guardFor(['admin']).canActivate(reqAs('student')),
+      403,
+      'FORBIDDEN',
+    );
+  });
 
   it('keeps super_admin-only routes closed to admin', async () => {
     await expectCode(

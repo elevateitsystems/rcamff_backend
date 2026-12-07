@@ -49,7 +49,8 @@ yarn build && yarn start:prod
 | Practice | `/me/drafts`, `/me/reports`, `/me/reports/coach`, `/me/progress`, `/me/exam-attempts` | session |
 | Learning resources | `/knowledge-base`, `/glossary`, `/toolkit`, `/testimonials`, `/support/messages` | public |
 | Study Buddy | `/me/referrals` | session |
-| Admin | `/admin/dashboard`, `/admin/{cases,articles,glossary,toolkit,testimonials}`, `/admin/knowledge-base/imports`, `/admin/uploads`, `/admin/pricing`, `/admin/members`, `/admin/payments` | admin |
+| AI Coach | `/coach/respond` | session (case must allow Coach Mode) |
+| Admin | `/admin/dashboard`, `/admin/{cases,articles,glossary,toolkit,testimonials}`, `/admin/knowledge-base/imports`, `/admin/uploads`, `/admin/pricing`, `/admin/members`, `/admin/faculty`, `/admin/payments` | admin |
 
 Students never receive hidden case fields (`pathology`, Gold Standard, rubric, accepted terminology);
 reports are marked on the server, and Examiner timers use the server clock (expired attempts are auto-submitted).
@@ -61,10 +62,20 @@ Paid passes and top-ups use hosted Stripe Checkout; purchases are applied only b
 `503 PAYMENTS_UNAVAILABLE`; production refuses to start without them. Admins refund from `/admin/payments/{id}/refund`.
 For local webhook testing: `stripe listen --forward-to localhost:4000/api/webhooks/payments`.
 
-## Uploads
+## Uploads (MinIO / S3)
 
-Admin uploads (JPG/PNG/WebP ≤ 20 MB, PDFs for toolkit) are checked by content, stored under `UPLOAD_DIR` with random names
-and served from `/api/files/…`. Persist that directory (Docker: mount a volume at `/app/storage`).
+Admin uploads (JPG/PNG/WebP and PDF ≤ 20 MB, MP4/WebM ≤ 200 MB) are checked by file content and stored in the
+`AWS_S3_BUCKET` bucket as `<purpose>/<yyyy>/<mm>/<random>.<ext>`. The returned URL is public
+(`AWS_S3_PUBLIC_URL`, or `<AWS_S3_ENDPOINT>/<bucket>`). If the bucket is missing, it is created at startup with a
+public-read policy. Without storage settings, uploads return `503 STORAGE_UNAVAILABLE`; production refuses to start.
+
+## AI Radiographic Coach
+
+`POST /api/coach/respond` powers Coach Mode. The stage guide and terminology come from the built-in guide. Section
+checks and free questions use OpenAI (`OPENAI_API_KEY`, `OPENAI_MODEL`). The model never receives hidden case fields.
+Diagnosis-seeking questions are refused before any AI call, and replies that mention the case pathology are replaced
+by the guide. Each user gets `COACH_DAILY_LIMIT` AI replies a day. Over the limit, or if OpenAI fails, the coach answers
+from the guide (`source: "guide"`).
 
 ## Quality checks
 
@@ -83,14 +94,15 @@ yarn test:e2e         # end-to-end tests (uses <db>_test database and Redis DB 1
 - **Auth**: server-side sessions in an `HttpOnly; Secure; SameSite=Strict` cookie (`__Host-wxr_sid` in production).
   Every route requires a session unless marked `@Public()`; roles via `@Roles('admin')`.
   Identity always comes from the session, never from request data.
-- **Roles**: `student`, `educator` (faculty), `admin`, `super_admin` (internal; shown to the frontend as `admin`).
-  The super admin is created only via `yarn seed:admin`.
+- **Roles**: `student` and `admin`. `super_admin` is internal and shown to the frontend as `admin`. Only the super
+  admin can add or suspend admins, and it is created only via `yarn seed:admin`. Faculty credited on cases
+  (contributor/reviewer) are records in `/admin/faculty`, not user accounts.
 
 ## Security summary
 
 Argon2id password hashing · server-side sessions with instant revocation · CSRF protection (SameSite=Strict + origin check) ·
 strict CORS allow-list · signed Stripe webhooks · uploads checked by file content · Helmet headers (HSTS in production) · Redis-backed rate limiting · strict input validation
-(unknown fields rejected) · 1 MB body limit · environment validated at startup (production requires HTTPS URLs, mail and Stripe) ·
+(unknown fields rejected) · 1 MB body limit · environment validated at startup (production requires HTTPS URLs, mail, Stripe and storage) ·
 no internal error details in responses · non-root production Docker image with no baked-in secrets.
 
 ## Developer

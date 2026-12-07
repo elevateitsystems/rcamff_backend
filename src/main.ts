@@ -51,6 +51,10 @@ function setupSwagger(app: NestExpressApplication, config: AppConfig) {
         'Knowledge Base, glossary, toolkit, testimonials and support (public)',
       )
       .addTag('Study Buddy', 'Referral code, invitations and rewards')
+      .addTag(
+        'AI Coach',
+        'Radiographic Coach in Coach Mode (OpenAI; never reveals the diagnosis)',
+      )
       .addTag('Admin · Dashboard', 'Admin only')
       .addTag(
         'Admin · Cases',
@@ -60,11 +64,15 @@ function setupSwagger(app: NestExpressApplication, config: AppConfig) {
       .addTag('Admin · Glossary', 'Admin only')
       .addTag('Admin · Toolkit', 'Admin only')
       .addTag('Admin · Testimonials', 'Admin only')
-      .addTag('Admin · Uploads', 'Admin only — images and PDFs')
+      .addTag('Admin · Uploads', 'Admin only — images, PDFs and videos (MinIO)')
       .addTag('Admin · Pricing', 'Admin only')
       .addTag(
         'Admin · Members',
-        'Admin only — members, faculty and Examiner attempt adjustments',
+        'Admin only — student and admin accounts, Examiner attempt adjustments',
+      )
+      .addTag(
+        'Admin · Faculty',
+        'Admin only — faculty credited on cases (not user accounts)',
       )
       .addTag('Admin · Payments', 'Admin only — payments and refunds')
       .addTag('Health', 'Liveness / readiness')
