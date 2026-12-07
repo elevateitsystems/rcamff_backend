@@ -1,39 +1,42 @@
 import {
   CanActivate,
   ExecutionContext,
-  Inject,
+  HttpStatus,
   Injectable,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
-import type { Request, Response } from 'express';
-import type { AppConfig } from '../../../config/app-config';
+import type { Request } from 'express';
 import { AppException } from '../../../common/errors/app.exception';
+import { ErrorCode } from '../../../common/errors/error-codes';
+import type { AuthContext } from '../auth.types';
 import {
   ALLOW_SUSPENDED,
   IS_PUBLIC,
   OPTIONAL_AUTH,
 } from '../decorators/auth.decorators';
-import { clearSessionCookie, sessionCookieName } from '../session-cookie';
 import { SessionService } from '../session.service';
+import { TokenService } from '../token.service';
+
+/** Reads `Authorization: Bearer <access token>`. */
+export function bearerToken(req: Request): string | undefined {
+  const header = req.headers.authorization;
+  if (typeof header !== 'string') return undefined;
+  const match = /^Bearer\s+(\S+)$/i.exec(header.trim());
+  return match?.[1];
+}
 
 /**
- * Global guard: every route requires a valid session unless marked @Public().
- * Suspended accounts are rejected (403 ACCOUNT_SUSPENDED) unless the route is @AllowSuspended().
+ * Global guard: every route requires a valid access token unless marked @Public().
+ * The token's session must still be live, so logout, password changes and suspensions apply
+ * immediately. Suspended accounts get 403 ACCOUNT_SUSPENDED unless the route is @AllowSuspended().
  */
 @Injectable()
 export class SessionAuthGuard implements CanActivate {
-  private readonly secure: boolean;
-  private readonly cookieName: string;
-
   constructor(
     private readonly reflector: Reflector,
+    private readonly tokens: TokenService,
     private readonly sessions: SessionService,
-    @Inject(ConfigService) config: AppConfig,
-  ) {
-    this.secure = config.get('cookieSecure', { infer: true });
-    this.cookieName = sessionCookieName(this.secure);
-  }
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     if (context.getType() !== 'http') return true;
@@ -41,31 +44,19 @@ export class SessionAuthGuard implements CanActivate {
     if (this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, targets))
       return true;
 
-    const http = context.switchToHttp();
-    const req = http.getRequest<Request>();
-    const token: unknown = req.cookies?.[this.cookieName];
-    const optional = this.reflector.getAllAndOverride<boolean>(
-      OPTIONAL_AUTH,
-      targets,
-    );
+    const req = context.switchToHttp().getRequest<Request>();
+    const token = bearerToken(req);
 
-    if (optional) {
-      const auth =
-        typeof token === 'string' ? await this.sessions.resolve(token) : null;
+    if (this.reflector.getAllAndOverride<boolean>(OPTIONAL_AUTH, targets)) {
+      const auth = token
+        ? await this.authenticate(token).catch(() => null)
+        : null;
       if (auth && auth.status === 'active') req.auth = auth;
       return true;
     }
 
-    if (typeof token !== 'string' || !token)
-      throw AppException.unauthenticated();
-
-    const auth = await this.sessions.resolve(token);
-    if (!auth) {
-      clearSessionCookie(http.getResponse<Response>(), this.secure);
-      throw AppException.unauthenticated(
-        'Your session has expired. Please log in again.',
-      );
-    }
+    if (!token) throw AppException.unauthenticated();
+    const auth = await this.authenticate(token);
 
     if (
       auth.status === 'suspended' &&
@@ -76,5 +67,23 @@ export class SessionAuthGuard implements CanActivate {
 
     req.auth = auth;
     return true;
+  }
+
+  private async authenticate(token: string): Promise<AuthContext> {
+    const result = await this.tokens.verify(token);
+    if (result && 'expired' in result)
+      throw new AppException(
+        HttpStatus.UNAUTHORIZED,
+        ErrorCode.TOKEN_EXPIRED,
+        'Your access token has expired. Please refresh it and try again.',
+      );
+    const auth = result
+      ? await this.sessions.resolve(result.claims.sid, result.claims.sub)
+      : null;
+    if (!auth)
+      throw AppException.unauthenticated(
+        'Your session has ended. Please log in again.',
+      );
+    return auth;
   }
 }

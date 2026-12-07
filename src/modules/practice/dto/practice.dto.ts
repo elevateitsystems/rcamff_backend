@@ -14,7 +14,7 @@ import { ReportSectionsDto } from '../../content/dto/case.dto';
 import { ExaminerBalance } from '../../billing/dto/billing.dto';
 
 const CASE_ID = /^[a-z0-9-]{1,80}$/;
-const CASE_ID_MSG = 'Unknown case.';
+const CASE_ID_MSG = 'This case could not be found.';
 
 export const EXAM_TEXT_LIMIT = 4000;
 export const EXAM_IMPRESSION_LIMIT = 600;

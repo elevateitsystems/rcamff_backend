@@ -36,7 +36,7 @@ export class RecordLearningDto {
 
   @IsString()
   @MaxLength(80)
-  @Matches(/^[a-z0-9-]+$/i, { message: 'Invalid reference.' })
+  @Matches(/^[a-z0-9-]+$/i, { message: 'This item could not be found.' })
   ref!: string;
 
   @Trim()

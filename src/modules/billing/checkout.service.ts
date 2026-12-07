@@ -57,8 +57,8 @@ export class CheckoutService {
       productId as keyof Awaited<ReturnType<PricingService['get']>>['products']
     ];
     if (!product)
-      throw AppException.badRequest('Unknown product.', {
-        productId: 'Unknown product.',
+      throw AppException.badRequest('Choose a valid product.', {
+        productId: 'Choose a valid product.',
       });
     return this.start(userId, {
       itemType: 'product',

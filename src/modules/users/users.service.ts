@@ -61,7 +61,7 @@ export class UsersService {
     if (dto.institution !== undefined)
       data.institution = dto.institution || null;
     // Fields that don't belong to the account type are ignored, not stored.
-    if (dto.studyYear !== undefined && (type === 'student' || type === null))
+    if (dto.studyYear !== undefined && type === 'student')
       data.studyYear = dto.studyYear || null;
     if (dto.experience !== undefined && type === 'professional')
       data.experience = dto.experience || null;

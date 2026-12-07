@@ -86,13 +86,13 @@ export class BillingResponse {
 
 export class CheckoutPlanDto {
   @ApiProperty({ enum: PlanId, example: 'semester' })
-  @IsIn(Object.values(PlanId), { message: 'Unknown plan.' })
+  @IsIn(Object.values(PlanId), { message: 'Choose a valid plan.' })
   planId!: PlanId;
 }
 
 export class CheckoutProductDto {
   @ApiProperty({ enum: PRODUCT_IDS, example: 'topup-3' })
-  @IsIn(PRODUCT_IDS, { message: 'Unknown product.' })
+  @IsIn(PRODUCT_IDS, { message: 'Choose a valid product.' })
   productId!: string;
 }
 

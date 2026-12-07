@@ -1,14 +1,11 @@
 import { ConfigService } from '@nestjs/config';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import compression from 'compression';
-import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { join } from 'path';
 import { createValidationPipe } from './common/errors/validation.pipe';
-import { originCheck } from './common/http/origin-check.middleware';
 import { requestContext } from './common/http/request-context.middleware';
 import type { AppConfig } from './config/app-config';
-import { sessionCookieName } from './modules/auth/session-cookie';
 
 /**
  * All HTTP hardening in one place. Used by main.ts and by the e2e tests,
@@ -17,9 +14,7 @@ import { sessionCookieName } from './modules/auth/session-cookie';
 export function configureApp(app: NestExpressApplication) {
   const config = app.get<AppConfig>(ConfigService);
   const isProd = config.get('isProd', { infer: true });
-  const secure = config.get('cookieSecure', { infer: true });
   const corsOrigins = config.get('corsOrigins', { infer: true });
-  const apiOrigin = new URL(config.get('APP_URL', { infer: true })).origin;
 
   // Real client IPs behind nginx (used by rate limiting and session metadata).
   app.set('trust proxy', config.get('TRUST_PROXY', { infer: true }));
@@ -44,17 +39,22 @@ export function configureApp(app: NestExpressApplication) {
   app.use(compression());
   // Public landing page and its assets at "/" (outside the /api prefix).
   app.useStaticAssets(join(process.cwd(), 'public'), { maxAge: '1h' });
-  app.use(cookieParser());
 
+  // Auth uses `Authorization: Bearer` tokens (no cookies), so cross-site requests carry no
+  // credentials and need no CSRF defence; CORS still limits which sites may call the API.
   const allowed = new Set(corsOrigins);
   app.enableCors({
     origin: (origin, cb) => cb(null, !origin || allowed.has(origin)),
-    credentials: true,
+    credentials: false,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-    allowedHeaders: ['Content-Type', 'Idempotency-Key', 'X-Request-Id'],
+    allowedHeaders: [
+      'Authorization',
+      'Content-Type',
+      'Idempotency-Key',
+      'X-Request-Id',
+    ],
     exposedHeaders: ['X-Request-Id'],
     maxAge: 600,
   });
-  app.use(originCheck([...corsOrigins, apiOrigin], sessionCookieName(secure)));
   app.useGlobalPipes(createValidationPipe());
 }

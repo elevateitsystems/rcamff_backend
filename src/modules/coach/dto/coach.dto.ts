@@ -38,12 +38,14 @@ const COACH_KINDS = [
 export class CoachRequestDto {
   /** @example elbow-001 */
   @IsString()
-  @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, { message: 'Unknown case.' })
+  @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
+    message: 'This case could not be found.',
+  })
   @MaxLength(80)
   caseId!: string;
 
   @ApiProperty({ enum: REPORT_DOMAINS })
-  @IsIn(REPORT_DOMAINS, { message: 'Unknown report section.' })
+  @IsIn(REPORT_DOMAINS, { message: 'Choose a valid report section.' })
   domain!: (typeof REPORT_DOMAINS)[number];
 
   /**
@@ -58,7 +60,7 @@ export class CoachRequestDto {
   /** For `stage`: how many ladder steps were already shown (0–4). */
   @ApiPropertyOptional({ minimum: 0, maximum: 4 })
   @ValidateIf((o: CoachRequestDto) => o.kind === 'stage')
-  @IsInt({ message: 'Send the current help stage.' })
+  @IsInt({ message: 'Help stage must be a whole number.' })
   @Min(0)
   @Max(4)
   stage?: number;

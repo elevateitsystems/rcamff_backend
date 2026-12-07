@@ -20,6 +20,9 @@ export default function globalSetup() {
   process.env.E2E_DATABASE_URL = url.toString();
   // Uploads go to a separate MinIO bucket (created on first use).
   process.env.AWS_S3_BUCKET = 'wxr-e2e';
+  // Fixed test-only signing secret so tests can craft expired/forged access tokens.
+  process.env.JWT_ACCESS_SECRET =
+    'e2e-only-access-token-secret-0123456789abcdef';
 
   execSync('npx prisma migrate deploy', {
     stdio: 'ignore',

@@ -6,18 +6,36 @@ import { PrismaService } from '../../prisma/prisma.service';
 import type { AuthContext } from './auth.types';
 
 const DAY_MS = 86_400_000;
-const TOUCH_SESSION_EVERY_MS = 5 * 60_000; // write lastUsedAt at most every 5 min
 const TOUCH_USER_EVERY_MS = 60 * 60_000; // write users.lastActiveAt at most hourly
 const MAX_SESSIONS_PER_USER = 10;
+/**
+ * A just-replaced refresh token presented again within this window is treated as a client race
+ * (two tabs refreshing at once): the request fails but the session survives. Later reuse means
+ * the old token was stolen, so the whole session is revoked.
+ */
+export const REUSE_GRACE_MS = 30_000;
 
 export const hashToken = (token: string) =>
   createHash('sha256').update(token).digest('hex');
+
+const newRefreshToken = () => randomBytes(32).toString('base64url'); // 256 bits
 
 export interface SessionMeta {
   userAgent?: string;
   ip?: string;
 }
 
+export interface RefreshGrant {
+  sessionId: string;
+  userId: string;
+  refreshToken: string;
+  expiresAt: Date;
+}
+
+/**
+ * A session is one sign-in on one device. It stores only the SHA-256 of its current refresh
+ * token; access tokens (JWTs) carry the session id, so revoking the session ends them at once.
+ */
 @Injectable()
 export class SessionService {
   private readonly logger = new Logger(SessionService.name);
@@ -32,36 +50,106 @@ export class SessionService {
     this.idleMs = config.get('SESSION_IDLE_DAYS', { infer: true }) * DAY_MS;
   }
 
-  /** Creates a session and returns the raw token (only ever sent in the cookie). */
-  async create(
-    userId: string,
-    meta: SessionMeta = {},
-  ): Promise<{ token: string; expiresAt: Date }> {
-    const token = randomBytes(32).toString('base64url'); // 256 bits
+  /** Starts a session and returns its first refresh token (the raw token is never stored). */
+  async create(userId: string, meta: SessionMeta = {}): Promise<RefreshGrant> {
+    const refreshToken = newRefreshToken();
     const expiresAt = new Date(Date.now() + this.ttlMs);
-    await this.prisma.session.create({
+    const session = await this.prisma.session.create({
       data: {
         userId,
-        tokenHash: hashToken(token),
+        tokenHash: hashToken(refreshToken),
         expiresAt,
         userAgent: meta.userAgent?.slice(0, 255),
         ip: meta.ip?.slice(0, 64),
       },
+      select: { id: true },
     });
     await this.enforceLimit(userId);
-    return { token, expiresAt };
+    return { sessionId: session.id, userId, refreshToken, expiresAt };
   }
 
-  /** Resolves a cookie token to an auth context, or null when invalid / expired / revoked. */
-  async resolve(token: string): Promise<AuthContext | null> {
-    if (!token || token.length > 128) return null;
+  /**
+   * Exchanges a refresh token for a new one (rotation). Returns null when the token is unknown,
+   * expired, idle, revoked or already used.
+   */
+  async rotate(refreshToken: string): Promise<RefreshGrant | null> {
+    if (!refreshToken || refreshToken.length > 128) return null;
+    const hash = hashToken(refreshToken);
+    const now = Date.now();
+
     const session = await this.prisma.session.findUnique({
-      where: { tokenHash: hashToken(token) },
+      where: { tokenHash: hash },
+      select: {
+        id: true,
+        userId: true,
+        expiresAt: true,
+        revokedAt: true,
+        lastUsedAt: true,
+      },
+    });
+    if (!session) {
+      await this.detectReuse(hash, now);
+      return null;
+    }
+    if (
+      session.revokedAt ||
+      session.expiresAt.getTime() <= now ||
+      session.lastUsedAt.getTime() + this.idleMs <= now
+    )
+      return null;
+
+    const next = newRefreshToken();
+    // Conditional on the old hash: of two concurrent refreshes only one can win.
+    const { count } = await this.prisma.session.updateMany({
+      where: { id: session.id, tokenHash: hash, revokedAt: null },
+      data: {
+        tokenHash: hashToken(next),
+        prevTokenHash: hash,
+        rotatedAt: new Date(now),
+        lastUsedAt: new Date(now),
+      },
+    });
+    if (!count) return null;
+    return {
+      sessionId: session.id,
+      userId: session.userId,
+      refreshToken: next,
+      expiresAt: session.expiresAt,
+    };
+  }
+
+  /** A refresh token that was already rotated away is being replayed. */
+  private async detectReuse(hash: string, now: number) {
+    const replayed = await this.prisma.session.findUnique({
+      where: { prevTokenHash: hash },
+      select: { id: true, userId: true, rotatedAt: true, revokedAt: true },
+    });
+    if (!replayed || replayed.revokedAt) return;
+    if (
+      replayed.rotatedAt &&
+      now - replayed.rotatedAt.getTime() < REUSE_GRACE_MS
+    )
+      return;
+    this.logger.warn(
+      `Refresh token reuse detected; session ${replayed.id} of user ${replayed.userId} revoked`,
+    );
+    await this.revoke(replayed.id);
+  }
+
+  /**
+   * Checks that the session behind an access token is still live and returns the user's
+   * current role and status (so suspensions and role changes apply immediately).
+   */
+  async resolve(
+    sessionId: string,
+    userId: string,
+  ): Promise<AuthContext | null> {
+    const session = await this.prisma.session.findUnique({
+      where: { id: sessionId },
       select: {
         id: true,
         expiresAt: true,
         revokedAt: true,
-        lastUsedAt: true,
         user: {
           select: { id: true, role: true, status: true, lastActiveAt: true },
         },
@@ -70,22 +158,12 @@ export class SessionService {
     const now = Date.now();
     if (
       !session ||
+      session.user.id !== userId ||
       session.revokedAt ||
-      session.expiresAt.getTime() <= now ||
-      session.lastUsedAt.getTime() + this.idleMs <= now
-    ) {
+      session.expiresAt.getTime() <= now
+    )
       return null;
-    }
 
-    // Activity bookkeeping: throttled and off the request's critical path.
-    if (now - session.lastUsedAt.getTime() > TOUCH_SESSION_EVERY_MS) {
-      void this.prisma.session
-        .update({
-          where: { id: session.id },
-          data: { lastUsedAt: new Date(now) },
-        })
-        .catch((e) => this.logger.warn(`session touch failed: ${e.message}`));
-    }
     const lastActive = session.user.lastActiveAt?.getTime() ?? 0;
     if (now - lastActive > TOUCH_USER_EVERY_MS) {
       void this.prisma.user
@@ -107,6 +185,19 @@ export class SessionService {
   async revoke(sessionId: string): Promise<void> {
     await this.prisma.session.updateMany({
       where: { id: sessionId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+  }
+
+  /** Ends the session a refresh token belongs to (current or just-rotated token). */
+  async revokeByRefreshToken(refreshToken: string): Promise<void> {
+    if (!refreshToken || refreshToken.length > 128) return;
+    const hash = hashToken(refreshToken);
+    await this.prisma.session.updateMany({
+      where: {
+        OR: [{ tokenHash: hash }, { prevTokenHash: hash }],
+        revokedAt: null,
+      },
       data: { revokedAt: new Date() },
     });
   }

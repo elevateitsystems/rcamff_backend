@@ -7,14 +7,16 @@ export interface SessionUser {
   name: string;
   email: string;
   role: 'student' | 'admin';
-  accountType: AccountType;
+  /** Null for admins (they are seeded, not registered, and have no sign-up profile). */
+  accountType: AccountType | null;
   profession: string;
   institution: string;
   studyYear: string;
   experience: string;
   goal: string;
   onboarded: boolean;
-  plan: PlanId;
+  /** Null for admins: they have full access regardless of plan. */
+  plan: PlanId | null;
   planStartedAt: string | null;
   status: UserStatus;
 }
@@ -40,20 +42,24 @@ type SessionUserRow = Prisma.UserGetPayload<{
 }>;
 
 export function toSessionUser(u: SessionUserRow): SessionUser {
+  const role = publicRole(u.role);
+  const admin = role === 'admin';
   return {
     id: u.id,
     name: u.name,
     email: u.email,
-    role: publicRole(u.role),
-    accountType: u.accountType ?? 'student',
+    role,
+    accountType: admin ? null : (u.accountType ?? 'student'),
     profession: u.profession ?? '',
     institution: u.institution ?? '',
     studyYear: u.studyYear ?? '',
     experience: u.experience ?? '',
     goal: '',
     onboarded: true, // there is no onboarding step
-    plan: u.plan,
-    planStartedAt: u.planStartedAt?.toISOString().slice(0, 10) ?? null,
+    plan: admin ? null : u.plan,
+    planStartedAt: admin
+      ? null
+      : (u.planStartedAt?.toISOString().slice(0, 10) ?? null),
     status: u.status,
   };
 }

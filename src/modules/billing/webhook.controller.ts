@@ -44,7 +44,7 @@ export class WebhookController {
     @Headers('stripe-signature') signature?: string,
   ) {
     if (!req.rawBody || !signature)
-      throw AppException.badRequest('Missing webhook signature.');
+      throw AppException.badRequest('The webhook signature is missing.');
     const event = this.stripe.verifyWebhook(req.rawBody, signature);
 
     switch (event.type) {

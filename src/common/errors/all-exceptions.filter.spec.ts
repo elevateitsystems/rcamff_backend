@@ -72,7 +72,12 @@ describe('AllExceptionsFilter', () => {
   it('maps unknown routes to 404 NOT_FOUND without echoing the path', () => {
     expect(run(new NotFoundException('Cannot GET /api/secret'))).toEqual({
       status: 404,
-      body: { error: { code: 'NOT_FOUND', message: 'Not found.' } },
+      body: {
+        error: {
+          code: 'NOT_FOUND',
+          message: 'The requested resource was not found.',
+        },
+      },
     });
   });
 
@@ -80,7 +85,7 @@ describe('AllExceptionsFilter', () => {
     const r = run(
       new BadRequestException('Unexpected token } in JSON at position 1'),
     );
-    expect(r.body.error.message).toBe('The request body is not valid JSON.');
+    expect(r.body.error.message).toMatch(/must be valid JSON/);
   });
 
   it('maps Prisma unique violations to 409 CONFLICT', () => {

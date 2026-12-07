@@ -31,8 +31,48 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          },
           "201": {
             "description": ""
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_ERROR`) — see `error.fields`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (`CONFLICT` or a specific code)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "summary": "A1 · Create an account (does not sign in)",
@@ -43,6 +83,7 @@
     },
     "/api/auth/login": {
       "post": {
+        "description": "Send the access token as `Authorization: Bearer <accessToken>`. When it expires (401 `TOKEN_EXPIRED`), call `POST /auth/refresh` with the refresh token.",
         "operationId": "AuthController_login",
         "parameters": [],
         "requestBody": {
@@ -57,10 +98,130 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokensResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_ERROR`) — see `error.fields`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (`FORBIDDEN`, `ACCOUNT_SUSPENDED`, `CASE_LOCKED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
-        "summary": "A2 · Sign in; sets the session cookie",
+        "summary": "A2 · Sign in: returns an access token and a refresh token",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/refresh": {
+      "post": {
+        "description": "Each refresh token works once: store the new one from the response. Reusing an old refresh token signs that device out (401 `INVALID_REFRESH_TOKEN`).",
+        "operationId": "AuthController_refresh",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokensResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_ERROR`) — see `error.fields`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (`FORBIDDEN`, `ACCOUNT_SUSPENDED`, `CASE_LOCKED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A8 · Get a new access token (the refresh token is rotated)",
         "tags": [
           "Auth"
         ]
@@ -68,14 +229,60 @@
     },
     "/api/auth/logout": {
       "post": {
+        "description": "Ends the session of the access token and/or the refresh token in the body. Discard both tokens on the client.",
         "operationId": "AuthController_logout",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogoutDto"
+              }
+            }
+          }
+        },
         "responses": {
           "204": {
             "description": ""
+          },
+          "401": {
+            "description": "No valid session (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (`FORBIDDEN`, `ACCOUNT_SUSPENDED`, `CASE_LOCKED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
-        "summary": "A3 · Sign out (always succeeds, clears the cookie)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A3 · Sign out this device (always succeeds)",
         "tags": [
           "Auth"
         ]
@@ -87,12 +294,49 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (`FORBIDDEN`, `ACCOUNT_SUSPENDED`, `CASE_LOCKED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "A4 · Current user (suspended users get status \"suspended\")",
@@ -117,7 +361,34 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_ERROR`) — see `error.fields`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "summary": "A5 · Email a reset link (always 200, never reveals if the email exists)",
@@ -142,7 +413,34 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_ERROR`) — see `error.fields`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "summary": "A6 · Set a new password with the emailed token; signs out all devices",
@@ -167,12 +465,59 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_ERROR`) — see `error.fields`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (`FORBIDDEN`, `ACCOUNT_SUSPENDED`, `CASE_LOCKED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "A7 · Change password while signed in; signs out other devices",
@@ -202,7 +547,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "U1 · Update name, profession, institution, study year",
@@ -222,7 +567,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "U2 · Get settings (defaults if never saved)",
@@ -250,7 +595,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "U3 · Replace settings",
@@ -329,7 +674,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "P2 · Plan state and Examiner balance",
@@ -386,7 +731,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "P3 · Payments, token grants and attempts (Billing tab ledger)",
@@ -484,7 +829,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "P4 · Buy a pass (returns a Stripe Checkout URL) or return to Free Access",
@@ -571,7 +916,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "P5 · Buy Examiner top-ups or Exam Elite™ (returns a Stripe Checkout URL)",
@@ -629,7 +974,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "C1 · Published cases (student-safe)",
@@ -705,7 +1050,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "C2 · One published case (student-safe, with attribution)",
@@ -781,7 +1126,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "C3 · Gold Standard — only after you have submitted a report for this case",
@@ -849,7 +1194,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "C4 · Public attribution for faculty members",
@@ -1212,7 +1557,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "U4 · Saved articles/terms and recent learning activity",
@@ -1301,7 +1646,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "U5 · Save an article or glossary term",
@@ -1377,7 +1722,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "U5 · Unsave an article or glossary term",
@@ -1447,7 +1792,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "U6 · Record that a resource was opened",
@@ -1511,7 +1856,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "D1 · Your Coach drafts, most recently edited first",
@@ -1607,7 +1952,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "D2 · Create a draft (first autosave)",
@@ -1704,7 +2049,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "D3 · Update draft sections (autosave, ~700 ms)",
@@ -1772,7 +2117,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "D4 · Delete a draft (\"Clear Report\")",
@@ -1899,7 +2244,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "R1 · Submit a Coach report → marked on the server → stored (draft deleted)",
@@ -1957,7 +2302,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "R2 · Your submitted reports with feedback, newest first",
@@ -2034,7 +2379,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "R3 · One of your reports, with the Gold Standard",
@@ -2092,7 +2437,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "R4 · Progress summary and recommended next case",
@@ -2191,7 +2536,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "E1 · Start (or resume) an Examiner attempt — uses 1 token",
@@ -2260,7 +2605,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "E2 · Your attempts (expired ones are auto-submitted first)",
@@ -2337,7 +2682,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "E3 · One attempt with timer data",
@@ -2453,7 +2798,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "E4 · Autosave the REPORT and CLINICAL IMPRESSION (~500 ms)",
@@ -2551,7 +2896,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "E5 · Submit for marking",
@@ -2650,7 +2995,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "X1 · Radiographic Coach — one coaching step for a report section",
@@ -2708,7 +3053,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "B1 · Your referral code, invitations and tokens earned",
@@ -2793,7 +3138,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "B2 · Invite a study buddy (emails them your code; max 10 a day)",
@@ -2850,7 +3195,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "AD1 · Content, member and revenue counts",
@@ -2940,7 +3285,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M1 · All cases, including drafts and hidden fields",
@@ -3026,7 +3371,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M3 · Create a case",
@@ -3102,7 +3447,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M2 · One case (full)",
@@ -3206,7 +3551,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M4 · Replace a case",
@@ -3284,7 +3629,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M6 · Delete a case",
@@ -3380,7 +3725,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M5 · Publish / unpublish a case",
@@ -3470,7 +3815,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M1 · All articles, including drafts and AI notes",
@@ -3556,7 +3901,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M3 · Create an article",
@@ -3632,7 +3977,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M2 · One article (by slug)",
@@ -3736,7 +4081,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M4 · Replace an article (kbId and slug are fixed)",
@@ -3803,7 +4148,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M6 · Delete an article",
@@ -3899,7 +4244,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M5 · Publish / unpublish an article",
@@ -3987,7 +4332,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "I1 · Analyse a spreadsheet (CSV) — preview only",
@@ -4047,7 +4392,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "I3 · Last applied import (204 when there is none)",
@@ -4154,7 +4499,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "I2 · Apply an analysed import",
@@ -4244,7 +4589,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M1 · All glossary terms",
@@ -4329,7 +4674,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M3 · Create a term (term must be unique, case-insensitive)",
@@ -4405,7 +4750,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M2 · One term (by slug)",
@@ -4509,7 +4854,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M4 · Replace a term",
@@ -4576,7 +4921,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M6 · Delete a term",
@@ -4672,7 +5017,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M5 · Publish / unpublish a term",
@@ -4762,7 +5107,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M1 · All toolkit resources",
@@ -4847,7 +5192,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M3 · Create a resource (title must be unique)",
@@ -4923,7 +5268,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M2 · One resource",
@@ -5027,7 +5372,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M4 · Replace a resource",
@@ -5094,7 +5439,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M6 · Delete a resource",
@@ -5190,7 +5535,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M5 · Publish / unpublish a resource",
@@ -5280,7 +5625,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M1 · All testimonials (drafts = pending review)",
@@ -5365,7 +5710,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M3 · Create a testimonial (draft by default)",
@@ -5441,7 +5786,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M2 · One testimonial",
@@ -5535,7 +5880,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M4 · Replace a testimonial",
@@ -5602,7 +5947,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M6 · Delete a testimonial",
@@ -5698,7 +6043,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "M5 · Publish / unpublish a testimonial",
@@ -5796,7 +6141,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "F1 · Upload an image, PDF or video (stored in MinIO)",
@@ -5853,7 +6198,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "PR1 · Editable pricing config",
@@ -5929,7 +6274,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "PR2 · Save all plan and product edits",
@@ -5986,7 +6331,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "PR3 · Restore the shipped default prices",
@@ -6088,7 +6433,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "UM1 · Student and admin accounts (`role=admin` includes the super admin)",
@@ -6174,7 +6519,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "UM2 · Add an admin (super admin only)",
@@ -6271,7 +6616,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "UM4 · Suspend / restore a member",
@@ -6368,7 +6713,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "Add or remove Examiner attempts for a member",
@@ -6473,7 +6818,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "Faculty credited on cases",
@@ -6559,7 +6904,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "Add a faculty member",
@@ -6635,7 +6980,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "One faculty member",
@@ -6740,7 +7085,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "Update a faculty member",
@@ -6818,7 +7163,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "Delete a faculty member",
@@ -6894,7 +7239,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "Cases this faculty member contributed to or reviewed",
@@ -6987,7 +7332,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "Payments, newest first (max 500)",
@@ -7084,7 +7429,7 @@
         },
         "security": [
           {
-            "cookie": []
+            "bearer": []
           }
         ],
         "summary": "Refund a payment in full",
@@ -7097,13 +7442,13 @@
   "info": {
     "title": "Write Xray Reports API",
     "description": "Write Xray Reports API documentation | Company: Sazed Creation's | Maintainer: Sazedul Islam | Contact: sazedul.bdcalling@gmail.com",
-    "version": "1.0",
+    "version": "0.0.1",
     "contact": {}
   },
   "tags": [
     {
       "name": "Auth",
-      "description": "Sign up, log in/out, session user, password reset and change"
+      "description": "Sign up, log in (access + refresh tokens), refresh, log out, password reset and change"
     },
     {
       "name": "Me",
@@ -7201,81 +7546,297 @@
   "servers": [],
   "components": {
     "securitySchemes": {
-      "cookie": {
-        "type": "apiKey",
-        "in": "cookie",
-        "name": "wxr_sid"
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http",
+        "description": "Paste the accessToken from POST /auth/login (without the \"Bearer \" prefix)."
       }
     },
     "schemas": {
       "RegisterDto": {
         "type": "object",
         "properties": {
+          "accountType": {
+            "type": "string",
+            "enum": [
+              "student"
+            ],
+            "default": "student",
+            "description": "Only \"student\" for now. Educator and healthcare professional sign-up are not available yet."
+          },
           "name": {
             "type": "string",
             "maxLength": 120,
-            "example": "Rensy C"
+            "description": "Full name",
+            "example": "Sarah Jenkins"
           },
           "email": {
             "type": "string",
             "maxLength": 254,
             "format": "email",
-            "example": "rensy@example.edu"
+            "example": "name@example.edu"
+          },
+          "profession": {
+            "type": "string",
+            "enum": [
+              "Chiropractic",
+              "Dental",
+              "Medical",
+              "Nursing",
+              "Occupational Therapy",
+              "Optometry",
+              "Physiotherapy",
+              "Podiatry",
+              "Radiography / Medical Imaging",
+              "Sonography"
+            ],
+            "description": "Field of study",
+            "example": "Physiotherapy"
+          },
+          "institution": {
+            "type": "string",
+            "enum": [
+              "Auckland University of Technology",
+              "Australian Chiropractic College (ACC) Adelaide",
+              "Australian Chiropractic College (ACC) Melbourne",
+              "Central Queensland University (CQU)",
+              "Curtin University",
+              "Macquarie University",
+              "Monash University",
+              "Murdoch University",
+              "New Zealand College of Chiropractic (NZCC)",
+              "Queensland University of Technology",
+              "RMIT University",
+              "University College Dublin",
+              "University of Birmingham",
+              "University of Leeds",
+              "University of South Australia",
+              "University of Sydney",
+              "University of Toronto",
+              "Victoria University (VU)",
+              "Institution not listed"
+            ],
+            "description": "Institution, chosen from the institutions list",
+            "example": "Australian Chiropractic College (ACC) Adelaide"
+          },
+          "studyYear": {
+            "type": "string",
+            "enum": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "Postgraduate",
+              "Other"
+            ],
+            "description": "Year of study",
+            "example": "3"
           },
           "password": {
             "type": "string",
             "minLength": 8,
             "maxLength": 128
           },
-          "accountType": {
+          "confirmPassword": {
             "type": "string",
-            "enum": [
-              "student",
-              "educator",
-              "professional"
-            ]
-          },
-          "profession": {
-            "type": "string",
-            "maxLength": 120,
-            "description": "Field of study (student), role (educator) or profession (professional)"
-          },
-          "institution": {
-            "type": "string",
-            "maxLength": 160,
-            "description": "From the institutions list (student/educator) or free-text workplace (professional)"
-          },
-          "studyYear": {
-            "type": "string",
-            "maxLength": 40,
-            "description": "Students only"
-          },
-          "experience": {
-            "type": "string",
-            "maxLength": 40,
-            "description": "Years of experience (professional)"
-          },
-          "acceptedTerms": {
-            "type": "boolean",
-            "example": true
+            "maxLength": 128,
+            "description": "Must match password"
           },
           "acceptedEducationalDisclaimer": {
             "type": "boolean",
-            "example": true
+            "example": true,
+            "description": "Educational disclaimer checkbox: not a diagnostic tool or a substitute for medical advice"
+          },
+          "acceptedTerms": {
+            "type": "boolean",
+            "example": true,
+            "description": "Terms of use and privacy policy checkbox"
           },
           "referralCode": {
             "type": "string",
             "maxLength": 32,
-            "example": "WXR-RENSY-7K2Q"
+            "example": "WXR-RENSY-7K2Q",
+            "description": "Study Buddy referral code"
           }
         },
         "required": [
           "name",
           "email",
+          "profession",
+          "institution",
+          "studyYear",
           "password",
+          "confirmPassword",
+          "acceptedEducationalDisclaimer",
+          "acceptedTerms"
+        ]
+      },
+      "SessionUserView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "student",
+              "admin"
+            ]
+          },
+          "accountType": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "student",
+              "educator",
+              "professional"
+            ],
+            "description": "Null for admin accounts"
+          },
+          "profession": {
+            "type": "string"
+          },
+          "institution": {
+            "type": "string"
+          },
+          "studyYear": {
+            "type": "string"
+          },
+          "experience": {
+            "type": "string"
+          },
+          "goal": {
+            "type": "string"
+          },
+          "onboarded": {
+            "type": "boolean"
+          },
+          "plan": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "free",
+              "semester",
+              "annual"
+            ],
+            "description": "Null for admin accounts (full access, no plan)"
+          },
+          "planStartedAt": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-12-01"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "suspended"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "role",
           "accountType",
-          "acceptedTerms",
-          "acceptedEducationalDisclaimer"
+          "profession",
+          "institution",
+          "studyYear",
+          "experience",
+          "goal",
+          "onboarded",
+          "plan",
+          "planStartedAt",
+          "status"
+        ]
+      },
+      "UserResponse": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/SessionUserView"
+          }
+        },
+        "required": [
+          "user"
+        ]
+      },
+      "ApiErrorBody": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "VALIDATION_ERROR",
+              "UNAUTHENTICATED",
+              "TOKEN_EXPIRED",
+              "INVALID_REFRESH_TOKEN",
+              "FORBIDDEN",
+              "ACCOUNT_SUSPENDED",
+              "NOT_FOUND",
+              "CONFLICT",
+              "RATE_LIMITED",
+              "PAYLOAD_TOO_LARGE",
+              "INTERNAL_ERROR",
+              "EMAIL_TAKEN",
+              "INVALID_CREDENTIALS",
+              "INVALID_TOKEN",
+              "CASE_LOCKED",
+              "COACH_LIMIT_REACHED",
+              "NO_EXAMINER_ATTEMPTS",
+              "EXAM_NOT_AVAILABLE",
+              "COACH_NOT_AVAILABLE",
+              "ATTEMPT_EXPIRED",
+              "ATTEMPT_NOT_ACTIVE",
+              "ALREADY_SUBMITTED",
+              "PAYMENT_REQUIRED",
+              "PAYMENTS_UNAVAILABLE",
+              "PLAN_ACTIVE",
+              "NOT_REFUNDABLE",
+              "STORAGE_UNAVAILABLE",
+              "DUPLICATE_INVITE"
+            ],
+            "example": "VALIDATION_ERROR"
+          },
+          "message": {
+            "type": "string",
+            "example": "Please check the highlighted fields."
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "example": {
+              "email": "Enter a valid email address."
+            },
+            "description": "Per-field messages (validation errors only)"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "ApiErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ApiErrorBody"
+          }
+        },
+        "required": [
+          "error"
         ]
       },
       "LoginDto": {
@@ -7295,6 +7856,71 @@
           "password"
         ]
       },
+      "AuthTokensResponse": {
+        "type": "object",
+        "properties": {
+          "tokenType": {
+            "type": "string",
+            "example": "Bearer"
+          },
+          "accessToken": {
+            "type": "string",
+            "description": "Send as `Authorization: Bearer <accessToken>` on every request"
+          },
+          "expiresIn": {
+            "type": "number",
+            "description": "Access token lifetime in seconds",
+            "example": 900
+          },
+          "accessTokenExpiresAt": {
+            "type": "string",
+            "example": "2026-12-07T10:15:00.000Z"
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Single use: exchange it at POST /auth/refresh for a new pair. Store it securely."
+          },
+          "refreshTokenExpiresAt": {
+            "type": "string",
+            "example": "2027-01-06T10:00:00.000Z"
+          },
+          "user": {
+            "$ref": "#/components/schemas/SessionUserView"
+          }
+        },
+        "required": [
+          "tokenType",
+          "accessToken",
+          "expiresIn",
+          "accessTokenExpiresAt",
+          "refreshToken",
+          "refreshTokenExpiresAt",
+          "user"
+        ]
+      },
+      "RefreshTokenDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "Refresh token from login or the last refresh"
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "LogoutDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "Refresh token of the session to end. Optional when a valid access token is sent."
+          }
+        }
+      },
       "ForgotPasswordDto": {
         "type": "object",
         "properties": {
@@ -7306,6 +7932,18 @@
         },
         "required": [
           "email"
+        ]
+      },
+      "OkResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "ok"
         ]
       },
       "ResetPasswordDto": {
@@ -7609,72 +8247,6 @@
         "required": [
           "plans",
           "products"
-        ]
-      },
-      "ApiErrorBody": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "enum": [
-              "VALIDATION_ERROR",
-              "UNAUTHENTICATED",
-              "FORBIDDEN",
-              "ACCOUNT_SUSPENDED",
-              "NOT_FOUND",
-              "CONFLICT",
-              "RATE_LIMITED",
-              "PAYLOAD_TOO_LARGE",
-              "INTERNAL_ERROR",
-              "EMAIL_TAKEN",
-              "INVALID_CREDENTIALS",
-              "INVALID_TOKEN",
-              "CASE_LOCKED",
-              "COACH_LIMIT_REACHED",
-              "NO_EXAMINER_ATTEMPTS",
-              "EXAM_NOT_AVAILABLE",
-              "COACH_NOT_AVAILABLE",
-              "ATTEMPT_EXPIRED",
-              "ATTEMPT_NOT_ACTIVE",
-              "ALREADY_SUBMITTED",
-              "PAYMENT_REQUIRED",
-              "PAYMENTS_UNAVAILABLE",
-              "PLAN_ACTIVE",
-              "NOT_REFUNDABLE",
-              "STORAGE_UNAVAILABLE",
-              "DUPLICATE_INVITE"
-            ],
-            "example": "VALIDATION_ERROR"
-          },
-          "message": {
-            "type": "string",
-            "example": "Please check the highlighted fields."
-          },
-          "fields": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            },
-            "example": {
-              "email": "Enter a valid email address."
-            },
-            "description": "Per-field messages (validation errors only)"
-          }
-        },
-        "required": [
-          "code",
-          "message"
-        ]
-      },
-      "ApiErrorResponse": {
-        "type": "object",
-        "properties": {
-          "error": {
-            "$ref": "#/components/schemas/ApiErrorBody"
-          }
-        },
-        "required": [
-          "error"
         ]
       },
       "ExaminerBalance": {
@@ -9096,18 +9668,6 @@
           "name",
           "email",
           "message"
-        ]
-      },
-      "OkResponse": {
-        "type": "object",
-        "properties": {
-          "ok": {
-            "type": "boolean",
-            "example": true
-          }
-        },
-        "required": [
-          "ok"
         ]
       },
       "LearningEventView": {

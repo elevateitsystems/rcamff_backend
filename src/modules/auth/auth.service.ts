@@ -24,8 +24,14 @@ import type {
 import { LoginLimiter } from './login-limiter.service';
 import { PasswordService } from './password.service';
 import { checkSignupProfile } from './profile-rules';
-import { hashToken, SessionMeta, SessionService } from './session.service';
+import {
+  hashToken,
+  RefreshGrant,
+  SessionMeta,
+  SessionService,
+} from './session.service';
 import { SessionUser, sessionUserSelect, toSessionUser } from './session-user';
+import { TokenService } from './token.service';
 import { newReferralCode } from '../referrals/referrals.service';
 
 const RESET_TOKEN_MINUTES = 60;
@@ -33,6 +39,17 @@ const RESET_TOKEN_MINUTES = 60;
 const RESET_EMAIL_COOLDOWN_S = 60;
 /** Set-your-password link for admin accounts created by a super admin. */
 const SETUP_TOKEN_HOURS = 72;
+
+/** Body of login and refresh responses (see AuthTokensResponse in dto/auth.dto.ts). */
+export interface AuthTokens {
+  tokenType: 'Bearer';
+  accessToken: string;
+  expiresIn: number;
+  accessTokenExpiresAt: string;
+  refreshToken: string;
+  refreshTokenExpiresAt: string;
+  user: SessionUser;
+}
 
 const isUniqueViolation = (e: unknown, field: string) =>
   e instanceof Prisma.PrismaClientKnownRequestError &&
@@ -49,6 +66,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly passwords: PasswordService,
     private readonly sessions: SessionService,
+    private readonly tokens: TokenService,
     private readonly limiter: LoginLimiter,
     private readonly mail: MailService,
     @Inject(REDIS) private readonly redis: Redis,
@@ -63,7 +81,13 @@ export class AuthService {
   // ───────────────────────────── Register (A1) ─────────────────────────────
 
   async register(dto: RegisterDto): Promise<SessionUser> {
-    const profile = checkSignupProfile(dto.accountType, dto);
+    if (dto.confirmPassword !== dto.password)
+      throw AppException.badRequest('Passwords do not match.', {
+        confirmPassword: 'Passwords do not match.',
+      });
+    // Only student sign-up is open for now (educator / professional rules stay in profile-rules).
+    const accountType = 'student' as const;
+    const profile = checkSignupProfile(accountType, dto);
     if (!profile.ok)
       throw AppException.badRequest(profile.message, profile.fields);
 
@@ -102,7 +126,7 @@ export class AuthService {
               passwordHash,
               passwordChangedAt: now,
               role: 'student',
-              accountType: dto.accountType,
+              accountType,
               ...profile.value,
               plan: 'free',
               referralCode: newReferralCode(dto.name),
@@ -161,8 +185,7 @@ export class AuthService {
   async login(
     dto: LoginDto,
     meta: SessionMeta & { ip: string },
-    previousToken?: string,
-  ): Promise<{ user: SessionUser; token: string; expiresAt: Date }> {
+  ): Promise<AuthTokens> {
     if (await this.limiter.isBlocked(dto.email, meta.ip))
       throw AppException.rateLimited(
         'Too many failed login attempts. Please try again in 15 minutes.',
@@ -189,24 +212,62 @@ export class AuthService {
     // Only revealed after a correct password.
     if (row.status === 'suspended') throw AppException.suspended();
 
-    // A login always gets a fresh session (no fixation); the browser's old one is ended.
-    if (previousToken) await this.revokeToken(previousToken);
-    const { token, expiresAt } = await this.sessions.create(row.id, meta);
+    // Every login is a new session (one per device), with its own refresh token.
+    const grant = await this.sessions.create(row.id, meta);
     await this.prisma.user.update({
       where: { id: row.id },
       data: { lastActiveAt: new Date() },
     });
     const { passwordHash: _omit, ...user } = row;
     void _omit;
-    return { user: toSessionUser(user), token, expiresAt };
+    return this.issue(toSessionUser(user), grant);
   }
 
-  async revokeToken(token: string): Promise<void> {
-    if (!token || token.length > 128) return;
-    await this.prisma.session.updateMany({
-      where: { tokenHash: hashToken(token), revokedAt: null },
-      data: { revokedAt: new Date() },
+  /** A8 · Exchanges a refresh token for a new access + refresh token pair (rotation). */
+  async refresh(refreshToken: string): Promise<AuthTokens> {
+    const grant = await this.sessions.rotate(refreshToken);
+    if (!grant) throw this.invalidRefresh();
+    const row = await this.prisma.user.findUnique({
+      where: { id: grant.userId },
+      select: sessionUserSelect,
     });
+    if (!row) throw this.invalidRefresh();
+    if (row.status === 'suspended') {
+      await this.sessions.revoke(grant.sessionId);
+      throw AppException.suspended();
+    }
+    return this.issue(toSessionUser(row), grant);
+  }
+
+  /** A3 · Ends the session of the refresh token and/or of the current access token. */
+  async logout(refreshToken?: string, auth?: AuthContext): Promise<void> {
+    if (auth) await this.sessions.revoke(auth.sessionId);
+    if (refreshToken) await this.sessions.revokeByRefreshToken(refreshToken);
+  }
+
+  private async issue(
+    user: SessionUser,
+    grant: RefreshGrant,
+  ): Promise<AuthTokens> {
+    const accessToken = await this.tokens.sign(user.id, grant.sessionId);
+    const ttl = this.tokens.accessTtlSeconds;
+    return {
+      tokenType: 'Bearer',
+      accessToken,
+      expiresIn: ttl,
+      accessTokenExpiresAt: new Date(Date.now() + ttl * 1000).toISOString(),
+      refreshToken: grant.refreshToken,
+      refreshTokenExpiresAt: grant.expiresAt.toISOString(),
+      user,
+    };
+  }
+
+  private invalidRefresh() {
+    return new AppException(
+      HttpStatus.UNAUTHORIZED,
+      ErrorCode.INVALID_REFRESH_TOKEN,
+      'Your session has ended. Please log in again.',
+    );
   }
 
   // ───────────────────────────── Me (A4) ─────────────────────────────
