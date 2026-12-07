@@ -4,58 +4,45 @@ import {
   Get,
   HttpCode,
   HttpStatus,
-  Inject,
   Post,
   Req,
-  Res,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import type { Request, Response } from 'express';
-import type { AppConfig } from '../../config/app-config';
+import type { Request } from 'express';
+import { ApiErrors, ApiSession } from '../../common/swagger/api-docs';
 import { AuthService } from './auth.service';
 import type { AuthContext } from './auth.types';
 import {
   AllowSuspended,
   CurrentAuth,
+  MaybeAuth,
+  OptionalAuth,
   Public,
 } from './decorators/auth.decorators';
 import {
+  AuthTokensResponse,
   ChangePasswordDto,
   ForgotPasswordDto,
   LoginDto,
+  LogoutDto,
+  OkResponse,
+  RefreshTokenDto,
   RegisterDto,
   ResetPasswordDto,
+  UserResponse,
 } from './dto/auth.dto';
-import {
-  clearSessionCookie,
-  sessionCookieName,
-  setSessionCookie,
-} from './session-cookie';
 
 const MINUTE = 60_000;
 
 @ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
-  private readonly secure: boolean;
-  private readonly cookieName: string;
-
-  constructor(
-    private readonly auth: AuthService,
-    @Inject(ConfigService) config: AppConfig,
-  ) {
-    this.secure = config.get('cookieSecure', { infer: true });
-    this.cookieName = sessionCookieName(this.secure);
-  }
-
-  private cookieToken(req: Request): string | undefined {
-    const v: unknown = req.cookies?.[this.cookieName];
-    return typeof v === 'string' ? v : undefined;
-  }
+  constructor(private readonly auth: AuthService) {}
 
   @ApiOperation({ summary: 'A1 · Create an account (does not sign in)' })
+  @ApiOkResponse({ type: UserResponse })
+  @ApiErrors(400, 409, 429)
   @Public()
   @Throttle({ default: { limit: 20, ttl: 60 * MINUTE } })
   @Post('register')
@@ -63,41 +50,57 @@ export class AuthController {
     return { user: await this.auth.register(dto) };
   }
 
-  @ApiOperation({ summary: 'A2 · Sign in; sets the session cookie' })
+  @ApiOperation({
+    summary: 'A2 · Sign in: returns an access token and a refresh token',
+    description:
+      'Send the access token as `Authorization: Bearer <accessToken>`. When it expires (401 `TOKEN_EXPIRED`), call `POST /auth/refresh` with the refresh token.',
+  })
+  @ApiOkResponse({ type: AuthTokensResponse })
+  @ApiErrors(400, 401, 403, 429)
   @Public()
   @Throttle({ default: { limit: 20, ttl: MINUTE } })
   @HttpCode(HttpStatus.OK)
   @Post('login')
-  async login(
-    @Body() dto: LoginDto,
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ) {
-    const { user, token, expiresAt } = await this.auth.login(
-      dto,
-      { ip: req.ip ?? 'unknown', userAgent: req.get('user-agent') },
-      this.cookieToken(req),
-    );
-    setSessionCookie(res, this.secure, token, expiresAt);
-    return { user };
+  login(@Body() dto: LoginDto, @Req() req: Request) {
+    return this.auth.login(dto, {
+      ip: req.ip ?? 'unknown',
+      userAgent: req.get('user-agent'),
+    });
   }
 
   @ApiOperation({
-    summary: 'A3 · Sign out (always succeeds, clears the cookie)',
+    summary: 'A8 · Get a new access token (the refresh token is rotated)',
+    description:
+      'Each refresh token works once: store the new one from the response. Reusing an old refresh token signs that device out (401 `INVALID_REFRESH_TOKEN`).',
   })
-  @Public() // works even when the session has already expired
+  @ApiOkResponse({ type: AuthTokensResponse })
+  @ApiErrors(400, 401, 403, 429)
+  @Public()
+  @Throttle({ default: { limit: 30, ttl: MINUTE } })
+  @HttpCode(HttpStatus.OK)
+  @Post('refresh')
+  refresh(@Body() dto: RefreshTokenDto) {
+    return this.auth.refresh(dto.refreshToken);
+  }
+
+  @ApiOperation({
+    summary: 'A3 · Sign out this device (always succeeds)',
+    description:
+      'Ends the session of the access token and/or the refresh token in the body. Discard both tokens on the client.',
+  })
+  @ApiSession()
+  @OptionalAuth() // works even when the access token has already expired
   @HttpCode(HttpStatus.NO_CONTENT)
   @Post('logout')
-  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const token = this.cookieToken(req);
-    if (token) await this.auth.revokeToken(token);
-    clearSessionCookie(res, this.secure);
+  async logout(@Body() dto: LogoutDto, @MaybeAuth() auth?: AuthContext) {
+    await this.auth.logout(dto.refreshToken, auth);
   }
 
   @ApiOperation({
     summary: 'A4 · Current user (suspended users get status "suspended")',
   })
-  @ApiCookieAuth()
+  @ApiOkResponse({ type: UserResponse })
+  @ApiSession()
   @AllowSuspended()
   @Get('me')
   async me(@CurrentAuth() auth: AuthContext) {
@@ -108,6 +111,8 @@ export class AuthController {
     summary:
       'A5 · Email a reset link (always 200, never reveals if the email exists)',
   })
+  @ApiOkResponse({ type: OkResponse })
+  @ApiErrors(400, 429)
   @Public()
   @Throttle({ default: { limit: 10, ttl: 15 * MINUTE } })
   @HttpCode(HttpStatus.OK)
@@ -121,23 +126,22 @@ export class AuthController {
     summary:
       'A6 · Set a new password with the emailed token; signs out all devices',
   })
+  @ApiOkResponse({ type: OkResponse })
+  @ApiErrors(400, 429)
   @Public()
   @Throttle({ default: { limit: 10, ttl: 15 * MINUTE } })
   @HttpCode(HttpStatus.OK)
   @Post('reset-password')
-  async resetPassword(
-    @Body() dto: ResetPasswordDto,
-    @Res({ passthrough: true }) res: Response,
-  ) {
+  async resetPassword(@Body() dto: ResetPasswordDto) {
     await this.auth.resetPassword(dto);
-    clearSessionCookie(res, this.secure);
     return { ok: true };
   }
 
   @ApiOperation({
     summary: 'A7 · Change password while signed in; signs out other devices',
   })
-  @ApiCookieAuth()
+  @ApiOkResponse({ type: OkResponse })
+  @ApiSession(400)
   @Throttle({ default: { limit: 10, ttl: 15 * MINUTE } })
   @HttpCode(HttpStatus.OK)
   @Post('change-password')

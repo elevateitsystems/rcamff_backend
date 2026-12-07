@@ -42,7 +42,7 @@ yarn build && yarn start:prod
 
 | Area | Paths | Access |
 |---|---|---|
-| Auth | `/auth/register`, `/auth/login`, `/auth/logout`, `/auth/me`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/change-password` | public / session |
+| Auth | `/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/me`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/change-password` | public / session |
 | Me | `/me`, `/me/settings`, `/me/learning`, `/me/saved/{kind}/{ref}`, `/me/learning-events` | session |
 | Pricing & billing | `/pricing`, `/me/entitlements`, `/me/billing`, `/checkout/plan`, `/checkout/product`, `/webhooks/payments` (Stripe) | public / session |
 | Cases | `/cases`, `/cases/{id}`, `/cases/{id}/gold-standard`, `/members/public` | session |
@@ -91,18 +91,22 @@ yarn test:e2e         # end-to-end tests (uses <db>_test database and Redis DB 1
 - **Base path** `/api`; JSON with **camelCase** keys.
 - **Errors**: `{ "error": { "code": "STRING_CODE", "message": "…", "fields": { … } } }` with the matching HTTP status
   (see `src/common/errors/error-codes.ts`).
-- **Auth**: server-side sessions in an `HttpOnly; Secure; SameSite=Strict` cookie (`__Host-wxr_sid` in production).
-  Every route requires a session unless marked `@Public()`; roles via `@Roles('admin')`.
-  Identity always comes from the session, never from request data.
+- **Auth**: `POST /auth/login` returns an `accessToken` (JWT, 15 min) and a `refreshToken` (30 days, single use).
+  Send `Authorization: Bearer <accessToken>` on every request. On `401 TOKEN_EXPIRED`, call `POST /auth/refresh`
+  with the refresh token, store the **new** pair, and retry. On `401 INVALID_REFRESH_TOKEN`, sign in again.
+  Logout, password changes and suspensions end the session at once, so its access tokens stop working immediately.
+  Every route requires a token unless marked `@Public()`; roles via `@Roles('admin')`.
+  Identity always comes from the token's session, never from request data.
 - **Roles**: `student` and `admin`. `super_admin` is internal and shown to the frontend as `admin`. Only the super
   admin can add or suspend admins, and it is created only via `yarn seed:admin`. Faculty credited on cases
   (contributor/reviewer) are records in `/admin/faculty`, not user accounts.
 
 ## Security summary
 
-Argon2id password hashing · server-side sessions with instant revocation · CSRF protection (SameSite=Strict + origin check) ·
+Argon2id password hashing · short-lived JWT access tokens backed by revocable sessions · rotating single-use refresh tokens
+(stored hashed; replaying an old one signs that device out) · no auth cookies, so no CSRF surface ·
 strict CORS allow-list · signed Stripe webhooks · uploads checked by file content · Helmet headers (HSTS in production) · Redis-backed rate limiting · strict input validation
-(unknown fields rejected) · 1 MB body limit · environment validated at startup (production requires HTTPS URLs, mail, Stripe and storage) ·
+(unknown fields rejected) · 1 MB body limit · environment validated at startup (production requires HTTPS URLs, mail, Stripe, storage and JWT_ACCESS_SECRET) ·
 no internal error details in responses · non-root production Docker image with no baked-in secrets.
 
 ## Developer

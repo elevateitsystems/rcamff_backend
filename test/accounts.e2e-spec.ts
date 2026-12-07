@@ -10,7 +10,6 @@ import { MailService } from '../src/mail/mail.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 
 const ORIGIN = 'http://localhost:3000';
-const COOKIE = 'wxr_sid';
 const PASSWORD = 'correct-horse-9';
 
 const student = (over: Record<string, unknown> = {}) => ({
@@ -23,6 +22,7 @@ const student = (over: Record<string, unknown> = {}) => ({
   studyYear: '2',
   acceptedTerms: true,
   acceptedEducationalDisclaimer: true,
+  confirmPassword: (over.password as string | undefined) ?? PASSWORD,
   ...over,
 });
 
@@ -33,24 +33,22 @@ describe('Accounts (e2e)', () => {
   const sent: MailMessage[] = [];
 
   const http = () => request(app.getHttpServer());
-  const post = (path: string, cookie?: string) => {
+  /** `auth` is an `Authorization` header value: `Bearer <accessToken>`. */
+  const post = (path: string, auth?: string) => {
     const r = http().post(`/api${path}`).set('Origin', ORIGIN);
-    return cookie ? r.set('Cookie', cookie) : r;
+    return auth ? r.set('Authorization', auth) : r;
   };
-  const get = (path: string, cookie?: string) => {
+  const get = (path: string, auth?: string) => {
     const r = http().get(`/api${path}`);
-    return cookie ? r.set('Cookie', cookie) : r;
+    return auth ? r.set('Authorization', auth) : r;
   };
-  const send = (method: 'patch' | 'put', path: string, cookie: string) =>
-    http()[method](`/api${path}`).set('Origin', ORIGIN).set('Cookie', cookie);
+  const send = (method: 'patch' | 'put', path: string, auth: string) =>
+    http()
+      [method](`/api${path}`)
+      .set('Origin', ORIGIN)
+      .set('Authorization', auth);
 
-  const sessionCookie = (res: request.Response) => {
-    const raw = ([] as string[]).concat(res.headers['set-cookie'] ?? []);
-    const c = raw.find(
-      (s) => s.startsWith(`${COOKIE}=`) && !s.startsWith(`${COOKIE}=;`),
-    );
-    return c ? c.split(';')[0] : undefined;
-  };
+  const bearerOf = (res: request.Response) => `Bearer ${res.body.accessToken}`;
 
   async function registerAndLogin(over: Record<string, unknown> = {}) {
     const body = student(over);
@@ -58,13 +56,17 @@ describe('Accounts (e2e)', () => {
     const res = await post('/auth/login')
       .send({ email: body.email, password: body.password })
       .expect(200);
-    return { body, user: reg.body.user, cookie: sessionCookie(res)! };
+    return {
+      body,
+      user: reg.body.user,
+      auth: bearerOf(res),
+      refreshToken: res.body.refreshToken as string,
+    };
   }
 
   beforeAll(async () => {
     process.env.DATABASE_URL = process.env.E2E_DATABASE_URL;
     process.env.APP_ENV = 'test';
-    process.env.COOKIE_SECURE = 'false';
     process.env.REDIS_DB = '15';
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
@@ -99,7 +101,8 @@ describe('Accounts (e2e)', () => {
     it('creates a student account without signing in', async () => {
       const body = student();
       const res = await post('/auth/register').send(body).expect(201);
-      expect(res.headers['set-cookie']).toBeUndefined();
+      expect(res.headers['set-auth']).toBeUndefined();
+      expect(res.body.accessToken).toBeUndefined();
       expect(res.body.user).toEqual({
         id: expect.any(String),
         name: 'Rensy C',
@@ -152,8 +155,14 @@ describe('Accounts (e2e)', () => {
         { institution: 'Hogwarts' },
         'Please select an institution from the list.',
       ],
-      [{ studyYear: '' }, 'Please complete your student details.'],
-      [{ accountType: 'admin' }, 'Please select an account type.'],
+      [{ studyYear: '' }, 'Select your year of study.'],
+      [{ profession: 'Lecturer' }, 'Select your field of study.'],
+      [{ confirmPassword: 'different-pass' }, 'Passwords do not match.'],
+      [{ confirmPassword: undefined }, 'Please confirm your password.'],
+      [
+        { accountType: 'admin' },
+        'Only student accounts can be created at the moment. Educator and healthcare professional accounts are coming soon.',
+      ],
       [{ email: 'not-an-email' }, 'Enter a valid email address.'],
     ])('400 for %j', async (over, message) => {
       const res = await post('/auth/register').send(student(over)).expect(400);
@@ -168,33 +177,31 @@ describe('Accounts (e2e)', () => {
       expect(res.body.error.fields).toHaveProperty('role');
     });
 
-    it('accepts educators and professionals with their own fields', async () => {
-      await post('/auth/register')
-        .send(
-          student({
-            accountType: 'educator',
-            profession: 'Lecturer',
-            studyYear: undefined,
-          }),
-        )
-        .expect(201);
+    it.each(['educator', 'professional'])(
+      'does not open %s sign-up yet',
+      async (accountType) => {
+        const res = await post('/auth/register')
+          .send(student({ accountType }))
+          .expect(400);
+        expect(res.body.error.fields).toHaveProperty('accountType');
+      },
+    );
+
+    it('creates a student when accountType is omitted', async () => {
       const res = await post('/auth/register')
-        .send(
-          student({
-            accountType: 'professional',
-            profession: 'Physiotherapy',
-            institution: 'City Physio Clinic',
-            studyYear: '3',
-            experience: '6–10 years',
-          }),
-        )
+        .send(student({ accountType: undefined }))
         .expect(201);
       expect(res.body.user).toMatchObject({
-        accountType: 'professional',
-        institution: 'City Physio Clinic',
-        studyYear: '', // not stored for professionals
-        experience: '6–10 years',
+        accountType: 'student',
+        studyYear: '2',
       });
+    });
+
+    it('rejects fields from other account types', async () => {
+      const res = await post('/auth/register')
+        .send(student({ experience: '6–10 years' }))
+        .expect(400);
+      expect(res.body.error.fields).toHaveProperty('experience');
     });
 
     it('links a valid referral code and rejects an unknown one', async () => {
@@ -219,21 +226,96 @@ describe('Accounts (e2e)', () => {
 
   // ───────────── Login / me / logout ─────────────
 
-  describe('login, me, logout', () => {
-    it('signs in with a hardened cookie and restores the session', async () => {
+  describe('login, me, refresh, logout', () => {
+    it('signs in with an access token + refresh token and no auth', async () => {
       const body = student();
       await post('/auth/register').send(body).expect(201);
       const res = await post('/auth/login')
         .send({ email: `  ${body.email.toUpperCase()} `, password: PASSWORD })
         .expect(200);
-      const raw = String(res.headers['set-cookie']);
-      expect(raw).toContain('HttpOnly');
-      expect(raw).toContain('SameSite=Strict');
-      expect(raw).toContain('Path=/');
+      expect(res.headers['set-auth']).toBeUndefined();
+      expect(res.body).toEqual({
+        tokenType: 'Bearer',
+        accessToken: expect.stringMatching(/^[\w-]+\.[\w-]+\.[\w-]+$/),
+        expiresIn: 900,
+        accessTokenExpiresAt: expect.any(String),
+        refreshToken: expect.stringMatching(/^[\w-]{43}$/),
+        refreshTokenExpiresAt: expect.any(String),
+        user: expect.objectContaining({ email: body.email.toLowerCase() }),
+      });
       expect(JSON.stringify(res.body)).not.toMatch(/hash|password/i);
+      // the JWT carries only ids, never profile data
+      const claims = JSON.parse(
+        Buffer.from(res.body.accessToken.split('.')[1], 'base64url').toString(),
+      );
+      expect(Object.keys(claims).sort()).toEqual(
+        ['aud', 'exp', 'iat', 'iss', 'sid', 'sub', 'typ'].sort(),
+      );
 
-      const me = await get('/auth/me', sessionCookie(res)).expect(200);
+      const me = await get('/auth/me', bearerOf(res)).expect(200);
       expect(me.body.user.email).toBe(body.email.toLowerCase());
+    });
+
+    it('refresh: returns a new pair and the old refresh token stops working', async () => {
+      const { auth, refreshToken } = await registerAndLogin();
+      const next = await post('/auth/refresh')
+        .send({ refreshToken })
+        .expect(200);
+      expect(next.body.refreshToken).not.toBe(refreshToken);
+      expect(next.body.user.status).toBe('active');
+      await get('/auth/me', bearerOf(next)).expect(200);
+      await get('/auth/me', auth).expect(200); // same session, still live
+
+      const again = await post('/auth/refresh')
+        .send({ refreshToken })
+        .expect(401);
+      expect(again.body.error.code).toBe('INVALID_REFRESH_TOKEN');
+      await post('/auth/refresh')
+        .send({ refreshToken: next.body.refreshToken })
+        .expect(200);
+    });
+
+    it('refresh: replaying an old refresh token after the grace window signs that device out', async () => {
+      const { refreshToken } = await registerAndLogin();
+      const next = await post('/auth/refresh')
+        .send({ refreshToken })
+        .expect(200);
+      await prisma.session.updateMany({
+        where: { rotatedAt: { not: null } },
+        data: { rotatedAt: new Date(Date.now() - 60_000) },
+      });
+      await post('/auth/refresh').send({ refreshToken }).expect(401); // stolen copy
+      await get('/auth/me', bearerOf(next)).expect(401); // whole session revoked
+      await post('/auth/refresh')
+        .send({ refreshToken: next.body.refreshToken })
+        .expect(401);
+    });
+
+    it('refresh: rejects unknown tokens and suspended accounts', async () => {
+      const bad = await post('/auth/refresh')
+        .send({ refreshToken: 'x'.repeat(43) })
+        .expect(401);
+      expect(bad.body.error.code).toBe('INVALID_REFRESH_TOKEN');
+      await post('/auth/refresh').send({}).expect(400);
+
+      const { user, refreshToken } = await registerAndLogin();
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { status: 'suspended' },
+      });
+      const res = await post('/auth/refresh')
+        .send({ refreshToken })
+        .expect(403);
+      expect(res.body.error.code).toBe('ACCOUNT_SUSPENDED');
+    });
+
+    it('each login is its own device session', async () => {
+      const { body, auth } = await registerAndLogin();
+      const second = await post('/auth/login')
+        .send({ email: body.email, password: PASSWORD })
+        .expect(200);
+      await get('/auth/me', auth).expect(200);
+      await get('/auth/me', bearerOf(second)).expect(200);
     });
 
     it('gives the same error for an unknown email and a wrong password', async () => {
@@ -275,7 +357,7 @@ describe('Accounts (e2e)', () => {
     });
 
     it('suspended: login 403, me still works (status), other routes 403', async () => {
-      const { body, user, cookie } = await registerAndLogin();
+      const { body, user, auth } = await registerAndLogin();
       await prisma.user.update({
         where: { id: user.id },
         data: { status: 'suspended' },
@@ -284,36 +366,27 @@ describe('Accounts (e2e)', () => {
         .send({ email: body.email, password: PASSWORD })
         .expect(403);
       expect(login.body.error.code).toBe('ACCOUNT_SUSPENDED');
-      const me = await get('/auth/me', cookie).expect(200);
+      const me = await get('/auth/me', auth).expect(200);
       expect(me.body.user.status).toBe('suspended');
-      await get('/me/settings', cookie).expect(403);
-      await post('/auth/logout', cookie).expect(204);
+      await get('/me/settings', auth).expect(403);
+      await post('/auth/logout', auth).expect(204);
     });
 
-    it('logout revokes the session and clears the cookie', async () => {
-      const { cookie } = await registerAndLogin();
-      const res = await post('/auth/logout', cookie).expect(204);
-      expect(String(res.headers['set-cookie'])).toContain(`${COOKIE}=;`);
-      await get('/auth/me', cookie).expect(401);
-      await post('/auth/logout').expect(204); // idempotent, no cookie needed
+    it('logout with the access token ends the session (and its refresh token)', async () => {
+      const { auth, refreshToken } = await registerAndLogin();
+      await post('/auth/logout', auth).expect(204);
+      await get('/auth/me', auth).expect(401);
+      await post('/auth/refresh').send({ refreshToken }).expect(401);
+      await post('/auth/logout').expect(204); // idempotent, no token needed
     });
 
-    it('a new login ends the browser’s previous session', async () => {
-      const { body, cookie } = await registerAndLogin();
-      await post('/auth/login', cookie)
-        .send({ email: body.email, password: PASSWORD })
-        .expect(200);
-      await get('/auth/me', cookie).expect(401);
-    });
-
-    it('blocks cross-site requests that carry the cookie (CSRF)', async () => {
-      const { cookie } = await registerAndLogin();
-      await http()
-        .post('/api/auth/logout')
-        .set('Origin', 'https://evil.example')
-        .set('Cookie', cookie)
-        .expect(403);
-      await get('/auth/me', cookie).expect(200);
+    it('logout with only the refresh token works after the access token expired', async () => {
+      const { auth, refreshToken } = await registerAndLogin();
+      await post('/auth/logout')
+        .set('Authorization', 'Bearer expired.or.garbage')
+        .send({ refreshToken })
+        .expect(204);
+      await get('/auth/me', auth).expect(401);
     });
   });
 
@@ -332,7 +405,7 @@ describe('Accounts (e2e)', () => {
     });
 
     it('full reset flow: email → new password → old sessions gone → token single-use', async () => {
-      const { body, cookie } = await registerAndLogin();
+      const { body, auth } = await registerAndLogin();
       await post('/auth/forgot-password')
         .send({ email: body.email })
         .expect(200);
@@ -351,7 +424,7 @@ describe('Accounts (e2e)', () => {
         .expect(200);
       expect(sent[1].subject).toMatch(/password was changed/);
 
-      await get('/auth/me', cookie).expect(401);
+      await get('/auth/me', auth).expect(401);
       await post('/auth/login')
         .send({ email: body.email, password: PASSWORD })
         .expect(401);
@@ -394,15 +467,15 @@ describe('Accounts (e2e)', () => {
     });
 
     it('change password: checks the current one, keeps this device, signs out others', async () => {
-      const { body, cookie } = await registerAndLogin();
-      const other = sessionCookie(
+      const { body, auth } = await registerAndLogin();
+      const other = bearerOf(
         await post('/auth/login').send({
           email: body.email,
           password: PASSWORD,
         }),
-      )!;
+      );
 
-      const wrong = await post('/auth/change-password', cookie)
+      const wrong = await post('/auth/change-password', auth)
         .send({
           currentPassword: 'nope-nope-nope',
           newPassword: 'brand-new-pass-1',
@@ -412,10 +485,10 @@ describe('Accounts (e2e)', () => {
         currentPassword: 'Your current password is incorrect.',
       });
 
-      await post('/auth/change-password', cookie)
+      await post('/auth/change-password', auth)
         .send({ currentPassword: PASSWORD, newPassword: 'brand-new-pass-1' })
         .expect(200);
-      await get('/auth/me', cookie).expect(200);
+      await get('/auth/me', auth).expect(200);
       await get('/auth/me', other).expect(401);
     });
   });
@@ -424,8 +497,8 @@ describe('Accounts (e2e)', () => {
 
   describe('profile and settings', () => {
     it('PATCH /me updates the profile but never email/role/plan', async () => {
-      const { cookie } = await registerAndLogin();
-      const res = await send('patch', '/me', cookie)
+      const { auth } = await registerAndLogin();
+      const res = await send('patch', '/me', auth)
         .send({
           name: 'Sarah Jenkins',
           studyYear: '3',
@@ -437,20 +510,20 @@ describe('Accounts (e2e)', () => {
         studyYear: '3',
         institution: 'Monash University',
       });
-      await send('patch', '/me', cookie).send({ role: 'admin' }).expect(400);
-      await send('patch', '/me', cookie).send({ email: 'x@y.z' }).expect(400);
-      const bad = await send('patch', '/me', cookie)
+      await send('patch', '/me', auth).send({ role: 'admin' }).expect(400);
+      await send('patch', '/me', auth).send({ email: 'x@y.z' }).expect(400);
+      const bad = await send('patch', '/me', auth)
         .send({ institution: 'Hogwarts' })
         .expect(400);
       expect(bad.body.error.message).toBe(
         'Please select an institution from the list.',
       );
-      await send('patch', '/me', cookie).send({ name: '   ' }).expect(400);
+      await send('patch', '/me', auth).send({ name: '   ' }).expect(400);
     });
 
     it('GET /me/settings returns defaults, PUT replaces and validates', async () => {
-      const { cookie } = await registerAndLogin();
-      const defaults = await get('/me/settings', cookie).expect(200);
+      const { auth } = await registerAndLogin();
+      const defaults = await get('/me/settings', auth).expect(200);
       expect(defaults.body).toEqual({
         defaultMode: 'coach',
         coachGuidance: true,
@@ -477,7 +550,7 @@ describe('Accounts (e2e)', () => {
         ],
         examDate: '2027-03-01',
       };
-      const saved = await send('put', '/me/settings', cookie)
+      const saved = await send('put', '/me/settings', auth)
         .send(next)
         .expect(200);
       expect(saved.body).toMatchObject({
@@ -488,18 +561,18 @@ describe('Accounts (e2e)', () => {
         examDate: '2027-03-01',
       });
 
-      await send('put', '/me/settings', cookie)
+      await send('put', '/me/settings', auth)
         .send({ ...next, dailyGoal: 5 })
         .expect(400);
-      await send('put', '/me/settings', cookie)
+      await send('put', '/me/settings', auth)
         .send({ ...next, focusRegions: ['Brain'] })
         .expect(400);
-      await send('put', '/me/settings', cookie)
+      await send('put', '/me/settings', auth)
         .send({ ...next, examDate: '2027-02-30' })
         .expect(400);
       const { examDate: _drop, ...partial } = next;
       void _drop;
-      await send('put', '/me/settings', cookie).send(partial).expect(400);
+      await send('put', '/me/settings', auth).send(partial).expect(400);
     });
 
     it('requires a session', async () => {

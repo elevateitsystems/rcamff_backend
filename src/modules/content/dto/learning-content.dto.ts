@@ -97,7 +97,7 @@ export class KbReferenceDto {
   @IsString()
   @MaxLength(500)
   @Matches(/^https?:\/\//, {
-    message: 'Reference URLs must start with http(s)://',
+    message: 'Reference URLs must start with http:// or https://.',
   })
   url?: string;
   /** Placeholder reference (shown with an "example" label). */
@@ -366,8 +366,8 @@ export class TestimonialInputDto {
   @optText(120) course: string = '';
   @IsOptional()
   @IsInt()
-  @Min(1, { message: 'Rating must be 1–5.' })
-  @Max(5, { message: 'Rating must be 1–5.' })
+  @Min(1, { message: 'Rating must be between 1 and 5.' })
+  @Max(5, { message: 'Rating must be between 1 and 5.' })
   rating: number = 5;
 
   @ApiPropertyOptional({ enum: ContentStatus, default: 'draft' })

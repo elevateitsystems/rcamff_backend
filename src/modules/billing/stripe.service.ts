@@ -96,7 +96,7 @@ export class StripeService {
         this.webhookSecret!,
       );
     } catch {
-      throw AppException.badRequest('Invalid webhook signature.');
+      throw AppException.badRequest('The webhook signature is not valid.');
     }
   }
 

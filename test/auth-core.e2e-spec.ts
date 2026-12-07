@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Post } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { Throttle } from '@nestjs/throttler';
@@ -16,6 +17,7 @@ import {
 } from '../src/modules/auth/decorators/auth.decorators';
 import type { AuthContext } from '../src/modules/auth/auth.types';
 import { SessionService } from '../src/modules/auth/session.service';
+import { TokenService } from '../src/modules/auth/token.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 
 class EchoDto {
@@ -47,14 +49,15 @@ class ProbeController {
 }
 
 const ORIGIN = 'http://localhost:3000';
-const COOKIE = 'wxr_sid'; // non-secure name in development/test
 
 describe('Auth core (e2e)', () => {
   let app: NestExpressApplication;
   let prisma: PrismaService;
   let sessions: SessionService;
+  let tokens: TokenService;
   const http = () => request(app.getHttpServer());
 
+  /** Creates a user with a live session and returns its `Authorization` header value. */
   async function login(
     role: UserRole,
     email = `${role}-${Date.now()}-${Math.random()}@test.local`,
@@ -62,14 +65,27 @@ describe('Auth core (e2e)', () => {
     const user = await prisma.user.create({
       data: { email, name: role, role },
     });
-    const { token } = await sessions.create(user.id);
-    return { user, cookie: `${COOKIE}=${token}` };
+    const { sessionId } = await sessions.create(user.id);
+    const accessToken = await tokens.sign(user.id, sessionId);
+    return { user, sessionId, bearer: `Bearer ${accessToken}` };
   }
+
+  /** Signs a token with chosen options (to test expiry / forgery). */
+  const craft = (
+    claims: object,
+    opts: { secret?: string; expiresIn?: number } = {},
+  ) =>
+    new JwtService().sign(claims, {
+      secret: opts.secret ?? process.env.JWT_ACCESS_SECRET,
+      algorithm: 'HS256',
+      expiresIn: opts.expiresIn ?? 900,
+      issuer: new URL(process.env.APP_URL!).origin,
+      audience: 'wxr-api',
+    });
 
   beforeAll(async () => {
     process.env.DATABASE_URL = process.env.E2E_DATABASE_URL;
     process.env.APP_ENV = 'test';
-    process.env.COOKIE_SECURE = 'false';
     process.env.REDIS_DB = '15'; // isolated from development data
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
@@ -83,6 +99,7 @@ describe('Auth core (e2e)', () => {
     await app.init();
     prisma = app.get(PrismaService);
     sessions = app.get(SessionService);
+    tokens = app.get(TokenService);
     await app.get<Redis>(REDIS).flushdb(); // only DB 15
     await prisma.session.deleteMany();
     await prisma.user.deleteMany();
@@ -109,26 +126,49 @@ describe('Auth core (e2e)', () => {
     expect(res.headers['x-request-id']).toBeDefined();
   });
 
-  it('requires a session by default (401 UNAUTHENTICATED)', async () => {
+  it('requires an access token by default (401 UNAUTHENTICATED)', async () => {
     const res = await http().get('/api/__test/me').expect(401);
     expect(res.body).toEqual({
       error: { code: 'UNAUTHENTICATED', message: 'Please log in to continue.' },
     });
   });
 
-  it('rejects a forged token and clears the cookie', async () => {
-    const res = await http()
-      .get('/api/__test/me')
-      .set('Cookie', `${COOKIE}=forged-token`)
-      .expect(401);
-    expect(String(res.headers['set-cookie'])).toContain(`${COOKIE}=;`);
+  it('rejects garbage, forged and wrong-type tokens', async () => {
+    const { user, sessionId } = await login('student');
+    for (const token of [
+      'garbage',
+      craft(
+        { sub: user.id, sid: sessionId, typ: 'access' },
+        { secret: 'x'.repeat(40) },
+      ),
+      craft({ sub: user.id, sid: sessionId, typ: 'refresh' }),
+    ]) {
+      const res = await http()
+        .get('/api/__test/me')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(401);
+      expect(res.body.error.code).toBe('UNAUTHENTICATED');
+    }
   });
 
-  it('derives identity from the session only', async () => {
-    const { user, cookie } = await login('student');
+  it('an expired access token gets 401 TOKEN_EXPIRED', async () => {
+    const { user, sessionId } = await login('student');
+    const expired = craft(
+      { sub: user.id, sid: sessionId, typ: 'access' },
+      { expiresIn: -10 },
+    );
     const res = await http()
       .get('/api/__test/me')
-      .set('Cookie', cookie)
+      .set('Authorization', `Bearer ${expired}`)
+      .expect(401);
+    expect(res.body.error.code).toBe('TOKEN_EXPIRED');
+  });
+
+  it('derives identity from the token’s session only', async () => {
+    const { user, bearer } = await login('student');
+    const res = await http()
+      .get('/api/__test/me')
+      .set('Authorization', bearer)
       .expect(200);
     expect(res.body).toMatchObject({
       userId: user.id,
@@ -141,80 +181,74 @@ describe('Auth core (e2e)', () => {
     const student = await login('student');
     const admin = await login('admin');
     const superAdmin = await login('super_admin');
+    const get = (path: string, bearer: string) =>
+      http().get(path).set('Authorization', bearer);
+    await get('/api/__test/admin', student.bearer).expect(403);
+    await get('/api/__test/admin', admin.bearer).expect(200);
+    await get('/api/__test/super', admin.bearer).expect(403);
+    await get('/api/__test/super', superAdmin.bearer).expect(200);
+    await get('/api/__test/admin', superAdmin.bearer).expect(200);
+  });
+
+  it('role changes apply to existing tokens immediately', async () => {
+    const { user, bearer } = await login('admin');
     await http()
       .get('/api/__test/admin')
-      .set('Cookie', student.cookie)
+      .set('Authorization', bearer)
+      .expect(200);
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { role: 'student' },
+    });
+    await http()
+      .get('/api/__test/admin')
+      .set('Authorization', bearer)
       .expect(403);
-    await http()
-      .get('/api/__test/admin')
-      .set('Cookie', admin.cookie)
-      .expect(200);
-    await http()
-      .get('/api/__test/super')
-      .set('Cookie', admin.cookie)
-      .expect(403);
-    await http()
-      .get('/api/__test/super')
-      .set('Cookie', superAdmin.cookie)
-      .expect(200);
-    await http()
-      .get('/api/__test/admin')
-      .set('Cookie', superAdmin.cookie)
-      .expect(200);
   });
 
   it('blocks a suspended user on the very next request, except logout', async () => {
-    const { user, cookie } = await login('student');
-    await http().get('/api/__test/me').set('Cookie', cookie).expect(200);
+    const { user, bearer } = await login('student');
+    await http().get('/api/__test/me').set('Authorization', bearer).expect(200);
     await prisma.user.update({
       where: { id: user.id },
       data: { status: 'suspended' },
     });
     const res = await http()
       .get('/api/__test/me')
-      .set('Cookie', cookie)
+      .set('Authorization', bearer)
       .expect(403);
     expect(res.body.error.code).toBe('ACCOUNT_SUSPENDED');
     await http()
       .post('/api/__test/logout')
-      .set('Cookie', cookie)
-      .set('Origin', ORIGIN)
+      .set('Authorization', bearer)
       .expect(201);
   });
 
-  it('revoked sessions stop working immediately', async () => {
-    const { user, cookie } = await login('student');
+  it('access tokens of revoked sessions stop working immediately', async () => {
+    const { user, bearer } = await login('student');
     await sessions.revokeAllForUser(user.id);
-    await http().get('/api/__test/me').set('Cookie', cookie).expect(401);
+    await http().get('/api/__test/me').set('Authorization', bearer).expect(401);
   });
 
-  it('CSRF: blocks cookie-bearing writes from unknown origins', async () => {
-    const { cookie } = await login('student');
-    const body = { email: 'a@b.co', password: 'longenough' };
-    const evil = await http()
-      .post('/api/__test/echo')
-      .set('Cookie', cookie)
-      .set('Origin', 'https://evil.example')
-      .send(body)
-      .expect(403);
-    expect(evil.body.error.code).toBe('FORBIDDEN');
+  it('cookies no longer authenticate anything', async () => {
+    const { bearer } = await login('student');
     await http()
-      .post('/api/__test/echo')
-      .set('Cookie', cookie)
-      .send(body)
-      .expect(403); // no Origin/Referer at all
-    await http()
-      .post('/api/__test/echo')
-      .set('Cookie', cookie)
+      .get('/api/__test/me')
+      .set('Cookie', `wxr_sid=${bearer.slice(7)}`)
+      .expect(401);
+  });
+
+  it('CORS: allowed origins may send Authorization; no credentials mode', async () => {
+    const pre = await http()
+      .options('/api/__test/me')
       .set('Origin', ORIGIN)
-      .send(body)
-      .expect(201);
-  });
-
-  it('CORS: only allowed origins get credentials', async () => {
-    const ok = await http().get('/api/health').set('Origin', ORIGIN);
-    expect(ok.headers['access-control-allow-origin']).toBe(ORIGIN);
-    expect(ok.headers['access-control-allow-credentials']).toBe('true');
+      .set('Access-Control-Request-Method', 'GET')
+      .set('Access-Control-Request-Headers', 'authorization');
+    expect(pre.headers['access-control-allow-origin']).toBe(ORIGIN);
+    expect(String(pre.headers['access-control-allow-headers'])).toMatch(
+      /Authorization/i,
+    );
+    expect(pre.headers['access-control-allow-credentials']).toBeUndefined();
     const evil = await http()
       .get('/api/health')
       .set('Origin', 'https://evil.example');
@@ -222,13 +256,9 @@ describe('Auth core (e2e)', () => {
   });
 
   it('validation: rejects unknown fields and reports field errors', async () => {
-    const { cookie } = await login('student');
+    const { bearer } = await login('student');
     const send = (body: object) =>
-      http()
-        .post('/api/__test/echo')
-        .set('Cookie', cookie)
-        .set('Origin', ORIGIN)
-        .send(body);
+      http().post('/api/__test/echo').set('Authorization', bearer).send(body);
 
     const extra = await send({
       email: 'a@b.co',
@@ -245,13 +275,12 @@ describe('Auth core (e2e)', () => {
   });
 
   it('rate limits with the shared Redis store (429 RATE_LIMITED)', async () => {
-    const { cookie } = await login('student');
-    await http().get('/api/__test/limited').set('Cookie', cookie).expect(200);
-    await http().get('/api/__test/limited').set('Cookie', cookie).expect(200);
-    const res = await http()
-      .get('/api/__test/limited')
-      .set('Cookie', cookie)
-      .expect(429);
+    const { bearer } = await login('student');
+    const hit = () =>
+      http().get('/api/__test/limited').set('Authorization', bearer);
+    await hit().expect(200);
+    await hit().expect(200);
+    const res = await hit().expect(429);
     expect(res.body.error.code).toBe('RATE_LIMITED');
   });
 });

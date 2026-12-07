@@ -20,6 +20,7 @@ const prod = {
   AWS_S3_BUCKET: 'public',
   AWS_ACCESS_KEY_ID: 'key',
   AWS_SECRET_ACCESS_KEY: 'secret',
+  JWT_ACCESS_SECRET: 'x'.repeat(48),
 };
 
 describe('validateEnv', () => {
@@ -28,8 +29,9 @@ describe('validateEnv', () => {
     expect(env).toMatchObject({
       PORT: 4000,
       isProd: false,
-      cookieSecure: false,
       swaggerEnabled: true,
+      ACCESS_TOKEN_TTL_MINUTES: 15,
+      SESSION_TTL_DAYS: 30,
     });
     expect(env.corsOrigins).toEqual(['http://localhost:3000']);
   });
@@ -52,13 +54,18 @@ describe('validateEnv', () => {
     ]);
   });
 
-  it('forces secure cookies and disables swagger in production', () => {
-    const env = validateEnv({ ...prod, COOKIE_SECURE: 'false' });
-    expect(env).toMatchObject({
-      isProd: true,
-      cookieSecure: true,
-      swaggerEnabled: false,
-    });
+  it('disables swagger in production', () => {
+    const env = validateEnv(prod);
+    expect(env).toMatchObject({ isProd: true, swaggerEnabled: false });
+  });
+
+  it('requires a strong JWT secret in production', () => {
+    expect(() => validateEnv({ ...prod, JWT_ACCESS_SECRET: '' })).toThrow(
+      /JWT_ACCESS_SECRET/,
+    );
+    expect(() => validateEnv({ ...prod, JWT_ACCESS_SECRET: 'short' })).toThrow(
+      /JWT_ACCESS_SECRET/,
+    );
   });
 
   it('rejects plain-http URLs in production', () => {

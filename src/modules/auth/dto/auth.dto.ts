@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { AccountType } from '@prisma/client';
+import { AccountType, PlanId, UserStatus } from '@prisma/client';
 import {
   Equals,
   IsEmail,
@@ -13,83 +13,112 @@ import {
 } from 'class-validator';
 import { NormalizeEmail, Trim } from '../../../common/validation/transforms';
 import { PASSWORD_MAX, PASSWORD_MIN } from '../password.service';
+import { INSTITUTIONS, PROFESSIONS, STUDY_YEARS } from '../profile-options';
 
 const PASSWORD_MSG = `Password must be at least ${PASSWORD_MIN} characters.`;
 const PASSWORD_MAX_MSG = `Password must be at most ${PASSWORD_MAX} characters.`;
 
+/** Account types open for sign-up. Educator and healthcare professional are not available yet. */
+export const SIGNUP_ACCOUNT_TYPES = ['student'] as const;
+
+/** Student sign-up (the only self-registration available for now). */
 export class RegisterDto {
-  @ApiProperty({ example: 'Rensy C' })
+  @ApiPropertyOptional({
+    enum: SIGNUP_ACCOUNT_TYPES,
+    default: 'student',
+    description:
+      'Only "student" for now. Educator and healthcare professional sign-up are not available yet.',
+  })
+  @IsOptional()
+  @IsIn(SIGNUP_ACCOUNT_TYPES, {
+    message:
+      'Only student accounts can be created at the moment. Educator and healthcare professional accounts are coming soon.',
+  })
+  accountType?: 'student';
+
+  @ApiProperty({ description: 'Full name', example: 'Sarah Jenkins' })
   @Trim()
-  @IsString()
+  @IsString({ message: 'Please enter your full name.' })
   @IsNotEmpty({ message: 'Please enter your full name.' })
-  @MaxLength(120)
+  @MaxLength(120, { message: 'Full name must be at most 120 characters.' })
   name!: string;
 
-  @ApiProperty({ example: 'rensy@example.edu' })
+  @ApiProperty({ example: 'name@example.edu' })
   @NormalizeEmail()
-  @IsString()
-  @MaxLength(254)
+  @IsString({ message: 'Enter a valid email address.' })
+  @IsNotEmpty({ message: 'Please enter your email address.' })
+  @MaxLength(254, { message: 'Enter a valid email address.' })
   @IsEmail({}, { message: 'Enter a valid email address.' })
   email!: string;
 
+  @ApiProperty({
+    description: 'Field of study',
+    enum: PROFESSIONS,
+    example: 'Physiotherapy',
+  })
+  @Trim()
+  @IsString({ message: 'Select your field of study.' })
+  @IsNotEmpty({ message: 'Select your field of study.' })
+  @IsIn(PROFESSIONS, { message: 'Select your field of study.' })
+  profession!: string;
+
+  @ApiProperty({
+    description: 'Institution, chosen from the institutions list',
+    example: 'Australian Chiropractic College (ACC) Adelaide',
+  })
+  @Trim()
+  @IsString({ message: 'Select your institution.' })
+  @IsNotEmpty({ message: 'Select your institution.' })
+  @IsIn(INSTITUTIONS, {
+    message: 'Please select an institution from the list.',
+  })
+  institution!: string;
+
+  @ApiProperty({
+    description: 'Year of study',
+    enum: STUDY_YEARS,
+    example: '3',
+  })
+  @Trim()
+  @IsString({ message: 'Select your year of study.' })
+  @IsNotEmpty({ message: 'Select your year of study.' })
+  @IsIn(STUDY_YEARS, { message: 'Select your year of study.' })
+  studyYear!: string;
+
   @ApiProperty({ minLength: PASSWORD_MIN, maxLength: PASSWORD_MAX })
-  @IsString()
+  @IsString({ message: PASSWORD_MSG })
   @Length(PASSWORD_MIN, PASSWORD_MAX, { message: PASSWORD_MSG })
   password!: string;
 
-  @ApiProperty({ enum: AccountType })
-  @IsIn(Object.values(AccountType), {
-    message: 'Please select an account type.',
-  })
-  accountType!: AccountType;
+  @ApiProperty({ description: 'Must match password' })
+  @IsString({ message: 'Please confirm your password.' })
+  @IsNotEmpty({ message: 'Please confirm your password.' })
+  @MaxLength(PASSWORD_MAX, { message: 'Passwords do not match.' })
+  confirmPassword!: string;
 
-  @ApiPropertyOptional({
+  @ApiProperty({
+    example: true,
     description:
-      'Field of study (student), role (educator) or profession (professional)',
+      'Educational disclaimer checkbox: not a diagnostic tool or a substitute for medical advice',
   })
-  @IsOptional()
-  @Trim()
-  @IsString()
-  @MaxLength(120)
-  profession?: string;
-
-  @ApiPropertyOptional({
-    description:
-      'From the institutions list (student/educator) or free-text workplace (professional)',
-  })
-  @IsOptional()
-  @Trim()
-  @IsString()
-  @MaxLength(160)
-  institution?: string;
-
-  @ApiPropertyOptional({ description: 'Students only' })
-  @IsOptional()
-  @Trim()
-  @IsString()
-  @MaxLength(40)
-  studyYear?: string;
-
-  @ApiPropertyOptional({ description: 'Years of experience (professional)' })
-  @IsOptional()
-  @Trim()
-  @IsString()
-  @MaxLength(40)
-  experience?: string;
-
-  @ApiProperty({ example: true })
-  @Equals(true, {
-    message: 'Please accept the terms of use and privacy policy.',
-  })
-  acceptedTerms!: boolean;
-
-  @ApiProperty({ example: true })
   @Equals(true, {
     message: 'Please confirm you understand the educational disclaimer.',
   })
   acceptedEducationalDisclaimer!: boolean;
 
-  @ApiPropertyOptional({ example: 'WXR-RENSY-7K2Q' })
+  @ApiProperty({
+    example: true,
+    description: 'Terms of use and privacy policy checkbox',
+  })
+  @Equals(true, {
+    message: 'Please accept the terms of use and privacy policy.',
+  })
+  acceptedTerms!: boolean;
+
+  @ApiPropertyOptional({
+    example: 'WXR-RENSY-7K2Q',
+    description: 'Study Buddy referral code',
+  })
   @IsOptional()
   @Trim()
   @IsString()
@@ -133,6 +162,87 @@ export class ResetPasswordDto {
   @IsString()
   @Length(PASSWORD_MIN, PASSWORD_MAX, { message: PASSWORD_MSG })
   password!: string;
+}
+
+export class RefreshTokenDto {
+  @ApiProperty({ description: 'Refresh token from login or the last refresh' })
+  @IsString()
+  @IsNotEmpty({ message: 'Your session has ended. Please log in again.' })
+  @MaxLength(128, { message: 'Your session has ended. Please log in again.' })
+  refreshToken!: string;
+}
+
+export class LogoutDto {
+  @ApiPropertyOptional({
+    description:
+      'Refresh token of the session to end. Optional when a valid access token is sent.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  refreshToken?: string;
+}
+
+// ───────────── Responses ─────────────
+
+export class SessionUserView {
+  @ApiProperty() id!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty() email!: string;
+  @ApiProperty({ enum: ['student', 'admin'] }) role!: 'student' | 'admin';
+  @ApiProperty({
+    enum: AccountType,
+    nullable: true,
+    description: 'Null for admin accounts',
+  })
+  accountType!: AccountType | null;
+  @ApiProperty() profession!: string;
+  @ApiProperty() institution!: string;
+  @ApiProperty() studyYear!: string;
+  @ApiProperty() experience!: string;
+  @ApiProperty() goal!: string;
+  @ApiProperty() onboarded!: boolean;
+  @ApiProperty({
+    enum: PlanId,
+    nullable: true,
+    description: 'Null for admin accounts (full access, no plan)',
+  })
+  plan!: PlanId | null;
+  @ApiProperty({ nullable: true, type: String, example: '2026-12-01' })
+  planStartedAt!: string | null;
+  @ApiProperty({ enum: UserStatus }) status!: UserStatus;
+}
+
+export class UserResponse {
+  @ApiProperty({ type: SessionUserView }) user!: SessionUserView;
+}
+
+export class AuthTokensResponse {
+  @ApiProperty({ example: 'Bearer' }) tokenType!: 'Bearer';
+  @ApiProperty({
+    description:
+      'Send as `Authorization: Bearer <accessToken>` on every request',
+  })
+  accessToken!: string;
+  @ApiProperty({
+    description: 'Access token lifetime in seconds',
+    example: 900,
+  })
+  expiresIn!: number;
+  @ApiProperty({ example: '2026-12-07T10:15:00.000Z' })
+  accessTokenExpiresAt!: string;
+  @ApiProperty({
+    description:
+      'Single use: exchange it at POST /auth/refresh for a new pair. Store it securely.',
+  })
+  refreshToken!: string;
+  @ApiProperty({ example: '2027-01-06T10:00:00.000Z' })
+  refreshTokenExpiresAt!: string;
+  @ApiProperty({ type: SessionUserView }) user!: SessionUserView;
+}
+
+export class OkResponse {
+  @ApiProperty({ example: true }) ok!: true;
 }
 
 export class ChangePasswordDto {

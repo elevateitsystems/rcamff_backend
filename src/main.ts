@@ -8,7 +8,6 @@ import { AppModule } from './app.module';
 import { configureApp } from './app.setup';
 import type { AppConfig } from './config/app-config';
 import { getAppProfile, logAppProfile } from './config/app-profile';
-import { sessionCookieName } from './modules/auth/session-cookie';
 
 function setupSwagger(app: NestExpressApplication, config: AppConfig) {
   const profile = getAppProfile();
@@ -25,12 +24,16 @@ function setupSwagger(app: NestExpressApplication, config: AppConfig) {
         ].join(' | '),
       )
       .setVersion(profile.appVersion ?? '1.0')
-      .addCookieAuth(
-        sessionCookieName(config.get('cookieSecure', { infer: true })),
-      )
+      .addBearerAuth({
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        description:
+          'Paste the accessToken from POST /auth/login (without the "Bearer " prefix).',
+      })
       .addTag(
         'Auth',
-        'Sign up, log in/out, session user, password reset and change',
+        'Sign up, log in (access + refresh tokens), refresh, log out, password reset and change',
       )
       .addTag('Me', 'Profile and settings of the signed-in user')
       .addTag('Pricing', 'Public plans and Examiner top-up products (AUD)')
@@ -81,7 +84,7 @@ function setupSwagger(app: NestExpressApplication, config: AppConfig) {
   if (!config.get('isProd', { infer: true }))
     writeFileSync('./openapi.json', JSON.stringify(document, null, 2));
   SwaggerModule.setup('api/docs', app, document, {
-    swaggerOptions: { withCredentials: true },
+    swaggerOptions: { persistAuthorization: true },
   });
 }
 

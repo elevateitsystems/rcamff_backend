@@ -5,6 +5,10 @@
 export const ErrorCode = {
   VALIDATION_ERROR: 'VALIDATION_ERROR',
   UNAUTHENTICATED: 'UNAUTHENTICATED',
+  /** Access token expired: call POST /auth/refresh, then retry. */
+  TOKEN_EXPIRED: 'TOKEN_EXPIRED',
+  /** Refresh token unknown, expired, revoked or already used: sign in again. */
+  INVALID_REFRESH_TOKEN: 'INVALID_REFRESH_TOKEN',
   FORBIDDEN: 'FORBIDDEN',
   ACCOUNT_SUSPENDED: 'ACCOUNT_SUSPENDED',
   NOT_FOUND: 'NOT_FOUND',

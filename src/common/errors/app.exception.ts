@@ -32,7 +32,9 @@ export class AppException extends HttpException {
       message,
     );
   }
-  static forbidden(message = 'You do not have permission to do that.') {
+  static forbidden(
+    message = 'You do not have permission to perform this action.',
+  ) {
     return new AppException(HttpStatus.FORBIDDEN, ErrorCode.FORBIDDEN, message);
   }
   static suspended() {
@@ -42,13 +44,15 @@ export class AppException extends HttpException {
       'Your account is suspended. Please contact support.',
     );
   }
-  static notFound(message = 'Not found.') {
+  static notFound(message = 'The requested resource was not found.') {
     return new AppException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, message);
   }
   static conflict(code: ErrorCode, message: string) {
     return new AppException(HttpStatus.CONFLICT, code, message);
   }
-  static rateLimited(message = 'Too many requests. Please try again later.') {
+  static rateLimited(
+    message = 'Too many requests. Please wait a moment and try again.',
+  ) {
     return new AppException(
       HttpStatus.TOO_MANY_REQUESTS,
       ErrorCode.RATE_LIMITED,

@@ -16,7 +16,6 @@ import { OpenAiService } from '../src/modules/coach/openai.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 
 const ORIGIN = 'http://localhost:3000';
-const COOKIE = 'wxr_sid';
 const PASSWORD = 'correct-horse-9';
 const DOMAIN = 'platform-e2e.test';
 const WEBHOOK_SECRET = 'whsec_e2e_secret';
@@ -64,17 +63,14 @@ describe('Platform (e2e)', () => {
   const call = (
     method: 'get' | 'post' | 'put' | 'patch' | 'delete',
     path: string,
-    cookie?: string,
+    auth?: string,
   ) => {
     const r = http()[method](`/api${path}`).set('Origin', ORIGIN);
-    return cookie ? r.set('Cookie', cookie) : r;
+    return auth ? r.set('Authorization', auth) : r;
   };
 
-  const cookieOf = (res: request.Response) =>
-    ([] as string[])
-      .concat(res.headers['set-cookie'] ?? [])
-      .find((s) => s.startsWith(`${COOKIE}=`))!
-      .split(';')[0];
+  /** `Authorization` header value from a login response. */
+  const bearerOf = (res: request.Response) => `Bearer ${res.body.accessToken}`;
 
   async function signup(over: Record<string, unknown> = {}) {
     const email = `s${++n}.${Date.now()}@${DOMAIN}`;
@@ -89,6 +85,7 @@ describe('Platform (e2e)', () => {
         studyYear: '2',
         acceptedTerms: true,
         acceptedEducationalDisclaimer: true,
+        confirmPassword: PASSWORD,
         ...over,
       })
       .expect(201);
@@ -96,7 +93,7 @@ describe('Platform (e2e)', () => {
       .send({ email, password: PASSWORD })
       .expect(200);
     const user = await prisma.user.findUniqueOrThrow({ where: { email } });
-    return { email, cookie: cookieOf(res), user };
+    return { email, auth: bearerOf(res), user };
   }
 
   async function admin(role: 'admin' | 'super_admin' = 'super_admin') {
@@ -108,7 +105,7 @@ describe('Platform (e2e)', () => {
     const res = await call('post', '/auth/login')
       .send({ email, password: PASSWORD })
       .expect(200);
-    return { email, cookie: cookieOf(res) };
+    return { email, auth: bearerOf(res) };
   }
 
   /** Signed Stripe webhook delivery. */
@@ -156,7 +153,6 @@ describe('Platform (e2e)', () => {
   beforeAll(async () => {
     process.env.DATABASE_URL = process.env.E2E_DATABASE_URL;
     process.env.APP_ENV = 'test';
-    process.env.COOKIE_SECURE = 'false';
     process.env.REDIS_DB = '15';
     execSync('npx ts-node src/cli/seed.ts --force', {
       stdio: 'ignore',
@@ -240,8 +236,8 @@ describe('Platform (e2e)', () => {
 
   describe('cases and coach mode', () => {
     it('lists student-safe cases with premium ones locked for free users', async () => {
-      const { cookie } = await signup();
-      const res = await call('get', '/cases', cookie).expect(200);
+      const { auth } = await signup();
+      const res = await call('get', '/cases', auth).expect(200);
       expect(res.body.cases).toHaveLength(8);
       for (const c of res.body.cases) {
         for (const hidden of [
@@ -264,10 +260,10 @@ describe('Platform (e2e)', () => {
     });
 
     it('marks a coach report, stores it once, then reveals the Gold Standard', async () => {
-      const { cookie } = await signup();
-      await call('get', '/cases/elbow-001/gold-standard', cookie).expect(403);
+      const { auth } = await signup();
+      await call('get', '/cases/elbow-001/gold-standard', auth).expect(403);
 
-      const draft = await call('post', '/me/drafts', cookie)
+      const draft = await call('post', '/me/drafts', auth)
         .send({
           caseId: 'elbow-001',
           sections: {
@@ -290,7 +286,7 @@ describe('Platform (e2e)', () => {
           impression: 'Joint effusion with likely occult radial head fracture.',
         },
       };
-      const first = await call('post', '/me/reports/coach', cookie)
+      const first = await call('post', '/me/reports/coach', auth)
         .send(body)
         .expect(201);
       expect(first.body.feedback).toMatchObject({
@@ -298,7 +294,7 @@ describe('Platform (e2e)', () => {
         score: expect.any(Number),
         grade: expect.stringMatching(/^(HD|D|C|P|N)$/),
       });
-      const again = await call('post', '/me/reports/coach', cookie)
+      const again = await call('post', '/me/reports/coach', auth)
         .send(body)
         .expect(200);
       expect(again.body.id).toBe(first.body.id);
@@ -309,17 +305,17 @@ describe('Platform (e2e)', () => {
       const gold = await call(
         'get',
         '/cases/elbow-001/gold-standard',
-        cookie,
+        auth,
       ).expect(200);
       expect(gold.body.sections.impression).toEqual(expect.any(String));
 
-      const progress = await call('get', '/me/progress', cookie).expect(200);
+      const progress = await call('get', '/me/progress', auth).expect(200);
       expect(progress.body).toHaveProperty('recommendedCaseId');
     });
 
     it('blocks coach mode on premium cases for free users (403 CASE_LOCKED)', async () => {
-      const { cookie } = await signup();
-      const res = await call('post', '/me/reports/coach', cookie)
+      const { auth } = await signup();
+      const res = await call('post', '/me/reports/coach', auth)
         .send({ caseId: 'wrist-003', sections: { impression: 'Normal.' } })
         .expect(403);
       expect(res.body.error.code).toBe('CASE_LOCKED');
@@ -329,8 +325,8 @@ describe('Platform (e2e)', () => {
   // ───────────── AI Coach ─────────────
 
   describe('AI coach', () => {
-    const ask = (cookie: string, body: Record<string, unknown>) =>
-      call('post', '/coach/respond', cookie).send({
+    const ask = (auth: string, body: Record<string, unknown>) =>
+      call('post', '/coach/respond', auth).send({
         caseId: 'elbow-001',
         domain: 'softTissues',
         ...body,
@@ -339,8 +335,8 @@ describe('Platform (e2e)', () => {
     beforeEach(() => fakeAi.coachReply.mockReset());
 
     it('walks the help ladder with built-in guidance', async () => {
-      const { cookie } = await signup();
-      const q = await ask(cookie, { kind: 'stage', stage: 0 }).expect(200);
+      const { auth } = await signup();
+      const q = await ask(auth, { kind: 'stage', stage: 0 }).expect(200);
       expect(q.body).toMatchObject({
         role: 'coach',
         domain: 'softTissues',
@@ -348,26 +344,24 @@ describe('Platform (e2e)', () => {
         title: 'Question · Soft Tissue',
         source: 'guide',
       });
-      const hint = await ask(cookie, { kind: 'stage', stage: 1 }).expect(200);
+      const hint = await ask(auth, { kind: 'stage', stage: 1 }).expect(200);
       const c = await prisma.case.findUniqueOrThrow({
         where: { id: 'elbow-001' },
       });
       const hints =
         (c.coachHints as Record<string, string[]>).softTissues ?? [];
       if (hints[0]) expect(hint.body.text).toBe(hints[0]);
-      const reading = await ask(cookie, { kind: 'stage', stage: 3 }).expect(
-        200,
-      );
+      const reading = await ask(auth, { kind: 'stage', stage: 3 }).expect(200);
       expect(reading.body.kind).toBe('resource');
       expect(reading.body.links[0].href).toMatch(/^\/knowledge-base\//);
-      const terms = await ask(cookie, { kind: 'terminology' }).expect(200);
+      const terms = await ask(auth, { kind: 'terminology' }).expect(200);
       expect(terms.body.links[0].href).toMatch(/^\/glossary\?q=/);
       expect(fakeAi.coachReply).not.toHaveBeenCalled();
     });
 
     it('refuses to give the diagnosis without calling the AI', async () => {
-      const { cookie } = await signup();
-      const res = await ask(cookie, {
+      const { auth } = await signup();
+      const res = await ask(auth, {
         kind: 'reply',
         question: 'What is the diagnosis?',
       }).expect(200);
@@ -376,13 +370,13 @@ describe('Platform (e2e)', () => {
     });
 
     it('answers with the AI and never sends it the diagnosis or Gold Standard', async () => {
-      const { cookie } = await signup();
+      const { auth } = await signup();
       fakeAi.coachReply.mockResolvedValue({
         title: 'Soft tissues on an elbow series',
         text: 'Look at the fat pads on the lateral view.',
         bullets: ['Check: anterior fat pad'],
       });
-      const res = await ask(cookie, {
+      const res = await ask(auth, {
         kind: 'reply',
         question: 'Which soft tissues matter here?',
         sectionText: 'Soft tissues look ok',
@@ -413,7 +407,7 @@ describe('Platform (e2e)', () => {
     });
 
     it('falls back to the guide if the AI reply names the pathology or fails', async () => {
-      const { cookie } = await signup();
+      const { auth } = await signup();
       const c = await prisma.case.findUniqueOrThrow({
         where: { id: 'elbow-001' },
       });
@@ -422,7 +416,7 @@ describe('Platform (e2e)', () => {
         text: `This looks like ${c.pathology}.`,
         bullets: [],
       });
-      const leak = await ask(cookie, {
+      const leak = await ask(auth, {
         kind: 'reply',
         question: 'How do I search the bones?',
         domain: 'bones',
@@ -433,7 +427,7 @@ describe('Platform (e2e)', () => {
       );
 
       fakeAi.coachReply.mockResolvedValueOnce(null);
-      const down = await ask(cookie, {
+      const down = await ask(auth, {
         kind: 'check',
         sectionText: 'Fat pads are not elevated.',
       }).expect(200);
@@ -441,14 +435,14 @@ describe('Platform (e2e)', () => {
     });
 
     it('is only available on cases the student can open', async () => {
-      const { cookie } = await signup();
-      const res = await ask(cookie, {
+      const { auth } = await signup();
+      const res = await ask(auth, {
         caseId: 'wrist-003',
         kind: 'stage',
         stage: 0,
       }).expect(403);
       expect(res.body.error.code).toBe('CASE_LOCKED');
-      await ask(cookie, { kind: 'reply' }).expect(400); // question required
+      await ask(auth, { kind: 'reply' }).expect(400); // question required
     });
   });
 
@@ -458,11 +452,11 @@ describe('Platform (e2e)', () => {
     it('buys a Semester Pass via checkout + signed webhook and rewards the referrer once', async () => {
       const referrer = await signup();
       const code = (
-        await call('get', '/me/referrals', referrer.cookie).expect(200)
+        await call('get', '/me/referrals', referrer.auth).expect(200)
       ).body.code;
       const buddy = await signup({ referralCode: code });
 
-      const joined = await call('get', '/me/referrals', referrer.cookie).expect(
+      const joined = await call('get', '/me/referrals', referrer.auth).expect(
         200,
       );
       expect(joined.body.referrals[0]).toMatchObject({
@@ -470,7 +464,7 @@ describe('Platform (e2e)', () => {
         status: 'joined',
       });
 
-      const checkout = await call('post', '/checkout/plan', buddy.cookie)
+      const checkout = await call('post', '/checkout/plan', buddy.auth)
         .send({ planId: 'semester' })
         .expect(200);
       expect(checkout.body.checkoutUrl).toMatch(
@@ -489,9 +483,7 @@ describe('Platform (e2e)', () => {
       await payFor(paymentId);
       await payFor(paymentId); // duplicate delivery is a no-op
 
-      const ent = await call('get', '/me/entitlements', buddy.cookie).expect(
-        200,
-      );
+      const ent = await call('get', '/me/entitlements', buddy.auth).expect(200);
       expect(ent.body).toMatchObject({
         planActive: true,
         fullLibrary: true,
@@ -505,12 +497,10 @@ describe('Platform (e2e)', () => {
         remaining: 5,
       });
 
-      const ref = await call('get', '/me/referrals', referrer.cookie).expect(
-        200,
-      );
+      const ref = await call('get', '/me/referrals', referrer.auth).expect(200);
       expect(ref.body.tokensEarned).toBe(3);
 
-      const ledger = await call('get', '/me/billing', buddy.cookie).expect(200);
+      const ledger = await call('get', '/me/billing', buddy.auth).expect(200);
       expect(ledger.body.payments).toHaveLength(1);
       expect(ledger.body.payments[0]).toMatchObject({
         status: 'paid',
@@ -521,13 +511,13 @@ describe('Platform (e2e)', () => {
       ).toBe(true);
 
       // Premium cases unlock.
-      const cases = await call('get', '/cases', buddy.cookie).expect(200);
+      const cases = await call('get', '/cases', buddy.auth).expect(200);
       expect(
         cases.body.cases.every((c: { locked: boolean }) => !c.locked),
       ).toBe(true);
 
       // Downgrading to Free is blocked while the pass is active.
-      const down = await call('post', '/checkout/plan', buddy.cookie)
+      const down = await call('post', '/checkout/plan', buddy.auth)
         .send({ planId: 'free' })
         .expect(422);
       expect(down.body.error.code).toBe('PLAN_ACTIVE');
@@ -535,32 +525,32 @@ describe('Platform (e2e)', () => {
 
     it('starts an Examiner attempt once per case and charges a single token', async () => {
       const s = await signup();
-      const checkout = await call('post', '/checkout/product', s.cookie)
+      const checkout = await call('post', '/checkout/product', s.auth)
         .send({ productId: 'topup-1' })
         .expect(200);
       await payFor(checkout.body.paymentId);
 
-      const first = await call('post', '/me/exam-attempts', s.cookie)
+      const first = await call('post', '/me/exam-attempts', s.auth)
         .send({ caseId: 'elbow-001' })
         .expect(201);
       expect(first.body.charged).toBe(true);
-      const resumed = await call('post', '/me/exam-attempts', s.cookie)
+      const resumed = await call('post', '/me/exam-attempts', s.auth)
         .send({ caseId: 'elbow-001' })
         .expect(200);
       expect(resumed.body.charged).toBe(false);
 
       const id = first.body.attempt.id;
-      await call('patch', `/me/exam-attempts/${id}`, s.cookie)
+      await call('patch', `/me/exam-attempts/${id}`, s.auth)
         .send({ text: 'AP and lateral views.', impression: '' })
         .expect(200);
-      await call('post', `/me/exam-attempts/${id}/submit`, s.cookie)
+      await call('post', `/me/exam-attempts/${id}/submit`, s.auth)
         .send({
           text: 'AP and lateral views. Joint effusion.',
           impression: 'Occult radial head fracture.',
         })
         .expect(200);
 
-      const none = await call('post', '/me/exam-attempts', s.cookie)
+      const none = await call('post', '/me/exam-attempts', s.auth)
         .send({ caseId: 'knee-002' })
         .expect(422);
       expect(none.body.error.code).toBe('NO_EXAMINER_ATTEMPTS');
@@ -571,14 +561,14 @@ describe('Platform (e2e)', () => {
 
   describe('admin', () => {
     it('is admin-only', async () => {
-      const { cookie } = await signup();
-      await call('get', '/admin/dashboard', cookie).expect(403);
+      const { auth } = await signup();
+      await call('get', '/admin/dashboard', auth).expect(403);
       await call('get', '/admin/dashboard').expect(401);
     });
 
     it('returns dashboard counts', async () => {
       const a = await admin();
-      const res = await call('get', '/admin/dashboard', a.cookie).expect(200);
+      const res = await call('get', '/admin/dashboard', a.auth).expect(200);
       expect(res.body.cases).toEqual({
         total: expect.any(Number),
         published: expect.any(Number),
@@ -590,7 +580,7 @@ describe('Platform (e2e)', () => {
     it('creates, validates, publishes and deletes a case', async () => {
       const a = await admin();
       const base = (
-        await call('get', '/admin/cases/elbow-001', a.cookie).expect(200)
+        await call('get', '/admin/cases/elbow-001', a.auth).expect(200)
       ).body;
       const {
         id: _id,
@@ -610,12 +600,12 @@ describe('Platform (e2e)', () => {
           impression: { ...input.rubric.impression, maxPoints: 1 },
         },
       };
-      const r1 = await call('post', '/admin/cases', a.cookie)
+      const r1 = await call('post', '/admin/cases', a.auth)
         .send(badRubric)
         .expect(400);
       expect(r1.body.error.message).toMatch(/Rubric points must total 100/);
 
-      const same = await call('post', '/admin/cases', a.cookie)
+      const same = await call('post', '/admin/cases', a.auth)
         .send({
           ...input,
           code: 'E2E-001',
@@ -627,9 +617,9 @@ describe('Platform (e2e)', () => {
         'Contributor and reviewer must be different members — the review has to be independent.',
       );
 
-      await call('post', '/admin/cases', a.cookie).send(input).expect(409); // code taken
+      await call('post', '/admin/cases', a.auth).send(input).expect(409); // code taken
 
-      const created = await call('post', '/admin/cases', a.cookie)
+      const created = await call('post', '/admin/cases', a.auth)
         .send({
           ...input,
           id: 'e2e-case',
@@ -645,14 +635,14 @@ describe('Platform (e2e)', () => {
       });
 
       const student = await signup();
-      await call('get', '/cases/e2e-case', student.cookie).expect(404);
-      await call('patch', '/admin/cases/e2e-case/status', a.cookie)
+      await call('get', '/cases/e2e-case', student.auth).expect(404);
+      await call('patch', '/admin/cases/e2e-case/status', a.auth)
         .send({ status: 'published' })
         .expect(200);
-      await call('get', '/cases/e2e-case', student.cookie).expect(200);
+      await call('get', '/cases/e2e-case', student.auth).expect(200);
 
-      await call('delete', '/admin/cases/e2e-case', a.cookie).expect(204);
-      await call('get', '/admin/cases/e2e-case', a.cookie).expect(404);
+      await call('delete', '/admin/cases/e2e-case', a.auth).expect(204);
+      await call('get', '/admin/cases/e2e-case', a.auth).expect(404);
     });
 
     it('keeps an article KB ID immutable and generates slugs', async () => {
@@ -671,16 +661,16 @@ describe('Platform (e2e)', () => {
         coreConcept: 'Core.',
         status: 'draft',
       };
-      const created = await call('post', '/admin/articles', a.cookie)
+      const created = await call('post', '/admin/articles', a.auth)
         .send(body)
         .expect(201);
       expect(created.body.slug).toBe('e2e-test-article');
-      const r = await call('put', '/admin/articles/e2e-test-article', a.cookie)
+      const r = await call('put', '/admin/articles/e2e-test-article', a.auth)
         .send({ ...body, kbId: 'KB-E2E-002' })
         .expect(400);
       expect(r.body.error.fields).toHaveProperty('kbId');
       await call('get', '/knowledge-base/e2e-test-article').expect(404); // draft
-      await call('delete', '/admin/articles/e2e-test-article', a.cookie).expect(
+      await call('delete', '/admin/articles/e2e-test-article', a.auth).expect(
         204,
       );
     });
@@ -700,7 +690,7 @@ describe('Platform (e2e)', () => {
       const preview = await call(
         'post',
         '/admin/knowledge-base/imports',
-        a.cookie,
+        a.auth,
       )
         .attach('file', Buffer.from(csv), 'kb.csv')
         .expect(201);
@@ -726,7 +716,7 @@ describe('Platform (e2e)', () => {
       const applied = await call(
         'post',
         `/admin/knowledge-base/imports/${preview.body.id}/apply`,
-        a.cookie,
+        a.auth,
       )
         .send({ asDrafts: true })
         .expect(200);
@@ -746,14 +736,14 @@ describe('Platform (e2e)', () => {
       await call(
         'post',
         `/admin/knowledge-base/imports/${preview.body.id}/apply`,
-        a.cookie,
+        a.auth,
       )
         .send({})
         .expect(409);
       const last = await call(
         'get',
         '/admin/knowledge-base/imports/latest',
-        a.cookie,
+        a.auth,
       ).expect(200);
       expect(last.body).toMatchObject({
         file: 'kb.csv',
@@ -772,7 +762,7 @@ describe('Platform (e2e)', () => {
 
     it('uploads images to MinIO (type checked by content)', async () => {
       const a = await admin();
-      const res = await call('post', '/admin/uploads', a.cookie)
+      const res = await call('post', '/admin/uploads', a.auth)
         .field('purpose', 'case-view')
         .attach('file', PNG_1x1, 'x.png')
         .expect((r) => {
@@ -796,16 +786,16 @@ describe('Platform (e2e)', () => {
       expect(file.headers.get('content-type')).toBe('image/png');
       expect(Buffer.from(await file.arrayBuffer()).equals(PNG_1x1)).toBe(true);
 
-      const fake = await call('post', '/admin/uploads', a.cookie)
+      const fake = await call('post', '/admin/uploads', a.auth)
         .field('purpose', 'case-view')
         .attach('file', Buffer.from('<svg onload=alert(1)>'), 'x.png')
         .expect(400);
       expect(fake.body.error.message).toBe('Upload a JPG, PNG or WebP image.');
-      await call('post', '/admin/uploads', a.cookie)
+      await call('post', '/admin/uploads', a.auth)
         .field('purpose', 'toolkit-pdf')
         .attach('file', PNG_1x1, 'x.pdf')
         .expect(400);
-      await call('post', '/admin/uploads', a.cookie)
+      await call('post', '/admin/uploads', a.auth)
         .field('purpose', 'video')
         .attach('file', PNG_1x1, 'x.mp4')
         .expect(400);
@@ -813,17 +803,17 @@ describe('Platform (e2e)', () => {
 
     it('edits pricing for new purchases and validates the free plan', async () => {
       const a = await admin();
-      const config = (await call('get', '/admin/pricing', a.cookie).expect(200))
+      const config = (await call('get', '/admin/pricing', a.auth).expect(200))
         .body;
       const { updatedAt: _u, ...body } = config;
       void _u;
-      await call('put', '/admin/pricing', a.cookie)
+      await call('put', '/admin/pricing', a.auth)
         .send({
           ...body,
           plans: { ...body.plans, free: { ...body.plans.free, priceAud: 5 } },
         })
         .expect(400);
-      await call('put', '/admin/pricing', a.cookie)
+      await call('put', '/admin/pricing', a.auth)
         .send({
           ...body,
           products: {
@@ -836,9 +826,7 @@ describe('Platform (e2e)', () => {
         (await call('get', '/pricing').expect(200)).body.products['topup-1']
           .priceAud,
       ).toBe(31.5);
-      await call('post', '/admin/pricing/restore-defaults', a.cookie).expect(
-        200,
-      );
+      await call('post', '/admin/pricing/restore-defaults', a.auth).expect(200);
       expect(
         (await call('get', '/pricing').expect(200)).body.products['topup-1']
           .priceAud,
@@ -849,10 +837,10 @@ describe('Platform (e2e)', () => {
       const sup = await admin('super_admin');
       const plain = await admin('admin');
 
-      await call('post', '/admin/members', plain.cookie)
+      await call('post', '/admin/members', plain.auth)
         .send({ name: 'New Admin', email: `na.${Date.now()}@${DOMAIN}` })
         .expect(403);
-      const newAdmin = await call('post', '/admin/members', sup.cookie)
+      const newAdmin = await call('post', '/admin/members', sup.auth)
         .send({ name: 'New Admin', email: `na.${Date.now()}@${DOMAIN}` })
         .expect(201);
       expect(newAdmin.body).toMatchObject({
@@ -863,10 +851,10 @@ describe('Platform (e2e)', () => {
       expect(sent.find((m) => m.to === newAdmin.body.email)?.subject).toMatch(
         /Set up your/,
       );
-      await call('post', '/admin/members', sup.cookie)
+      await call('post', '/admin/members', sup.auth)
         .send({ name: 'Dup', email: newAdmin.body.email })
         .expect(409);
-      await call('post', '/admin/members', sup.cookie)
+      await call('post', '/admin/members', sup.auth)
         .send({
           name: 'X',
           email: `x.${Date.now()}@${DOMAIN}`,
@@ -874,9 +862,7 @@ describe('Platform (e2e)', () => {
         })
         .expect(400); // unknown field
 
-      const list = await call('get', '/admin/members', plain.cookie).expect(
-        200,
-      );
+      const list = await call('get', '/admin/members', plain.auth).expect(200);
       for (const m of list.body.members)
         expect(['student', 'admin']).toContain(m.role);
 
@@ -884,30 +870,30 @@ describe('Platform (e2e)', () => {
       await call(
         'patch',
         `/admin/members/${newAdmin.body.id}/status`,
-        plain.cookie,
+        plain.auth,
       )
         .send({ status: 'suspended' })
         .expect(403);
       const me = await prisma.user.findUniqueOrThrow({
         where: { email: sup.email },
       });
-      await call('patch', `/admin/members/${me.id}/status`, sup.cookie)
+      await call('patch', `/admin/members/${me.id}/status`, sup.auth)
         .send({ status: 'suspended' })
         .expect(403);
 
       // Suspending a student signs them out.
       const s = await signup();
-      await call('patch', `/admin/members/${s.user.id}/status`, plain.cookie)
+      await call('patch', `/admin/members/${s.user.id}/status`, plain.auth)
         .send({ status: 'suspended' })
         .expect(200);
-      await call('get', '/cases', s.cookie).expect((r) =>
+      await call('get', '/cases', s.auth).expect((r) =>
         expect([401, 403]).toContain(r.status),
       );
     });
 
     it('manages faculty separately from accounts', async () => {
       const a = await admin('admin');
-      const fac = await call('post', '/admin/faculty', a.cookie)
+      const fac = await call('post', '/admin/faculty', a.auth)
         .send({ name: 'Dr. E2E Faculty', credentials: 'MBBS', founding: true })
         .expect(201);
       expect(fac.body).toMatchObject({
@@ -916,7 +902,7 @@ describe('Platform (e2e)', () => {
         active: true,
         caseCount: 0,
       });
-      const upd = await call('patch', `/admin/faculty/${fac.body.id}`, a.cookie)
+      const upd = await call('patch', `/admin/faculty/${fac.body.id}`, a.auth)
         .send({ designation: 'senior-clinical-reviewer', founding: true })
         .expect(200);
       expect(upd.body).toMatchObject({
@@ -927,19 +913,19 @@ describe('Platform (e2e)', () => {
       const picker = await call(
         'get',
         '/admin/faculty?status=active',
-        a.cookie,
+        a.auth,
       ).expect(200);
       expect(
         picker.body.faculty.some((f: { id: string }) => f.id === fac.body.id),
       ).toBe(true);
 
-      await call('patch', `/admin/faculty/${fac.body.id}`, a.cookie)
+      await call('patch', `/admin/faculty/${fac.body.id}`, a.auth)
         .send({ active: false })
         .expect(200);
       const after = await call(
         'get',
         '/admin/faculty?status=active',
-        a.cookie,
+        a.auth,
       ).expect(200);
       expect(
         after.body.faculty.some((f: { id: string }) => f.id === fac.body.id),
@@ -949,24 +935,20 @@ describe('Platform (e2e)', () => {
       const credits = await call(
         'get',
         '/admin/faculty/fac-samantha-reyes/credits',
-        a.cookie,
+        a.auth,
       ).expect(200);
       expect(credits.body.cases.length).toBeGreaterThan(0);
-      await call(
-        'delete',
-        '/admin/faculty/fac-samantha-reyes',
-        a.cookie,
-      ).expect(409);
-      await call('delete', `/admin/faculty/${fac.body.id}`, a.cookie).expect(
-        204,
+      await call('delete', '/admin/faculty/fac-samantha-reyes', a.auth).expect(
+        409,
       );
+      await call('delete', `/admin/faculty/${fac.body.id}`, a.auth).expect(204);
 
       // Public attribution comes from faculty.
       const s = await signup();
       const pub = await call(
         'get',
         '/members/public?ids=fac-samantha-reyes',
-        s.cookie,
+        s.auth,
       ).expect(200);
       expect(JSON.stringify(pub.body)).toContain('Samantha Reyes');
       expect(JSON.stringify(pub.body)).not.toContain('@');
@@ -978,28 +960,27 @@ describe('Platform (e2e)', () => {
       const grant = await call(
         'post',
         `/admin/members/${s.user.id}/tokens`,
-        a.cookie,
+        a.auth,
       )
         .send({ amount: 2, label: 'Goodwill credit' })
         .expect(201);
       expect(grant.body.remaining).toBe(2);
-      await call('post', `/admin/members/${s.user.id}/tokens`, a.cookie)
+      await call('post', `/admin/members/${s.user.id}/tokens`, a.auth)
         .send({ amount: -5, label: 'Too many' })
         .expect(400);
 
-      const checkout = await call('post', '/checkout/product', s.cookie)
+      const checkout = await call('post', '/checkout/product', s.auth)
         .send({ productId: 'topup-3' })
         .expect(200);
       await payFor(checkout.body.paymentId);
       expect(
-        (await call('get', '/me/entitlements', s.cookie)).body.examiner
-          .remaining,
+        (await call('get', '/me/entitlements', s.auth)).body.examiner.remaining,
       ).toBe(5);
 
       const refunded = await call(
         'post',
         `/admin/payments/${checkout.body.paymentId}/refund`,
-        a.cookie,
+        a.auth,
       ).expect(200);
       expect(refunded.body.status).toBe('refunded');
       expect(fakeStripe.refund).toHaveBeenCalledWith(
@@ -1007,20 +988,19 @@ describe('Platform (e2e)', () => {
         checkout.body.paymentId,
       );
       expect(
-        (await call('get', '/me/entitlements', s.cookie)).body.examiner
-          .remaining,
+        (await call('get', '/me/entitlements', s.auth)).body.examiner.remaining,
       ).toBe(2);
       const again = await call(
         'post',
         `/admin/payments/${checkout.body.paymentId}/refund`,
-        a.cookie,
+        a.auth,
       ).expect(422);
       expect(again.body.error.code).toBe('NOT_REFUNDABLE');
 
       const list = await call(
         'get',
         `/admin/payments?q=${encodeURIComponent(s.email)}`,
-        a.cookie,
+        a.auth,
       ).expect(200);
       expect(list.body.payments[0]).toMatchObject({
         status: 'refunded',

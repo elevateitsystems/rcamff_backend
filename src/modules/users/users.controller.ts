@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Patch, Put } from '@nestjs/common';
-import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { AuthContext } from '../auth/auth.types';
 import { CurrentAuth } from '../auth/decorators/auth.decorators';
 import { UpdateProfileDto, UserSettingsDto } from './dto/me.dto';
@@ -7,7 +7,7 @@ import { UsersService } from './users.service';
 
 /** The signed-in user's own profile and settings. Identity always comes from the session. */
 @ApiTags('Me')
-@ApiCookieAuth()
+@ApiBearerAuth()
 @Controller('me')
 export class UsersController {
   constructor(private readonly users: UsersService) {}

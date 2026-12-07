@@ -5,10 +5,12 @@ import { AppException } from '../../../common/errors/app.exception';
 import {
   ALLOW_SUSPENDED,
   IS_PUBLIC,
+  OPTIONAL_AUTH,
   ROLES,
 } from '../decorators/auth.decorators';
 import type { AuthContext } from '../auth.types';
 import { SessionService } from '../session.service';
+import { TokenService } from '../token.service';
 import { RolesGuard } from './roles.guard';
 import { SessionAuthGuard } from './session-auth.guard';
 
@@ -32,7 +34,6 @@ function reflectorWith(meta: Record<string, unknown>) {
   return r;
 }
 
-const config = { get: (k: string) => ({ cookieSecure: true })[k] } as never;
 const auth = (over: Partial<AuthContext> = {}): AuthContext => ({
   userId: 'u1',
   sessionId: 's1',
@@ -60,69 +61,90 @@ describe('SessionAuthGuard', () => {
   const sessions = {
     resolve: jest.fn(),
   } as unknown as jest.Mocked<SessionService>;
+  const tokens = { verify: jest.fn() } as unknown as jest.Mocked<TokenService>;
+  const bearer = (t = 'jwt') => ({ headers: { authorization: `Bearer ${t}` } });
+  const validClaims = { claims: { sub: 'u1', sid: 's1', typ: 'access' } };
+  const guardWith = (meta: Record<string, unknown> = {}) =>
+    new SessionAuthGuard(reflectorWith(meta), tokens, sessions);
   beforeEach(() => jest.resetAllMocks());
 
-  it('lets @Public routes through without touching the session store', async () => {
-    const guard = new SessionAuthGuard(
-      reflectorWith({ [IS_PUBLIC]: true }),
-      sessions,
-      config,
+  it('lets @Public routes through without checking tokens', async () => {
+    await expect(
+      guardWith({ [IS_PUBLIC]: true }).canActivate(ctx({})),
+    ).resolves.toBe(true);
+    expect(tokens.verify).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['no Authorization header', { headers: {} }],
+    ['a non-Bearer header', { headers: { authorization: 'Basic abc' } }],
+  ])('rejects %s (401)', async (_label, req) => {
+    await expectCode(guardWith().canActivate(ctx(req)), 401, 'UNAUTHENTICATED');
+  });
+
+  it('rejects a forged or malformed token (401)', async () => {
+    tokens.verify.mockResolvedValue(null);
+    await expectCode(
+      guardWith().canActivate(ctx(bearer())),
+      401,
+      'UNAUTHENTICATED',
     );
-    await expect(guard.canActivate(ctx({}))).resolves.toBe(true);
     expect(sessions.resolve).not.toHaveBeenCalled();
   });
 
-  it('rejects a request with no session cookie (401)', async () => {
-    const guard = new SessionAuthGuard(reflectorWith({}), sessions, config);
+  it('tells the client to refresh an expired token (401 TOKEN_EXPIRED)', async () => {
+    tokens.verify.mockResolvedValue({ expired: true });
     await expectCode(
-      guard.canActivate(ctx({ cookies: {} })),
+      guardWith().canActivate(ctx(bearer())),
       401,
-      'UNAUTHENTICATED',
+      'TOKEN_EXPIRED',
     );
   });
 
-  it('rejects an invalid/expired session and clears the cookie (401)', async () => {
+  it('rejects a valid token whose session was revoked (401)', async () => {
+    tokens.verify.mockResolvedValue(validClaims as never);
     sessions.resolve.mockResolvedValue(null);
-    const res = { clearCookie: jest.fn() };
-    const guard = new SessionAuthGuard(reflectorWith({}), sessions, config);
     await expectCode(
-      guard.canActivate(ctx({ cookies: { '__Host-wxr_sid': 'x' } }, res)),
+      guardWith().canActivate(ctx(bearer())),
       401,
       'UNAUTHENTICATED',
     );
-    expect(res.clearCookie).toHaveBeenCalledWith(
-      '__Host-wxr_sid',
-      expect.objectContaining({ httpOnly: true }),
-    );
+    expect(sessions.resolve).toHaveBeenCalledWith('s1', 'u1');
   });
 
   it('blocks suspended accounts (403 ACCOUNT_SUSPENDED)', async () => {
+    tokens.verify.mockResolvedValue(validClaims as never);
     sessions.resolve.mockResolvedValue(auth({ status: 'suspended' }));
-    const guard = new SessionAuthGuard(reflectorWith({}), sessions, config);
     await expectCode(
-      guard.canActivate(ctx({ cookies: { '__Host-wxr_sid': 'x' } })),
+      guardWith().canActivate(ctx(bearer())),
       403,
       'ACCOUNT_SUSPENDED',
     );
   });
 
   it('allows suspended accounts on @AllowSuspended routes', async () => {
+    tokens.verify.mockResolvedValue(validClaims as never);
     sessions.resolve.mockResolvedValue(auth({ status: 'suspended' }));
-    const req: Record<string, unknown> = { cookies: { '__Host-wxr_sid': 'x' } };
-    const guard = new SessionAuthGuard(
-      reflectorWith({ [ALLOW_SUSPENDED]: true }),
-      sessions,
-      config,
-    );
-    await expect(guard.canActivate(ctx(req))).resolves.toBe(true);
+    await expect(
+      guardWith({ [ALLOW_SUSPENDED]: true }).canActivate(ctx(bearer())),
+    ).resolves.toBe(true);
   });
 
-  it('attaches req.auth for a valid session', async () => {
+  it('attaches req.auth for a valid token', async () => {
+    tokens.verify.mockResolvedValue(validClaims as never);
     sessions.resolve.mockResolvedValue(auth());
-    const req: Record<string, unknown> = { cookies: { '__Host-wxr_sid': 'x' } };
-    const guard = new SessionAuthGuard(reflectorWith({}), sessions, config);
-    await expect(guard.canActivate(ctx(req))).resolves.toBe(true);
+    const req: Record<string, unknown> = bearer();
+    await expect(guardWith().canActivate(ctx(req))).resolves.toBe(true);
     expect(req.auth).toEqual(auth());
+  });
+
+  it('@OptionalAuth routes pass without a token, or with an expired one', async () => {
+    tokens.verify.mockResolvedValue({ expired: true });
+    const req: Record<string, unknown> = bearer();
+    const guard = guardWith({ [OPTIONAL_AUTH]: true });
+    await expect(guard.canActivate(ctx({ headers: {} }))).resolves.toBe(true);
+    await expect(guard.canActivate(ctx(req))).resolves.toBe(true);
+    expect(req.auth).toBeUndefined();
   });
 });
 

@@ -41,11 +41,19 @@ const envSchema = z
     REDIS_USERNAME: optional(z.string()),
     REDIS_PASSWORD: optional(z.string()),
 
-    // Sessions
+    // Tokens. Access token = short-lived signed JWT; refresh token = opaque, rotated on every use.
+    /** HS256 signing secret for access tokens (min 32 chars). Required in production. */
+    JWT_ACCESS_SECRET: optional(z.string().min(32)),
+    ACCESS_TOKEN_TTL_MINUTES: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(60)
+      .default(15),
+    /** Absolute refresh-token (sign-in) lifetime. */
     SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+    /** Signed out after this many days without a refresh. */
     SESSION_IDLE_DAYS: z.coerce.number().int().min(1).max(90).default(14),
-    /** Secure cookies (HTTPS only). Forced on in production. */
-    COOKIE_SECURE: optional(z.string()),
 
     // Mail (required in production; in development emails are logged instead of sent)
     MAIL_HOST: optional(z.string()),
@@ -95,7 +103,6 @@ const envSchema = z
       ...e,
       isProd,
       corsOrigins: [...origins],
-      cookieSecure: isProd ? true : bool(false).parse(e.COOKIE_SECURE),
       swaggerEnabled: bool(!isProd).parse(e.SWAGGER_ENABLED),
       stripeConfigured: Boolean(e.STRIPE_SECRET_KEY && e.STRIPE_WEBHOOK_SECRET),
       storageConfigured: Boolean(
@@ -117,6 +124,10 @@ const envSchema = z
       fail('APP_URL must use https:// in production');
     if (!e.CLIENT_APP_URL.startsWith('https://'))
       fail('CLIENT_APP_URL must use https:// in production');
+    if (!e.JWT_ACCESS_SECRET)
+      fail(
+        'JWT_ACCESS_SECRET (at least 32 characters) is required in production',
+      );
     if (!e.stripeConfigured)
       fail(
         'STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET are required in production',

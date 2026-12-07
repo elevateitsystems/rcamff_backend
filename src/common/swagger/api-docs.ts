@@ -1,6 +1,6 @@
 import { applyDecorators, HttpStatus } from '@nestjs/common';
 import {
-  ApiCookieAuth,
+  ApiBearerAuth,
   ApiProperty,
   ApiPropertyOptional,
   ApiResponse,
@@ -59,10 +59,10 @@ export function ApiErrors(...statuses: number[]) {
   );
 }
 
-/** Signed-in endpoint: cookie auth + the standard 401/403/429 responses. */
+/** Signed-in endpoint: bearer access token + the standard 401/403/429 responses. */
 export function ApiSession(...extraStatuses: number[]) {
   return applyDecorators(
-    ApiCookieAuth(),
+    ApiBearerAuth(),
     ApiErrors(401, 403, 429, ...extraStatuses),
   );
 }
