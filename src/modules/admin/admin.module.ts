@@ -9,19 +9,20 @@ import {
 import { AdminContentService } from './admin-content.service';
 import { AdminCommerceService } from './admin-commerce.service';
 import { AdminMembersService } from './admin-members.service';
+import { AdminFacultyService } from './admin-faculty.service';
 import {
   AdminDashboardController,
+  AdminFacultyController,
   AdminKbImportController,
   AdminMembersController,
   AdminPaymentsController,
   AdminPricingController,
   AdminUploadsController,
 } from './admin.controller';
-import { FilesController } from './files.controller';
 import { KbImportService } from './kb-import.service';
 import { UploadsService } from './uploads.service';
 
-/** Everything under /api/admin (admin role only) plus public file serving at /api/files. */
+/** Everything under /api/admin (admin role only). Files are stored in MinIO. */
 @Module({
   controllers: [
     AdminDashboardController,
@@ -34,12 +35,13 @@ import { UploadsService } from './uploads.service';
     AdminUploadsController,
     AdminPricingController,
     AdminMembersController,
+    AdminFacultyController,
     AdminPaymentsController,
-    FilesController,
   ],
   providers: [
     AdminContentService,
     AdminMembersService,
+    AdminFacultyService,
     AdminCommerceService,
     KbImportService,
     UploadsService,

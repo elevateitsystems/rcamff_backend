@@ -3,6 +3,7 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
+import { join } from 'path';
 import { createValidationPipe } from './common/errors/validation.pipe';
 import { originCheck } from './common/http/origin-check.middleware';
 import { requestContext } from './common/http/request-context.middleware';
@@ -41,6 +42,8 @@ export function configureApp(app: NestExpressApplication) {
     }),
   );
   app.use(compression());
+  // Public landing page and its assets at "/" (outside the /api prefix).
+  app.useStaticAssets(join(process.cwd(), 'public'), { maxAge: '1h' });
   app.use(cookieParser());
 
   const allowed = new Set(corsOrigins);

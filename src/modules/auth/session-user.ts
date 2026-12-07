@@ -6,7 +6,7 @@ export interface SessionUser {
   id: string;
   name: string;
   email: string;
-  role: 'student' | 'educator' | 'admin';
+  role: 'student' | 'admin';
   accountType: AccountType;
   profession: string;
   institution: string;

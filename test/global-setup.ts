@@ -18,6 +18,8 @@ export default function globalSetup() {
   if (!dbName.endsWith('_test')) url.pathname = `/${dbName}_test`;
   process.env.DATABASE_URL = url.toString();
   process.env.E2E_DATABASE_URL = url.toString();
+  // Uploads go to a separate MinIO bucket (created on first use).
+  process.env.AWS_S3_BUCKET = 'wxr-e2e';
 
   execSync('npx prisma migrate deploy', {
     stdio: 'ignore',

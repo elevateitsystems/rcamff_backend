@@ -12,10 +12,10 @@ datasource db {
 
 // ─────────────────────────────── Enums ───────────────────────────────
 
-/// Access control. super_admin is internal and is exposed to the frontend as "admin".
+/// Access control: students and admins. super_admin has the same access as admin (plus managing
+/// other admins) and is exposed to the frontend as "admin". Faculty are not users (see Faculty).
 enum UserRole {
   student
-  educator // faculty record (contributor / reviewer)
   admin
   super_admin
 }
@@ -66,11 +66,6 @@ model User {
   planStartedAt DateTime? @map("plan_started_at") @db.Date
   planEndsAt    DateTime? @map("plan_ends_at")
 
-  // Faculty / attribution
-  credentials String? @db.VarChar(160) // post-nominals
-  designation String? @db.VarChar(40) // gold-standard-contributor | senior-clinical-reviewer | educational-advisor
-  founding    Boolean @default(false)
-
   // Study Buddy referrals
   referralCode  String? @unique @map("referral_code") @db.VarChar(32)
   referredById  String? @map("referred_by_id")
@@ -88,18 +83,16 @@ model User {
   sessions            Session[]
   passwordResetTokens PasswordResetToken[]
 
-  payments         Payment[]
-  tokenGrants      TokenGrant[]
-  examAttempts     ExamAttempt[]
-  coachDrafts      CoachDraft[]
-  reports          Report[]
-  savedItems       SavedItem[]
-  learningEvents   LearningEvent[]
-  referralsSent    Referral[]       @relation("ReferralReferrer")
-  referralJoined   Referral?        @relation("ReferralJoined")
-  contributedCases Case[]           @relation("CaseContributor")
-  reviewedCases    Case[]           @relation("CaseReviewer")
-  supportMessages  SupportMessage[]
+  payments        Payment[]
+  tokenGrants     TokenGrant[]
+  examAttempts    ExamAttempt[]
+  coachDrafts     CoachDraft[]
+  reports         Report[]
+  savedItems      SavedItem[]
+  learningEvents  LearningEvent[]
+  referralsSent   Referral[]       @relation("ReferralReferrer")
+  referralJoined  Referral?        @relation("ReferralJoined")
+  supportMessages SupportMessage[]
 
   @@index([role, status])
   @@index([referredById])
@@ -272,6 +265,26 @@ enum ContentStatus {
   draft
 }
 
+/// Faculty credited on cases (Gold Standard contributor / independent reviewer). Not user accounts:
+/// faculty cannot sign in. Managed by admins.
+model Faculty {
+  id          String   @id @db.VarChar(60) // e.g. fac-samantha-reyes
+  name        String   @db.VarChar(120)
+  email       String?  @unique @db.VarChar(254) // contact only, never public
+  credentials String   @default("") @db.VarChar(160) // post-nominals
+  designation String?  @db.VarChar(40) // gold-standard-contributor, senior-clinical-reviewer or educational-advisor
+  founding    Boolean  @default(false)
+  active      Boolean  @default(true) // inactive: hidden from the contributor/reviewer picker
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  contributedCases Case[] @relation("CaseContributor")
+  reviewedCases    Case[] @relation("CaseReviewer")
+
+  @@index([active, name])
+  @@map("faculty")
+}
+
 model Case {
   id                       String        @id @db.VarChar(80)
   code                     String        @unique @db.VarChar(30)
@@ -301,9 +314,9 @@ model Case {
   whyItMatters             Json          @map("why_it_matters") // restricted
   featured                 Boolean       @default(false)
   contributorId            String?       @map("contributor_id")
-  contributor              User?         @relation("CaseContributor", fields: [contributorId], references: [id], onDelete: SetNull)
+  contributor              Faculty?      @relation("CaseContributor", fields: [contributorId], references: [id], onDelete: SetNull)
   reviewerId               String?       @map("reviewer_id")
-  reviewer                 User?         @relation("CaseReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  reviewer                 Faculty?      @relation("CaseReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
   status                   ContentStatus @default(published)
   position                 Int           @default(0)
   createdAt                DateTime      @default(now()) @map("created_at")

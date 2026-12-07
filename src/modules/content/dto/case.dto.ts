@@ -31,7 +31,7 @@ import {
   TARGET_PROFESSIONS,
 } from '../content.constants';
 
-/** Image URL from an upload (`https://…/api/files/…`) or a path served by the frontend (`/assets/…`). */
+/** Image URL from an upload (MinIO URL) or a path served by the frontend (`/assets/…`). */
 export const MEDIA_URL = /^(https?:\/\/|\/(?!\/))[^<>"'\r\n\\]*$/;
 const MEDIA_MSG =
   'Use an uploaded file URL or a site path (data: URLs are not accepted).';
@@ -347,18 +347,18 @@ export class CaseInputDto {
   @IsBoolean()
   featured: boolean = false;
 
-  /** Member id of the Gold Standard contributor (must differ from the reviewer). */
+  /** Faculty id of the Gold Standard contributor (must differ from the reviewer). */
   @IsOptional()
   @ValidateIf((_, v) => v !== null)
   @IsString()
-  @MaxLength(40)
+  @MaxLength(60)
   contributorId?: string | null;
 
-  /** Member id of the independent clinical reviewer. */
+  /** Faculty id of the independent clinical reviewer. */
   @IsOptional()
   @ValidateIf((_, v) => v !== null)
   @IsString()
-  @MaxLength(40)
+  @MaxLength(60)
   reviewerId?: string | null;
 
   @ApiPropertyOptional({ enum: ContentStatus, default: 'published' })

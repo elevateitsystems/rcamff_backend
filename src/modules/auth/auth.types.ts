@@ -13,6 +13,6 @@ export const ADMIN_ROLES: readonly UserRole[] = ['admin', 'super_admin'];
 
 export const isAdminRole = (role: UserRole) => ADMIN_ROLES.includes(role);
 
-/** The frontend only knows student | educator | admin; super_admin is internal. */
-export const publicRole = (role: UserRole): 'student' | 'educator' | 'admin' =>
-  role === 'super_admin' ? 'admin' : role;
+/** The frontend knows student and admin; super_admin is shown as admin. */
+export const publicRole = (role: UserRole): 'student' | 'admin' =>
+  role === 'student' ? 'student' : 'admin';

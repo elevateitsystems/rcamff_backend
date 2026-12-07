@@ -64,8 +64,11 @@ class MemberCounts {
   total!: number;
   suspended!: number;
   students!: number;
-  faculty!: number;
   admins!: number;
+}
+class FacultyCounts {
+  total!: number;
+  active!: number;
 }
 class RevenueCounts {
   /** Paid minus refunded, AUD. */
@@ -82,5 +85,6 @@ export class AdminDashboardResponse {
   toolkit!: Counts;
   testimonials!: TestimonialCounts;
   members!: MemberCounts;
+  faculty!: FacultyCounts;
   revenue!: RevenueCounts;
 }

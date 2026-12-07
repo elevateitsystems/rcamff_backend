@@ -81,8 +81,8 @@ export class CasesService {
   /** C4 — public attribution (name, post-nominals, designation) for faculty members. */
   async publicMembers(ids: string[]): Promise<AttributionDto[]> {
     if (!ids.length) return [];
-    const users = await this.prisma.user.findMany({
-      where: { id: { in: ids.slice(0, 50) }, role: { not: 'student' } },
+    const users = await this.prisma.faculty.findMany({
+      where: { id: { in: ids.slice(0, 50) } },
       select: attributionSelect,
     });
     return users.map((u) => toAttribution(u)!);

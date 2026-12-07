@@ -91,31 +91,24 @@ async function main() {
       bump('products');
     }
 
-    // Faculty (credited on cases; no password — they cannot sign in)
+    // Faculty credited on cases (not user accounts)
     for (const f of load('faculty')) {
-      const email = String(f.email).toLowerCase();
       const data = {
         name: String(f.name),
-        role: f.role === 'admin' ? ('admin' as const) : ('educator' as const),
-        credentials: (f.credentials as string) ?? null,
+        email: f.email ? String(f.email).toLowerCase() : null,
+        credentials: (f.credentials as string) ?? '',
         designation: (f.designation as string) ?? null,
         founding: Boolean(f.founding),
       };
-      const existing = await prisma.user.findFirst({
-        where: { OR: [{ id: String(f.id) }, { email }] },
-        select: { id: true },
+      await prisma.faculty.upsert({
+        where: { id: String(f.id) },
+        create: {
+          id: String(f.id),
+          createdAt: new Date(String(f.joinedAt)),
+          ...data,
+        },
+        update: force ? data : {},
       });
-      if (!existing)
-        await prisma.user.create({
-          data: {
-            id: String(f.id),
-            email,
-            createdAt: new Date(String(f.joinedAt)),
-            ...data,
-          },
-        });
-      else if (force)
-        await prisma.user.update({ where: { id: existing.id }, data });
       bump('faculty');
     }
 

@@ -9,6 +9,7 @@ import type { AppConfig } from './config/app-config';
 import { validateEnv } from './config/env';
 import { AllExceptionsFilter } from './common/errors/all-exceptions.filter';
 import { REDIS, RedisModule, redisOptions } from './common/redis/redis.module';
+import { StorageModule } from './common/storage/storage.module';
 import { MailModule } from './mail/mail.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { RolesGuard } from './modules/auth/guards/roles.guard';
@@ -18,6 +19,7 @@ import { AdminModule } from './modules/admin/admin.module';
 import { BillingModule } from './modules/billing/billing.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { ContentModule } from './modules/content/content.module';
+import { CoachModule } from './modules/coach/coach.module';
 import { LearningModule } from './modules/learning/learning.module';
 import { MaintenanceModule } from './modules/maintenance/maintenance.module';
 import { PracticeModule } from './modules/practice/practice.module';
@@ -50,6 +52,7 @@ import { PrismaModule } from './prisma/prisma.module';
       }),
     }),
     PrismaModule,
+    StorageModule,
     MailModule,
     AuthModule,
     UsersModule,
@@ -59,6 +62,7 @@ import { PrismaModule } from './prisma/prisma.module';
     ContentModule,
     LearningModule,
     PracticeModule,
+    CoachModule,
     ReferralsModule,
     AdminModule,
   ],

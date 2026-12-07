@@ -5,7 +5,7 @@ import type {
   Prisma,
   Testimonial,
   ToolkitResource,
-  User,
+  Faculty,
 } from '@prisma/client';
 import type {
   AdminCaseDto,
@@ -105,7 +105,7 @@ export function caseToAdmin(c: Case): AdminCaseDto {
 }
 
 export type AttributionUser = Pick<
-  User,
+  Faculty,
   'id' | 'name' | 'credentials' | 'designation' | 'founding'
 >;
 export const attributionSelect = {
@@ -114,7 +114,7 @@ export const attributionSelect = {
   credentials: true,
   designation: true,
   founding: true,
-} satisfies Prisma.UserSelect;
+} satisfies Prisma.FacultySelect;
 
 export const toAttribution = (
   u: AttributionUser | null | undefined,
@@ -123,7 +123,7 @@ export const toAttribution = (
     ? {
         id: u.id,
         name: u.name,
-        credentials: u.credentials ?? '',
+        credentials: u.credentials,
         designation: u.designation,
         founding: Boolean(u.designation) && u.founding,
       }

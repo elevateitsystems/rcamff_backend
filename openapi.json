@@ -2561,6 +2561,104 @@
         ]
       }
     },
+    "/api/coach/respond": {
+      "post": {
+        "description": "Only for cases you can open in Coach Mode (403 `CASE_LOCKED` otherwise).\n\n- `stage` — next step of the help ladder for the section (send how many steps were already shown, 0–4): guiding question → hint → explanation → Knowledge Base reading → done.\n- `terminology` — accepted terms with glossary links.\n- `check` — AI feedback on `sectionText` (structure, coverage, terminology). It never says whether a finding is right.\n- `reply` — AI answer to `question`. Requests for the diagnosis or findings are refused.\n\nThe AI never receives the diagnosis, Gold Standard or rubric. If the AI is unavailable or the daily limit is reached, built-in guidance answers instead (`source: \"guide\"`).",
+        "operationId": "CoachController_respond",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoachRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachMessageView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_ERROR`) — see `error.fields`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (`FORBIDDEN`, `ACCOUNT_SUSPENDED`, `CASE_LOCKED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Business rule blocked the action (specific code)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "X1 · Radiographic Coach — one coaching step for a report section",
+        "tags": [
+          "AI Coach"
+        ]
+      }
+    },
     "/api/me/referrals": {
       "get": {
         "description": "A buddy who signs up with your code is linked to you. When they buy a Semester or Annual pass, you get +3 and they get +2 Examiner attempts (once).",
@@ -5611,7 +5709,7 @@
     },
     "/api/admin/uploads": {
       "post": {
-        "description": "The file type is checked from its content, not its name. Files get a random name and are served from `/api/files/…`.",
+        "description": "The file type is checked from its content, not its name. Files are stored in MinIO under a random name and the public URL is returned — save it in the content item (case view, KB image, toolkit thumbnail/PDF).",
         "operationId": "AdminUploadsController_upload",
         "parameters": [],
         "requestBody": {
@@ -5684,6 +5782,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Dependency not configured / unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -5691,7 +5799,7 @@
             "cookie": []
           }
         ],
-        "summary": "F1 · Upload an image or PDF",
+        "summary": "F1 · Upload an image, PDF or video (stored in MinIO)",
         "tags": [
           "Admin · Uploads"
         ]
@@ -5899,7 +6007,6 @@
               "type": "string",
               "enum": [
                 "student",
-                "educator",
                 "admin"
               ]
             }
@@ -5913,19 +6020,6 @@
               "enum": [
                 "active",
                 "suspended"
-              ]
-            }
-          },
-          {
-            "name": "designation",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "gold-standard-contributor",
-                "senior-clinical-reviewer",
-                "educational-advisor"
               ]
             }
           },
@@ -5997,13 +6091,13 @@
             "cookie": []
           }
         ],
-        "summary": "UM1 · All members (`role=admin` includes super admins)",
+        "summary": "UM1 · Student and admin accounts (`role=admin` includes the super admin)",
         "tags": [
           "Admin · Members"
         ]
       },
       "post": {
-        "description": "Educators are attribution records (no login). Admins can only be added by a super admin and receive an email to set their own password.",
+        "description": "The new admin receives an email with a single-use link (72 h) to choose their own password. Students sign up themselves.",
         "operationId": "AdminMembersController_create",
         "parameters": [],
         "requestBody": {
@@ -6011,7 +6105,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateMemberDto"
+                "$ref": "#/components/schemas/CreateAdminDto"
               }
             }
           }
@@ -6083,171 +6177,7 @@
             "cookie": []
           }
         ],
-        "summary": "UM2 · Add a faculty member or an admin",
-        "tags": [
-          "Admin · Members"
-        ]
-      }
-    },
-    "/api/admin/members/faculty": {
-      "get": {
-        "operationId": "AdminMembersController_faculty",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FacultyListResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No valid session (`UNAUTHENTICATED`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Not allowed (`FORBIDDEN`, `ACCOUNT_SUSPENDED`, `CASE_LOCKED`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limited (`RATE_LIMITED`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "cookie": []
-          }
-        ],
-        "summary": "UM6 · Contributor / reviewer picker (active non-student members)",
-        "tags": [
-          "Admin · Members"
-        ]
-      }
-    },
-    "/api/admin/members/{id}": {
-      "patch": {
-        "description": "`designation: null` removes it; `founding` is forced to false without a designation. Students cannot receive a designation. Name/email can only be changed for faculty records without a login.",
-        "operationId": "AdminMembersController_update",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateMemberDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MemberView"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation failed (`VALIDATION_ERROR`) — see `error.fields`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No valid session (`UNAUTHENTICATED`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Not allowed (`FORBIDDEN`, `ACCOUNT_SUSPENDED`, `CASE_LOCKED`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found (`NOT_FOUND`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict (`CONFLICT` or a specific code)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limited (`RATE_LIMITED`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "cookie": []
-          }
-        ],
-        "summary": "UM3 · Update credentials, designation, founding",
+        "summary": "UM2 · Add an admin (super admin only)",
         "tags": [
           "Admin · Members"
         ]
@@ -6350,82 +6280,6 @@
         ]
       }
     },
-    "/api/admin/members/{id}/credits": {
-      "get": {
-        "operationId": "AdminMembersController_credits",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MemberCreditsResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No valid session (`UNAUTHENTICATED`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Not allowed (`FORBIDDEN`, `ACCOUNT_SUSPENDED`, `CASE_LOCKED`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found (`NOT_FOUND`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limited (`RATE_LIMITED`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "cookie": []
-          }
-        ],
-        "summary": "UM5 · Cases this member contributed to or reviewed",
-        "tags": [
-          "Admin · Members"
-        ]
-      }
-    },
     "/api/admin/members/{id}/tokens": {
       "post": {
         "description": "Goodwill credits or corrections. Recorded in the member’s billing history with the reason. A balance cannot go below zero.",
@@ -6520,6 +6374,532 @@
         "summary": "Add or remove Examiner attempts for a member",
         "tags": [
           "Admin · Members"
+        ]
+      }
+    },
+    "/api/admin/faculty": {
+      "get": {
+        "description": "Use `status=active` for the contributor / reviewer picker. Faculty are not user accounts and cannot sign in.",
+        "operationId": "AdminFacultyController_list",
+        "parameters": [
+          {
+            "name": "designation",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "gold-standard-contributor",
+                "senior-clinical-reviewer",
+                "educational-advisor"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "`active` gives the contributor/reviewer picker list.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "inactive"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Name, email or post-nominals contains.",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FacultyListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_ERROR`) — see `error.fields`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (`FORBIDDEN`, `ACCOUNT_SUSPENDED`, `CASE_LOCKED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Faculty credited on cases",
+        "tags": [
+          "Admin · Faculty"
+        ]
+      },
+      "post": {
+        "description": "`founding` is forced to false without a designation. The id is generated from the name (e.g. `fac-grace-liu`).",
+        "operationId": "AdminFacultyController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFacultyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FacultyView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_ERROR`) — see `error.fields`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (`FORBIDDEN`, `ACCOUNT_SUSPENDED`, `CASE_LOCKED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (`CONFLICT` or a specific code)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Add a faculty member",
+        "tags": [
+          "Admin · Faculty"
+        ]
+      }
+    },
+    "/api/admin/faculty/{id}": {
+      "get": {
+        "operationId": "AdminFacultyController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FacultyView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (`FORBIDDEN`, `ACCOUNT_SUSPENDED`, `CASE_LOCKED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "One faculty member",
+        "tags": [
+          "Admin · Faculty"
+        ]
+      },
+      "patch": {
+        "description": "`designation: null` removes the designation (and Founding Faculty). `active: false` hides them from the picker; existing case credits stay.",
+        "operationId": "AdminFacultyController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFacultyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FacultyView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (`VALIDATION_ERROR`) — see `error.fields`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (`FORBIDDEN`, `ACCOUNT_SUSPENDED`, `CASE_LOCKED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (`CONFLICT` or a specific code)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Update a faculty member",
+        "tags": [
+          "Admin · Faculty"
+        ]
+      },
+      "delete": {
+        "description": "Only when they are not credited on any case (409 otherwise — set them inactive instead).",
+        "operationId": "AdminFacultyController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "No valid session (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (`FORBIDDEN`, `ACCOUNT_SUSPENDED`, `CASE_LOCKED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (`CONFLICT` or a specific code)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Delete a faculty member",
+        "tags": [
+          "Admin · Faculty"
+        ]
+      }
+    },
+    "/api/admin/faculty/{id}/credits": {
+      "get": {
+        "operationId": "AdminFacultyController_credits",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FacultyCreditsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (`FORBIDDEN`, `ACCOUNT_SUSPENDED`, `CASE_LOCKED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Cases this faculty member contributed to or reviewed",
+        "tags": [
+          "Admin · Faculty"
         ]
       }
     },
@@ -6766,6 +7146,10 @@
       "description": "Referral code, invitations and rewards"
     },
     {
+      "name": "AI Coach",
+      "description": "Radiographic Coach in Coach Mode (OpenAI; never reveals the diagnosis)"
+    },
+    {
       "name": "Admin · Dashboard",
       "description": "Admin only"
     },
@@ -6791,7 +7175,7 @@
     },
     {
       "name": "Admin · Uploads",
-      "description": "Admin only — images and PDFs"
+      "description": "Admin only — images, PDFs and videos (MinIO)"
     },
     {
       "name": "Admin · Pricing",
@@ -6799,7 +7183,11 @@
     },
     {
       "name": "Admin · Members",
-      "description": "Admin only — members, faculty and Examiner attempt adjustments"
+      "description": "Admin only — student and admin accounts, Examiner attempt adjustments"
+    },
+    {
+      "name": "Admin · Faculty",
+      "description": "Admin only — faculty credited on cases (not user accounts)"
     },
     {
       "name": "Admin · Payments",
@@ -7245,6 +7633,7 @@
               "COACH_LIMIT_REACHED",
               "NO_EXAMINER_ATTEMPTS",
               "EXAM_NOT_AVAILABLE",
+              "COACH_NOT_AVAILABLE",
               "ATTEMPT_EXPIRED",
               "ATTEMPT_NOT_ACTIVE",
               "ALREADY_SUBMITTED",
@@ -7252,6 +7641,7 @@
               "PAYMENTS_UNAVAILABLE",
               "PLAN_ACTIVE",
               "NOT_REFUNDABLE",
+              "STORAGE_UNAVAILABLE",
               "DUPLICATE_INVITE"
             ],
             "example": "VALIDATION_ERROR"
@@ -7914,14 +8304,14 @@
           "contributorId": {
             "type": "string",
             "nullable": true,
-            "description": "Member id of the Gold Standard contributor (must differ from the reviewer).",
-            "maxLength": 40
+            "description": "Faculty id of the Gold Standard contributor (must differ from the reviewer).",
+            "maxLength": 60
           },
           "reviewerId": {
             "type": "string",
             "nullable": true,
-            "description": "Member id of the independent clinical reviewer.",
-            "maxLength": 40
+            "description": "Faculty id of the independent clinical reviewer.",
+            "maxLength": 60
           }
         },
         "required": [
@@ -9689,6 +10079,151 @@
           "attempt"
         ]
       },
+      "CoachRequestDto": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "enum": [
+              "adequacy",
+              "alignment",
+              "bones",
+              "cartilage",
+              "softTissues",
+              "impression"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "description": "`stage`: next step of the help ladder (question → hint → explanation → reading).\n`terminology`: accepted terms for the section. `check`: feedback on what the student wrote.\n`reply`: answer a free-text question.",
+            "enum": [
+              "stage",
+              "terminology",
+              "check",
+              "reply"
+            ]
+          },
+          "stage": {
+            "type": "number",
+            "description": "For `stage`: how many ladder steps were already shown (0–4).",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "caseId": {
+            "type": "string",
+            "example": "elbow-001",
+            "maxLength": 80,
+            "pattern": "/^[a-z0-9]+(?:-[a-z0-9]+)*$/"
+          },
+          "question": {
+            "type": "string",
+            "description": "For `reply`: the student's question.",
+            "maxLength": 240
+          },
+          "sectionText": {
+            "type": "string",
+            "description": "The section text written so far (used by `check`, and as context for `reply`).",
+            "maxLength": 700
+          }
+        },
+        "required": [
+          "domain",
+          "kind",
+          "caseId"
+        ]
+      },
+      "CoachLinkView": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string",
+            "description": "Frontend path.",
+            "example": "/knowledge-base/technical-adequacy"
+          }
+        },
+        "required": [
+          "label",
+          "href"
+        ]
+      },
+      "CoachMessageView": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "coach"
+            ]
+          },
+          "domain": {
+            "type": "string",
+            "enum": [
+              "adequacy",
+              "alignment",
+              "bones",
+              "cartilage",
+              "softTissues",
+              "impression"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "question",
+              "hint",
+              "explain",
+              "resource",
+              "terminology",
+              "check",
+              "refusal",
+              "answer",
+              "done"
+            ]
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CoachLinkView"
+            }
+          },
+          "source": {
+            "type": "string",
+            "description": "`ai` when written by the AI coach, `guide` for built-in guidance.",
+            "enum": [
+              "ai",
+              "guide"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "example": "coach-mi4k2x-a1b2c3"
+          },
+          "title": {
+            "type": "string",
+            "example": "Hint · Alignment"
+          },
+          "text": {
+            "type": "string"
+          },
+          "bullets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "role",
+          "domain",
+          "kind",
+          "source",
+          "id",
+          "text"
+        ]
+      },
       "ReferralView": {
         "type": "object",
         "properties": {
@@ -9846,9 +10381,6 @@
           "students": {
             "type": "number"
           },
-          "faculty": {
-            "type": "number"
-          },
           "admins": {
             "type": "number"
           }
@@ -9857,8 +10389,22 @@
           "total",
           "suspended",
           "students",
-          "faculty",
           "admins"
+        ]
+      },
+      "FacultyCounts": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "active": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "total",
+          "active"
         ]
       },
       "RevenueCounts": {
@@ -9902,6 +10448,9 @@
           "members": {
             "$ref": "#/components/schemas/MemberCounts"
           },
+          "faculty": {
+            "$ref": "#/components/schemas/FacultyCounts"
+          },
           "revenue": {
             "$ref": "#/components/schemas/RevenueCounts"
           }
@@ -9913,6 +10462,7 @@
           "toolkit",
           "testimonials",
           "members",
+          "faculty",
           "revenue"
         ]
       },
@@ -10234,14 +10784,14 @@
           "contributorId": {
             "type": "string",
             "nullable": true,
-            "description": "Member id of the Gold Standard contributor (must differ from the reviewer).",
-            "maxLength": 40
+            "description": "Faculty id of the Gold Standard contributor (must differ from the reviewer).",
+            "maxLength": 60
           },
           "reviewerId": {
             "type": "string",
             "nullable": true,
-            "description": "Member id of the independent clinical reviewer.",
-            "maxLength": 40
+            "description": "Faculty id of the independent clinical reviewer.",
+            "maxLength": 60
           }
         },
         "required": [
@@ -10507,14 +11057,14 @@
           "contributorId": {
             "type": "string",
             "nullable": true,
-            "description": "Member id of the Gold Standard contributor (must differ from the reviewer).",
-            "maxLength": 40
+            "description": "Faculty id of the Gold Standard contributor (must differ from the reviewer).",
+            "maxLength": 60
           },
           "reviewerId": {
             "type": "string",
             "nullable": true,
-            "description": "Member id of the independent clinical reviewer.",
-            "maxLength": 40
+            "description": "Faculty id of the independent clinical reviewer.",
+            "maxLength": 60
           }
         },
         "required": [
@@ -11780,13 +12330,14 @@
               "case-view",
               "article-image",
               "toolkit-thumbnail",
-              "toolkit-pdf"
+              "toolkit-pdf",
+              "video"
             ]
           },
           "file": {
             "type": "string",
             "format": "binary",
-            "description": "JPG/PNG/WebP image, or a PDF for `toolkit-pdf`. Max 20 MB."
+            "description": "JPG/PNG/WebP image (max 20 MB, ≤ 12,000 px), a PDF for `toolkit-pdf` (max 20 MB) or an MP4/WebM for `video` (max 200 MB)."
           }
         },
         "required": [
@@ -11799,8 +12350,8 @@
         "properties": {
           "url": {
             "type": "string",
-            "description": "Public URL to store in the content item.",
-            "example": "https://api.example.com/api/files/case-view/3f2a….webp"
+            "description": "Public MinIO URL to store in the content item.",
+            "example": "http://localhost:9000/public/case-view/2026/12/3f2a….webp"
           },
           "width": {
             "type": "number",
@@ -11972,9 +12523,9 @@
         "properties": {
           "role": {
             "type": "string",
+            "description": "Super admins are shown as `admin`.",
             "enum": [
               "student",
-              "educator",
               "admin"
             ]
           },
@@ -12001,24 +12552,20 @@
               "suspended"
             ]
           },
-          "designation": {
-            "type": "string",
-            "enum": [
-              "gold-standard-contributor",
-              "senior-clinical-reviewer",
-              "educational-advisor"
-            ]
-          },
           "id": {
             "type": "string",
-            "example": "fac-samantha-reyes"
+            "example": "cmx8p6lf50001t6yooni9zuey"
           },
           "name": {
             "type": "string"
           },
           "email": {
             "type": "string",
-            "example": "s.reyes@writexrayreports.com"
+            "example": "rensy@example.edu"
+          },
+          "superAdmin": {
+            "type": "boolean",
+            "description": "True for the super admin (can add and suspend admins)."
           },
           "joinedAt": {
             "type": "string"
@@ -12026,17 +12573,9 @@
           "lastActiveAt": {
             "type": "string"
           },
-          "credentials": {
-            "type": "string",
-            "description": "Post-nominals.",
-            "example": "BMedSc (Hons), DACBR"
-          },
-          "founding": {
-            "type": "boolean"
-          },
           "canSignIn": {
             "type": "boolean",
-            "description": "False for faculty records that have never set a password (cannot sign in)."
+            "description": "False for a new admin who has not set a password yet."
           }
         },
         "required": [
@@ -12046,6 +12585,7 @@
           "id",
           "name",
           "email",
+          "superAdmin",
           "joinedAt",
           "canSignIn"
         ]
@@ -12064,73 +12604,9 @@
           "members"
         ]
       },
-      "FacultyOption": {
+      "CreateAdminDto": {
         "type": "object",
         "properties": {
-          "designation": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "gold-standard-contributor",
-              "senior-clinical-reviewer",
-              "educational-advisor"
-            ]
-          },
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "credentials": {
-            "type": "string"
-          },
-          "founding": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "designation",
-          "id",
-          "name",
-          "credentials",
-          "founding"
-        ]
-      },
-      "FacultyListResponse": {
-        "type": "object",
-        "properties": {
-          "members": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FacultyOption"
-            }
-          }
-        },
-        "required": [
-          "members"
-        ]
-      },
-      "CreateMemberDto": {
-        "type": "object",
-        "properties": {
-          "role": {
-            "type": "string",
-            "description": "Only a super admin can add admins. Admins get an email to set their password.",
-            "enum": [
-              "educator",
-              "admin"
-            ]
-          },
-          "designation": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "gold-standard-contributor",
-              "senior-clinical-reviewer",
-              "educational-advisor"
-            ]
-          },
           "name": {
             "type": "string",
             "maxLength": 120
@@ -12139,52 +12615,12 @@
             "type": "string",
             "maxLength": 254,
             "format": "email"
-          },
-          "credentials": {
-            "type": "string",
-            "maxLength": 160
-          },
-          "founding": {
-            "type": "boolean",
-            "description": "Forced to false without a designation."
           }
         },
         "required": [
-          "role",
           "name",
           "email"
         ]
-      },
-      "UpdateMemberDto": {
-        "type": "object",
-        "properties": {
-          "designation": {
-            "type": "string",
-            "nullable": true,
-            "description": "`null` removes the designation.",
-            "enum": [
-              "gold-standard-contributor",
-              "senior-clinical-reviewer",
-              "educational-advisor"
-            ]
-          },
-          "name": {
-            "type": "string",
-            "maxLength": 120
-          },
-          "email": {
-            "type": "string",
-            "maxLength": 254,
-            "format": "email"
-          },
-          "credentials": {
-            "type": "string",
-            "maxLength": 160
-          },
-          "founding": {
-            "type": "boolean"
-          }
-        }
       },
       "MemberStatusDto": {
         "type": "object",
@@ -12199,55 +12635,6 @@
         },
         "required": [
           "status"
-        ]
-      },
-      "CreditedCase": {
-        "type": "object",
-        "properties": {
-          "as": {
-            "type": "string",
-            "enum": [
-              "contributor",
-              "reviewer"
-            ]
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "published",
-              "draft"
-            ]
-          },
-          "id": {
-            "type": "string"
-          },
-          "code": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "as",
-          "status",
-          "id",
-          "code",
-          "title"
-        ]
-      },
-      "MemberCreditsResponse": {
-        "type": "object",
-        "properties": {
-          "cases": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CreditedCase"
-            }
-          }
-        },
-        "required": [
-          "cases"
         ]
       },
       "GrantTokensDto": {
@@ -12285,6 +12672,196 @@
         "required": [
           "grant",
           "remaining"
+        ]
+      },
+      "FacultyView": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "description": "Contact only; never shown publicly."
+          },
+          "designation": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "gold-standard-contributor",
+              "senior-clinical-reviewer",
+              "educational-advisor"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "example": "fac-samantha-reyes"
+          },
+          "name": {
+            "type": "string"
+          },
+          "credentials": {
+            "type": "string",
+            "description": "Post-nominals."
+          },
+          "founding": {
+            "type": "boolean",
+            "description": "Founding Faculty (only with a designation)."
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Inactive members are hidden from the contributor/reviewer picker."
+          },
+          "caseCount": {
+            "type": "number",
+            "description": "Cases credited as contributor or reviewer."
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "designation",
+          "id",
+          "name",
+          "credentials",
+          "founding",
+          "active",
+          "caseCount",
+          "createdAt"
+        ]
+      },
+      "FacultyListResponse": {
+        "type": "object",
+        "properties": {
+          "faculty": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacultyView"
+            }
+          }
+        },
+        "required": [
+          "faculty"
+        ]
+      },
+      "CreateFacultyDto": {
+        "type": "object",
+        "properties": {
+          "designation": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "gold-standard-contributor",
+              "senior-clinical-reviewer",
+              "educational-advisor"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "description": "Optional contact email (unique).",
+            "maxLength": 254,
+            "format": "email"
+          },
+          "credentials": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "founding": {
+            "type": "boolean",
+            "description": "Forced to false without a designation."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpdateFacultyDto": {
+        "type": "object",
+        "properties": {
+          "designation": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "gold-standard-contributor",
+              "senior-clinical-reviewer",
+              "educational-advisor"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 254,
+            "format": "email"
+          },
+          "credentials": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "founding": {
+            "type": "boolean"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Inactive members stay credited on their cases but leave the picker."
+          }
+        }
+      },
+      "CreditedCase": {
+        "type": "object",
+        "properties": {
+          "as": {
+            "type": "string",
+            "enum": [
+              "contributor",
+              "reviewer"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "published",
+              "draft"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "as",
+          "status",
+          "id",
+          "code",
+          "title"
+        ]
+      },
+      "FacultyCreditsResponse": {
+        "type": "object",
+        "properties": {
+          "cases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreditedCase"
+            }
+          }
+        },
+        "required": [
+          "cases"
         ]
       },
       "PaymentMember": {
