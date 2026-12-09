@@ -365,7 +365,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OkResponse"
+                  "$ref": "#/components/schemas/ForgotPasswordResponse"
                 }
               }
             }
@@ -7934,12 +7934,21 @@
           "email"
         ]
       },
-      "OkResponse": {
+      "ForgotPasswordResponse": {
         "type": "object",
         "properties": {
           "ok": {
             "type": "boolean",
             "example": true
+          },
+          "resetToken": {
+            "type": "string",
+            "description": "DEVELOPMENT ONLY — never sent in production. Raw token for POST /auth/reset-password. Omitted for unknown emails and repeat requests within the cooldown."
+          },
+          "resetUrl": {
+            "type": "string",
+            "description": "DEVELOPMENT ONLY — the link that was emailed.",
+            "example": "http://localhost:3000/reset-password?token=…"
           }
         },
         "required": [
@@ -7963,6 +7972,18 @@
         "required": [
           "token",
           "password"
+        ]
+      },
+      "OkResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "ok"
         ]
       },
       "ChangePasswordDto": {

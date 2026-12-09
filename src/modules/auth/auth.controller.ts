@@ -26,6 +26,7 @@ import {
   ForgotPasswordDto,
   LoginDto,
   LogoutDto,
+  ForgotPasswordResponse,
   OkResponse,
   RefreshTokenDto,
   RegisterDto,
@@ -111,15 +112,15 @@ export class AuthController {
     summary:
       'A5 · Email a reset link (always 200, never reveals if the email exists)',
   })
-  @ApiOkResponse({ type: OkResponse })
+  @ApiOkResponse({ type: ForgotPasswordResponse })
   @ApiErrors(400, 429)
   @Public()
   @Throttle({ default: { limit: 10, ttl: 15 * MINUTE } })
   @HttpCode(HttpStatus.OK)
   @Post('forgot-password')
   async forgotPassword(@Body() dto: ForgotPasswordDto) {
-    await this.auth.forgotPassword(dto.email);
-    return { ok: true };
+    const dev = await this.auth.forgotPassword(dto.email);
+    return { ok: true as const, ...dev };
   }
 
   @ApiOperation({
