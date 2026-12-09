@@ -245,6 +245,20 @@ export class OkResponse {
   @ApiProperty({ example: true }) ok!: true;
 }
 
+export class ForgotPasswordResponse extends OkResponse {
+  @ApiPropertyOptional({
+    description:
+      'DEVELOPMENT ONLY — never sent in production. Raw token for POST /auth/reset-password. Omitted for unknown emails and repeat requests within the cooldown.',
+  })
+  resetToken?: string;
+
+  @ApiPropertyOptional({
+    description: 'DEVELOPMENT ONLY — the link that was emailed.',
+    example: 'http://localhost:3000/reset-password?token=…',
+  })
+  resetUrl?: string;
+}
+
 export class ChangePasswordDto {
   @ApiProperty()
   @IsString()

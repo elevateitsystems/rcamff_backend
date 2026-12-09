@@ -56,11 +56,18 @@ const isUniqueViolation = (e: unknown, field: string) =>
   e.code === 'P2002' &&
   String(e.meta?.target ?? '').includes(field);
 
+/** Returned by forgot-password outside production only. */
+export interface DevResetToken {
+  resetToken: string;
+  resetUrl: string;
+}
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
   private readonly appName: string;
   private readonly clientUrl: string;
+  private readonly isProd: boolean;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -73,6 +80,7 @@ export class AuthService {
     @Inject(ConfigService) config: AppConfig,
   ) {
     this.appName = config.get('APP_NAME', { infer: true });
+    this.isProd = config.get('isProd', { infer: true });
     this.clientUrl = new URL(
       config.get('CLIENT_APP_URL', { infer: true }),
     ).origin;
@@ -283,13 +291,18 @@ export class AuthService {
 
   // ───────────────────────────── Password reset (A5, A6) ─────────────────────────────
 
-  /** Always resolves the same way, whether or not the account exists (no enumeration). */
-  async forgotPassword(email: string): Promise<void> {
+  /**
+   * Always resolves the same way, whether or not the account exists (no enumeration).
+   * DEVELOPMENT ONLY: outside production the raw token and link are returned so the reset flow
+   * can be tested without email. Production always returns null (exposing the token would let
+   * anyone reset any account from just its email address).
+   */
+  async forgotPassword(email: string): Promise<DevResetToken | null> {
     const user = await this.prisma.user.findUnique({
       where: { email },
       select: { id: true, name: true, email: true, passwordHash: true },
     });
-    if (!user?.passwordHash) return; // unknown email or a faculty record without login
+    if (!user?.passwordHash) return null; // unknown email or a faculty record without login
 
     const cooldownKey = `wxr:pwreset:${createHash('sha256').update(email).digest('hex').slice(0, 32)}`;
     const first = await this.redis.set(
@@ -299,7 +312,7 @@ export class AuthService {
       RESET_EMAIL_COOLDOWN_S,
       'NX',
     );
-    if (!first) return;
+    if (!first) return null;
 
     const token = randomBytes(32).toString('base64url');
     await this.prisma.$transaction([
@@ -326,6 +339,8 @@ export class AuthService {
         RESET_TOKEN_MINUTES,
       ),
     );
+
+    return this.isProd ? null : { resetToken: token, resetUrl: link };
   }
 
   /**
