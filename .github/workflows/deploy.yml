@@ -1,50 +1,36 @@
-name: Deploy NestJS App
+name: Deploy API
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
 
 jobs:
-  deploy:
-    runs-on: self-hosted
+  check:
+    runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v3
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+      - run: yarn install --frozen-lockfile
+      - run: npx prisma generate
+      - run: yarn typecheck
+      - run: yarn test
 
-      - name: Pull latest code
-        run: |
-          cd /var/www/backend
-          git fetch --all
-          git reset --hard origin/main
-          git pull origin main
-
-      - name: Set DATABASE_URL from GitHub Secrets
-        run: echo "DATABASE_URL=${{ secrets.DATABASE_URL }}" >> $GITHUB_ENV
-
-      - name: Install dependencies
-        run: |
-          yarn install --frozen-lockfile
-
-      - name: Generate prisma client
-        run: |
-          cd /var/www/backend
-          npx prisma generate
-
-      - name: Migrate prisma schema
-        run: |
-          cd /var/www/backend
-          npx prisma migrate deploy
-
-      - name: Build application
-        run: |
-          cd /var/www/backend
-          yarn build
-
-      - name: Deploy to VPS
-        run: |
-          cd /var/www/backend
-          pm2 stop backend || true
-          pm2 delete backend || true
-          pm2 start dist/main.js --name "backend"
-          pm2 save
+  deploy:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT }}
+          command_timeout: 15m
+          script: /var/www/deploy.sh
