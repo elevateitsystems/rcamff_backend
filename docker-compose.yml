@@ -1,23 +1,9 @@
 # Local development infrastructure only (the API itself runs with `yarn start:dev`).
+# PostgreSQL is not included: use the one installed on your machine (DATABASE_URL in .env).
 # All ports are bound to 127.0.0.1 so nothing is exposed to the network.
 name: writexray-dev
 
 services:
-  postgres:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: write_xray_reports_db
-    ports:
-      - '127.0.0.1:5432:5432'
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres']
-      interval: 5s
-      retries: 10
-
   redis:
     image: redis:7-alpine
     command: ['redis-server', '--appendonly', 'yes']
@@ -27,8 +13,10 @@ services:
       - redisdata:/data
 
   # S3-compatible storage for case images and toolkit PDFs (used from Phase 2).
+  # MinIO no longer publishes minio/minio, so this is Chainguard's free build of the same server.
   minio:
-    image: minio/minio:latest
+    image: cgr.dev/chainguard/minio:latest
+    user: '0:0' # the image defaults to a non-root user, which cannot write to the /data volume
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: minioadmin
@@ -40,6 +28,5 @@ services:
       - miniodata:/data
 
 volumes:
-  pgdata:
   redisdata:
   miniodata:

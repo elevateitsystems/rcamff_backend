@@ -11,7 +11,8 @@ Product and API requirements live in [`docs/`](./docs/README.md).
 - PostgreSQL 16+
 - Redis 7+
 
-`docker compose up -d` starts PostgreSQL, Redis and MinIO locally (ports bound to 127.0.0.1).
+`docker compose up -d` starts Redis and MinIO locally (ports bound to 127.0.0.1). PostgreSQL is not included: use the one
+installed on your machine and set its user and password in `DATABASE_URL`.
 
 ## Setup
 
