@@ -117,6 +117,28 @@ export class AdminMembersService {
     return toMemberView(user);
   }
 
+  /** Sends a new set-your-password link to an admin who has not chosen a password yet. */
+  async resendSetupLink(actor: AuthContext, id: string): Promise<void> {
+    if (actor.role !== 'super_admin')
+      throw AppException.forbidden('Only a super admin can send setup links.');
+    const u = await this.prisma.user.findUnique({
+      where: { id },
+      select: memberSelect,
+    });
+    if (!u) throw AppException.notFound('Member not found.');
+    if (u.passwordHash || !isAdminRole(u.role))
+      throw AppException.conflict(
+        ErrorCode.CONFLICT,
+        'This member already has a password. They can use “Forgot password” to reset it.',
+      );
+    if (u.status === 'suspended')
+      throw AppException.conflict(
+        ErrorCode.CONFLICT,
+        'Restore this member before sending a setup link.',
+      );
+    await this.auth.sendAccountSetup(u);
+  }
+
   /** UM4 — suspending signs the member out everywhere. */
   async setStatus(
     actor: AuthContext,

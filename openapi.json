@@ -1203,6 +1203,29 @@
         ]
       }
     },
+    "/api/regions": {
+      "get": {
+        "description": "Use it for region filters, the focus-region picker and the admin case form. The section keys are the same for every region; only headings and helper texts change.",
+        "operationId": "PublicContentController_regions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegionListResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "R0 · Body regions, with the headings of the six report sections for each",
+        "tags": [
+          "Learning resources"
+        ]
+      }
+    },
     "/api/knowledge-base": {
       "get": {
         "operationId": "PublicContentController_articles",
@@ -2129,7 +2152,7 @@
     },
     "/api/me/reports/coach": {
       "post": {
-        "description": "Idempotent: re-submitting the same `draftId` (or `Idempotency-Key`) returns the existing report with 200. Blocked with 403 `CASE_LOCKED` or 422 `COACH_LIMIT_REACHED` (free users get one Coach submission per free case).",
+        "description": "Marked by AI against the case rubric; the score is calculated on the server. The reply can take up to about 80 seconds and includes the Gold Standard. If marking fails: 503 `MARKING_UNAVAILABLE`, no report is created and the draft is kept — submit again. Idempotent: re-submitting the same `draftId` or `Idempotency-Key` returns the existing report with 200. Blocked with 403 `CASE_LOCKED` or 422 `COACH_LIMIT_REACHED` (free users get one Coach submission per free case).",
         "operationId": "PracticeController_submitCoach",
         "parameters": [
           {
@@ -2143,7 +2166,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "Used when no draftId is sent",
+            "description": "A repeat with the same key returns the existing report",
             "required": false,
             "schema": {
               "type": "string"
@@ -2240,6 +2263,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Dependency not configured / unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2247,7 +2280,7 @@
             "bearer": []
           }
         ],
-        "summary": "R1 · Submit a Coach report → marked on the server → stored (draft deleted)",
+        "summary": "R1 · Submit a Coach report → marked by AI → stored (draft deleted)",
         "tags": [
           "Practice",
           "Reports"
@@ -2608,7 +2641,7 @@
             "bearer": []
           }
         ],
-        "summary": "E2 · Your attempts (expired ones are auto-submitted first)",
+        "summary": "E2 · Your attempts (expired ones are marked in the background and stay `active` until then)",
         "tags": [
           "Practice",
           "Examiner attempts"
@@ -2810,7 +2843,7 @@
     },
     "/api/me/exam-attempts/{id}/submit": {
       "post": {
-        "description": "Manual submit needs a clinical impression. After the deadline + grace only the last autosave counts and the report is marked as timed out. Idempotent: an already-submitted attempt returns its existing report.",
+        "description": "Manual submit needs a clinical impression. After the deadline + grace only the last autosave counts and the report is marked as timed out. Marked by AI; the reply can take up to about 80 seconds. If marking fails: 503 `MARKING_UNAVAILABLE`, the attempt and its text are kept and submitting again uses no extra token. Idempotent: an already-submitted attempt returns its existing report.",
         "operationId": "PracticeController_submitAttempt",
         "parameters": [
           {
@@ -2892,6 +2925,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Dependency not configured / unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2908,7 +2951,7 @@
     },
     "/api/coach/respond": {
       "post": {
-        "description": "Only for cases you can open in Coach Mode (403 `CASE_LOCKED` otherwise).\n\n- `stage` — next step of the help ladder for the section (send how many steps were already shown, 0–4): guiding question → hint → explanation → Knowledge Base reading → done.\n- `terminology` — accepted terms with glossary links.\n- `check` — AI feedback on `sectionText` (structure, coverage, terminology). It never says whether a finding is right.\n- `reply` — AI answer to `question`. Requests for the diagnosis or findings are refused.\n\nThe AI never receives the diagnosis, Gold Standard or rubric. If the AI is unavailable or the daily limit is reached, built-in guidance answers instead (`source: \"guide\"`).",
+        "description": "Only for cases you can open in Coach Mode (403 `CASE_LOCKED` otherwise), and never while you have an Examiner attempt in progress (403 `COACH_NOT_AVAILABLE`).\n\n- `stage` — next step of the help ladder for the section (send how many steps were already shown, 0–4): guiding question → hint → explanation → Knowledge Base reading → done.\n- `terminology` — accepted terms with glossary links.\n- `check` — AI feedback on `sectionText` (structure, coverage, terminology). It never says whether a finding is right.\n- `reply` — AI answer to `question`. Requests for the diagnosis, findings or report text come back as `kind: \"refusal\"`. The coach remembers the last few messages for the case and section.\n\nThe AI never receives the diagnosis, Gold Standard or rubric. If the AI is unavailable or the daily limit is reached, built-in guidance answers instead (`source: \"guide\"`). `check` and `reply` are limited per student per minute (429 `RATE_LIMITED`).",
         "operationId": "CoachController_respond",
         "parameters": [],
         "requestBody": {
@@ -6528,6 +6571,93 @@
         ]
       }
     },
+    "/api/admin/members/{id}/setup-link": {
+      "post": {
+        "description": "For admins whose link expired or was lost (`canSignIn: false`). Sends a new 72 h link; older links stop working. 409 when the member already has a password or is suspended.",
+        "operationId": "AdminMembersController_setupLink",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (`FORBIDDEN`, `ACCOUNT_SUSPENDED`, `CASE_LOCKED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (`CONFLICT` or a specific code)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "UM5 · Resend the set-your-password link (super admin only)",
+        "tags": [
+          "Admin · Members"
+        ]
+      }
+    },
     "/api/admin/members/{id}/status": {
       "patch": {
         "description": "Not allowed on yourself (403). Only a super admin can suspend admins. Suspending signs the member out everywhere.",
@@ -7799,6 +7929,7 @@
               "ATTEMPT_EXPIRED",
               "ATTEMPT_NOT_ACTIVE",
               "ALREADY_SUBMITTED",
+              "MARKING_UNAVAILABLE",
               "PAYMENT_REQUIRED",
               "PAYMENTS_UNAVAILABLE",
               "PLAN_ACTIVE",
@@ -8570,6 +8701,52 @@
           "productId"
         ]
       },
+      "ReportSectionDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Fixed key used in `sections`, drafts, reports and feedback.",
+            "enum": [
+              "adequacy",
+              "alignment",
+              "bones",
+              "cartilage",
+              "softTissues",
+              "impression"
+            ]
+          },
+          "letter": {
+            "type": "string",
+            "description": "Badge letter(s).",
+            "example": "C"
+          },
+          "title": {
+            "type": "string",
+            "description": "Heading to show. Differs by region.",
+            "example": "Cardiomediastinum"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Maximum characters.",
+            "example": 600
+          }
+        },
+        "required": [
+          "key",
+          "letter",
+          "title",
+          "prompt",
+          "placeholder",
+          "limit"
+        ]
+      },
       "CoachHintsDto": {
         "type": "object",
         "properties": {
@@ -8720,12 +8897,37 @@
           "region": {
             "type": "string",
             "enum": [
-              "Elbow",
-              "Knee",
-              "Wrist",
               "Chest",
+              "Cervical Spine",
+              "Thoracic Spine",
+              "Lumbar Spine",
+              "Sacrum & Coccyx",
+              "Pelvis",
+              "Shoulder",
+              "Clavicle",
+              "AC Joint",
+              "Scapula",
+              "Humerus",
+              "Elbow",
+              "Forearm",
+              "Wrist",
+              "Hand",
+              "Hip",
+              "Femur",
+              "Knee",
+              "Tibia & Fibula",
               "Ankle",
-              "Shoulder"
+              "Foot",
+              "Paediatric Hip",
+              "Paediatric Elbow",
+              "Paediatric Knee",
+              "Paediatric Foot",
+              "Paediatric Growth Plate",
+              "Scoliosis",
+              "Leg Length",
+              "Bone Age",
+              "Long Bone Survey",
+              "Trauma Series"
             ]
           },
           "modality": {
@@ -8791,6 +8993,13 @@
                 "Podiatry",
                 "Medical"
               ]
+            }
+          },
+          "reportSections": {
+            "description": "The six report sections with this region's headings, in order. Draw the report form from this.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportSectionDto"
             }
           },
           "coachHints": {
@@ -8913,6 +9122,7 @@
           "access",
           "modes",
           "targetProfessions",
+          "reportSections",
           "contributor",
           "reviewer",
           "locked",
@@ -9010,6 +9220,49 @@
         },
         "required": [
           "members"
+        ]
+      },
+      "RegionDto": {
+        "type": "object",
+        "properties": {
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportSectionDto"
+            }
+          },
+          "region": {
+            "type": "string",
+            "description": "Value used in cases, filters and focus regions."
+          },
+          "category": {
+            "type": "string"
+          },
+          "toolkitId": {
+            "type": "string",
+            "description": "Matching Reporting Toolkit resource.",
+            "example": "tibia-and-fibula-reporting-checklist"
+          }
+        },
+        "required": [
+          "sections",
+          "region",
+          "category",
+          "toolkitId"
+        ]
+      },
+      "RegionListResponse": {
+        "type": "object",
+        "properties": {
+          "regions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegionDto"
+            }
+          }
+        },
+        "required": [
+          "regions"
         ]
       },
       "KbCausesDto": {
@@ -10005,6 +10258,13 @@
           "article": {
             "type": "string",
             "description": "Knowledge Base slug."
+          },
+          "checklist": {
+            "description": "The regional reporting checklist for this section. Advice only, never scored. Missing on reports marked before 28 Dec 2026.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -10072,7 +10332,7 @@
           },
           "engine": {
             "type": "string",
-            "example": "demo-rules-v2"
+            "example": "ai-rubric-v2"
           },
           "score": {
             "type": "number",
@@ -10164,7 +10424,7 @@
             ]
           },
           "goldStandard": {
-            "description": "Only on GET /me/reports/{id} (owner).",
+            "description": "On POST /me/reports/coach and GET /me/reports/{id} (owner).",
             "allOf": [
               {
                 "$ref": "#/components/schemas/GoldStandardView"
@@ -11144,12 +11404,37 @@
           "region": {
             "type": "string",
             "enum": [
-              "Elbow",
-              "Knee",
-              "Wrist",
               "Chest",
+              "Cervical Spine",
+              "Thoracic Spine",
+              "Lumbar Spine",
+              "Sacrum & Coccyx",
+              "Pelvis",
+              "Shoulder",
+              "Clavicle",
+              "AC Joint",
+              "Scapula",
+              "Humerus",
+              "Elbow",
+              "Forearm",
+              "Wrist",
+              "Hand",
+              "Hip",
+              "Femur",
+              "Knee",
+              "Tibia & Fibula",
               "Ankle",
-              "Shoulder"
+              "Foot",
+              "Paediatric Hip",
+              "Paediatric Elbow",
+              "Paediatric Knee",
+              "Paediatric Foot",
+              "Paediatric Growth Plate",
+              "Scoliosis",
+              "Leg Length",
+              "Bone Age",
+              "Long Bone Survey",
+              "Trauma Series"
             ]
           },
           "modality": {
@@ -11425,12 +11710,37 @@
           "region": {
             "type": "string",
             "enum": [
-              "Elbow",
-              "Knee",
-              "Wrist",
               "Chest",
+              "Cervical Spine",
+              "Thoracic Spine",
+              "Lumbar Spine",
+              "Sacrum & Coccyx",
+              "Pelvis",
+              "Shoulder",
+              "Clavicle",
+              "AC Joint",
+              "Scapula",
+              "Humerus",
+              "Elbow",
+              "Forearm",
+              "Wrist",
+              "Hand",
+              "Hip",
+              "Femur",
+              "Knee",
+              "Tibia & Fibula",
               "Ankle",
-              "Shoulder"
+              "Foot",
+              "Paediatric Hip",
+              "Paediatric Elbow",
+              "Paediatric Knee",
+              "Paediatric Foot",
+              "Paediatric Growth Plate",
+              "Scoliosis",
+              "Leg Length",
+              "Bone Age",
+              "Long Bone Survey",
+              "Trauma Series"
             ]
           },
           "modality": {

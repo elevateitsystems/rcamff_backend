@@ -4,6 +4,7 @@ import { Prisma, type AttemptStatus, type ExamAttempt } from '@prisma/client';
 import { Queue } from 'bullmq';
 import { AppException } from '../../common/errors/app.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
+import { MarkingService, markingUnavailable } from '../../ai/marking.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EntitlementsService } from '../billing/entitlements.service';
 import type {
@@ -14,18 +15,35 @@ import type {
   SubmitAttemptDto,
   SubmitAttemptResponse,
 } from './dto/practice.dto';
-import { assessReport } from './marking/engine';
 import {
   json,
   secondsLeft,
   toAttemptView,
-  toMarkingCase,
   toReportView,
 } from './practice.mappers';
 
 /** Network latency allowance after the deadline (owner decision: 10 s). */
 export const GRACE_MS = 10_000;
 export const EXAM_EXPIRY_QUEUE = 'exam-expiry';
+/** A marking that has run this long was lost (e.g. the server restarted) and may be started again. */
+export const MARKING_STALE_MS = 180_000;
+/** Waits between background marking tries. After the last one an admin is alerted. */
+export const MARKING_RETRY_MS = [1, 5, 15, 60].map((min) => min * 60_000);
+const POLL_MS = 500;
+/** Longer than one marking can take, so a second submit gets the first one's result. */
+const MAX_WAIT_MS = 95_000;
+
+type MarkOutcome = 'submitted' | 'busy' | 'failed' | 'gone';
+type Claim =
+  | { state: 'claimed'; attempt: ExamAttempt }
+  | { state: 'submitted' | 'busy' | 'gone' };
+interface Answer {
+  text: string;
+  impression: string;
+  timedOut: boolean;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const isUnique = (e: unknown) =>
   e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
@@ -37,11 +55,21 @@ export class AttemptsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly entitlements: EntitlementsService,
+    private readonly marking: MarkingService,
     @InjectQueue(EXAM_EXPIRY_QUEUE) private readonly queue: Queue,
   ) {}
 
   private expired(a: Pick<ExamAttempt, 'deadlineAt'>, now = Date.now()) {
     return now > a.deadlineAt.getTime() + GRACE_MS;
+  }
+
+  private markingNow(
+    a: Pick<ExamAttempt, 'markingStatus' | 'markingStartedAt'>,
+  ) {
+    return (
+      a.markingStatus === 'running' &&
+      (a.markingStartedAt?.getTime() ?? 0) > Date.now() - MARKING_STALE_MS
+    );
   }
 
   private async balance(userId: string) {
@@ -62,8 +90,9 @@ export class AttemptsService {
       where: { userId, caseId, status: 'active' },
     });
     if (active) {
-      if (!this.expired(active)) return this.response(active, false);
-      await this.finalize(active.id); // time ran out while away: submit it, then start fresh
+      // Time ran out while away: mark it in the background. The page shows 0 seconds left and submits.
+      if (this.expired(active)) await this.queueMarking(active);
+      return this.response(active, false);
     }
 
     let attempt: ExamAttempt;
@@ -105,7 +134,7 @@ export class AttemptsService {
       throw e;
     }
 
-    await this.scheduleExpiry(attempt);
+    await this.queueMarking(attempt);
     return this.response(attempt, true);
   }
 
@@ -129,7 +158,7 @@ export class AttemptsService {
     userId: string,
     status?: AttemptStatus,
   ): Promise<{ attempts: AttemptListItem[]; serverNow: string }> {
-    await this.finalizeExpiredFor(userId);
+    await this.queueExpired({ userId }); // never waits for the AI
     const rows = await this.prisma.examAttempt.findMany({
       where: { userId, ...(status ? { status } : {}) },
       orderBy: { startedAt: 'desc' },
@@ -147,11 +176,8 @@ export class AttemptsService {
   }
 
   async get(userId: string, id: string): Promise<AttemptResponse> {
-    let a = await this.owned(userId, id);
-    if (a.status === 'active' && this.expired(a)) {
-      await this.finalize(a.id);
-      a = await this.owned(userId, id);
-    }
+    const a = await this.owned(userId, id);
+    if (a.status === 'active' && this.expired(a)) await this.queueMarking(a);
     return {
       attempt: toAttemptView(a),
       secondsLeft: secondsLeft(a),
@@ -181,15 +207,31 @@ export class AttemptsService {
         ErrorCode.ATTEMPT_NOT_ACTIVE,
         'This attempt has already been submitted.',
       );
+    if (this.markingNow(a))
+      throw AppException.conflict(
+        ErrorCode.ATTEMPT_NOT_ACTIVE,
+        'This attempt is being marked.',
+      );
     if (this.expired(a)) {
-      await this.finalize(a.id);
+      await this.queueMarking(a);
       throw AppException.blocked(
         ErrorCode.ATTEMPT_EXPIRED,
         'Time is up. Your report was submitted for marking.',
       );
     }
     const { count } = await this.prisma.examAttempt.updateMany({
-      where: { id, userId, status: 'active' },
+      where: {
+        id,
+        userId,
+        status: 'active',
+        // The answer is frozen while it is being marked.
+        OR: [
+          { markingStatus: { not: 'running' } },
+          {
+            markingStartedAt: { lt: new Date(Date.now() - MARKING_STALE_MS) },
+          },
+        ],
+      },
       data: { text: dto.text, impression: dto.impression },
     });
     if (!count)
@@ -215,19 +257,13 @@ export class AttemptsService {
     const a = await this.owned(userId, id);
     if (a.status === 'submitted') return this.submitted(a.id);
 
-    const late = this.expired(a);
-    const timedOut =
-      dto.timedOut || late || Date.now() > a.deadlineAt.getTime();
-    // After the grace period only the last autosaved answer counts.
-    const text = late ? a.text : dto.text;
-    const impression = late ? a.impression : dto.impression;
-
-    if (!timedOut) {
-      if (!text.trim() && !impression.trim())
+    const pastDeadline = Date.now() > a.deadlineAt.getTime();
+    if (!dto.timedOut && !pastDeadline) {
+      if (!dto.text.trim() && !dto.impression.trim())
         throw AppException.badRequest(
           'Write your report and clinical impression before submitting for marking.',
         );
-      if (!impression.trim())
+      if (!dto.impression.trim())
         throw AppException.badRequest(
           'Add your clinical impression before submitting — it is marked separately.',
           {
@@ -236,7 +272,9 @@ export class AttemptsService {
           },
         );
     }
-    await this.finalize(a.id, { text, impression, timedOut });
+    const outcome = await this.markAttempt(a.id, dto);
+    if (outcome === 'busy') await this.waitForMarking(a.id);
+    else if (outcome !== 'submitted') throw markingUnavailable();
     return this.submitted(a.id);
   }
 
@@ -250,40 +288,77 @@ export class AttemptsService {
     return { report: toReportView(report), attempt: toAttemptView(a) };
   }
 
+  /** Another request is already marking this attempt: wait for its result, never start a second. */
+  private async waitForMarking(attemptId: string): Promise<void> {
+    const until = Date.now() + MAX_WAIT_MS;
+    while (Date.now() < until) {
+      await sleep(POLL_MS);
+      const a = await this.prisma.examAttempt.findUniqueOrThrow({
+        where: { id: attemptId },
+        select: { status: true, markingStatus: true, markingStartedAt: true },
+      });
+      if (a.status === 'submitted') return;
+      if (!this.markingNow(a)) break;
+    }
+    throw markingUnavailable();
+  }
+
+  // ───────────── Marking ─────────────
+
   /**
-   * Marks and closes an attempt exactly once (claimed with `updateMany … status: active`).
-   * Without `override` it uses the last autosaved answer and records a time-out (auto-submit).
+   * Marks and closes an attempt exactly once: claim → AI (outside any transaction) → store.
+   * Without `dto` (background) it uses the last autosaved answer. If the AI fails, the attempt and
+   * its answer are kept and can be submitted again; no other token is used.
    */
-  async finalize(
+  async markAttempt(
     attemptId: string,
-    override?: { text: string; impression: string; timedOut: boolean },
-  ): Promise<boolean> {
-    const a = await this.prisma.examAttempt.findUnique({
-      where: { id: attemptId },
-    });
-    if (!a || a.status !== 'active') return false;
-    const text = override?.text ?? a.text;
-    const impression = override?.impression ?? a.impression;
-    const timedOut = override?.timedOut ?? true;
+    dto?: SubmitAttemptDto,
+  ): Promise<MarkOutcome> {
+    const claim = await this.claim(attemptId, dto);
+    if (claim.state !== 'claimed') return claim.state;
+    const a = claim.attempt;
+    const mine = {
+      id: a.id,
+      status: 'active' as const,
+      markingStatus: 'running' as const,
+      markingStartedAt: a.markingStartedAt,
+    };
 
     const c = await this.prisma.case.findUnique({ where: { id: a.caseId } });
-    const feedback = c
-      ? assessReport(toMarkingCase(c), { mode: 'exam', text, impression })
-      : null;
+    let result: Awaited<ReturnType<MarkingService['mark']>> | null = null;
+    if (c) {
+      try {
+        result = await this.marking.mark(
+          c,
+          { mode: 'exam', text: a.text, impression: a.impression },
+          { userId: a.userId, attemptId: a.id },
+        );
+      } catch (e) {
+        this.logger.warn(`marking failed for ${a.id}: ${(e as Error).message}`);
+        await this.prisma.examAttempt.updateMany({
+          where: mine,
+          data: { markingStatus: 'failed' },
+        });
+        // Time is up: keep trying in the background even if the student never comes back.
+        if (this.expired(a)) await this.queueMarking(a);
+        return 'failed';
+      }
+    }
+    const feedback = result?.feedback;
 
     return this.prisma.$transaction(async (tx) => {
       const now = new Date();
       const { count } = await tx.examAttempt.updateMany({
-        where: { id: a.id, status: 'active' },
+        where: mine,
         data: {
           status: 'submitted',
           submittedAt: now,
-          timedOut,
-          text,
-          impression,
+          markingStatus: 'idle',
+          markingStartedAt: null,
         },
       });
-      if (count !== 1) return false;
+      // Our claim went stale and someone else took over.
+      if (count !== 1) return 'busy';
       const report = await tx.report.create({
         data: {
           userId: a.userId,
@@ -292,12 +367,12 @@ export class AttemptsService {
           caseTitle: c?.title ?? a.caseCode,
           region: c?.region ?? '',
           mode: 'exam',
-          text,
-          impression,
+          text: a.text,
+          impression: a.impression,
           attemptId: a.id,
           startedAt: a.startedAt,
           submittedAt: now,
-          timedOut,
+          timedOut: a.timedOut,
           score: feedback?.score ?? 0,
           engine: feedback?.engine ?? 'unavailable',
           feedback: json(
@@ -325,39 +400,76 @@ export class AttemptsService {
         where: { id: a.id },
         data: { reportId: report.id },
       });
-      return true;
+      await tx.aiRun.updateMany({
+        where: { attemptId: a.id },
+        data: { reportId: report.id },
+      });
+      return 'submitted';
     });
   }
 
-  /** Auto-submits this user's attempts whose time (plus grace) has run out. */
-  async finalizeExpiredFor(userId: string) {
-    const stale = await this.prisma.examAttempt.findMany({
-      where: {
-        userId,
-        status: 'active',
-        deadlineAt: { lt: new Date(Date.now() - GRACE_MS) },
-      },
-      select: { id: true },
+  /** Transaction 1: lock the row, choose and save the final answer, mark it as running. */
+  private claim(attemptId: string, dto?: SubmitAttemptDto): Promise<Claim> {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT 1 FROM exam_attempts WHERE id = ${attemptId} FOR UPDATE`;
+      const a = await tx.examAttempt.findUnique({ where: { id: attemptId } });
+      if (!a) return { state: 'gone' };
+      if (a.status === 'submitted') return { state: 'submitted' };
+      if (this.markingNow(a)) return { state: 'busy' };
+      const attempt = await tx.examAttempt.update({
+        where: { id: a.id },
+        data: {
+          ...this.finalAnswer(a, dto),
+          markingStatus: 'running',
+          markingStartedAt: new Date(),
+        },
+      });
+      return { state: 'claimed', attempt };
     });
-    for (const s of stale) await this.finalize(s.id);
   }
 
-  /** Safety-net sweep across all users (runs every few minutes). */
-  async finalizeAllExpired(): Promise<number> {
+  /** The server clock decides: up to 10 s after the deadline the request counts, then the autosave. */
+  private finalAnswer(a: ExamAttempt, dto?: SubmitAttemptDto): Answer {
+    if (dto && !this.expired(a))
+      return {
+        text: dto.text,
+        impression: dto.impression,
+        timedOut: dto.timedOut || Date.now() > a.deadlineAt.getTime(),
+      };
+    return {
+      text: a.text,
+      impression: a.impression,
+      // Submitted in time but marking failed: a later retry is not a time-out.
+      timedOut: a.markingStatus === 'idle' ? true : a.timedOut,
+    };
+  }
+
+  /** Lets attempts whose marking failed for good be queued again after a day. */
+  async forgetOldFailures() {
+    await this.queue.clean(86_400_000, 500, 'failed');
+  }
+
+  /** Queues every attempt whose time (plus grace) has run out. Runs on list and every 2 minutes. */
+  async queueExpired(where: { userId?: string } = {}): Promise<number> {
     const stale = await this.prisma.examAttempt.findMany({
       where: {
+        ...where,
         status: 'active',
         deadlineAt: { lt: new Date(Date.now() - GRACE_MS) },
       },
-      select: { id: true },
+      select: { id: true, deadlineAt: true },
+      orderBy: { deadlineAt: 'asc' },
       take: 500,
     });
-    let n = 0;
-    for (const s of stale) if (await this.finalize(s.id)) n++;
-    return n;
+    await Promise.all(stale.map((a) => this.queueMarking(a)));
+    return stale.length;
   }
 
-  private async scheduleExpiry(a: ExamAttempt) {
+  /**
+   * One job per attempt (`jobId`), due just after the deadline. Adding it again is a no-op while it
+   * is waiting, running, or kept after its last failed try; after a day it can be queued again.
+   */
+  private async queueMarking(a: Pick<ExamAttempt, 'id' | 'deadlineAt'>) {
     try {
       await this.queue.add(
         'finalize',
@@ -368,16 +480,16 @@ export class AttemptsService {
             0,
             a.deadlineAt.getTime() + GRACE_MS + 1_000 - Date.now(),
           ),
-          attempts: 5,
-          backoff: { type: 'exponential', delay: 5_000 },
+          attempts: MARKING_RETRY_MS.length + 1,
+          backoff: { type: 'marking' },
           removeOnComplete: true,
-          removeOnFail: 500,
+          removeOnFail: false, // cleaned up by the sweep after a day
         },
       );
     } catch (e) {
-      // The periodic sweep and lazy checks still finalize it.
+      // The periodic sweep still picks it up.
       this.logger.warn(
-        `could not schedule expiry for ${a.id}: ${(e as Error).message}`,
+        `could not queue marking for ${a.id}: ${(e as Error).message}`,
       );
     }
   }

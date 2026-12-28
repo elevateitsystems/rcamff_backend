@@ -54,6 +54,31 @@ describe('validateEnv', () => {
     ]);
   });
 
+  it('allows the site with and without www', () => {
+    expect(validateEnv(prod).corsOrigins).toEqual([
+      'https://example.com',
+      'https://www.example.com',
+    ]);
+    expect(
+      validateEnv({ ...prod, CLIENT_APP_URL: 'https://www.example.com' })
+        .corsOrigins,
+    ).toEqual(['https://www.example.com', 'https://example.com']);
+    expect(
+      validateEnv({ ...base, CLIENT_APP_URL: 'http://10.0.0.5:3000' })
+        .corsOrigins,
+    ).toEqual(['http://10.0.0.5:3000']);
+  });
+
+  it('shows reset links in responses only on a local development setup', () => {
+    expect(validateEnv(base).exposeResetLinks).toBe(true);
+    expect(validateEnv(prod).exposeResetLinks).toBe(false);
+    // A server where APP_ENV was forgotten.
+    expect(
+      validateEnv({ ...base, CLIENT_APP_URL: 'https://example.com' })
+        .exposeResetLinks,
+    ).toBe(false);
+  });
+
   it('disables swagger in production', () => {
     const env = validateEnv(prod);
     expect(env).toMatchObject({ isProd: true, swaggerEnabled: false });

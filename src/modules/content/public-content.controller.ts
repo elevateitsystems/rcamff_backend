@@ -29,6 +29,9 @@ import {
   Public,
 } from '../auth/decorators/auth.decorators';
 import { KB_REGIONS, KNOWLEDGE_TYPES } from './content.constants';
+import { RegionListResponse } from './dto/case.dto';
+import { REGION_CHECKLISTS } from './region-checklists';
+import { reportSectionViews } from './region-sections';
 import {
   GlossaryListResponse,
   GlossaryTermDto,
@@ -47,6 +50,27 @@ const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
 @Controller()
 export class PublicContentController {
   constructor(private readonly content: PublicContentService) {}
+
+  @ApiOperation({
+    summary:
+      'R0 · Body regions, with the headings of the six report sections for each',
+    description:
+      'Use it for region filters, the focus-region picker and the admin case form. The section keys are the same for every region; only headings and helper texts change.',
+  })
+  @ApiOkResponse({ type: RegionListResponse })
+  @Public()
+  @Header('Cache-Control', CACHE)
+  @Get('regions')
+  regions(): RegionListResponse {
+    return {
+      regions: Object.entries(REGION_CHECKLISTS).map(([region, c]) => ({
+        region,
+        category: c.category,
+        toolkitId: c.toolkitId,
+        sections: reportSectionViews(region),
+      })),
+    };
+  }
 
   @ApiOperation({
     summary:

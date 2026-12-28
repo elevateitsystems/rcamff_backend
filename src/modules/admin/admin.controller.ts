@@ -26,7 +26,7 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
-import { ApiAdmin, ApiErrors } from '../../common/swagger/api-docs';
+import { ApiAdmin, ApiErrors, OkResponse } from '../../common/swagger/api-docs';
 import type { AuthContext } from '../auth/auth.types';
 import { CurrentAuth, Roles } from '../auth/decorators/auth.decorators';
 import { AdminFacultyService } from './admin-faculty.service';
@@ -108,6 +108,21 @@ export class AdminMembersController {
   @Post()
   create(@CurrentAuth() auth: AuthContext, @Body() dto: CreateAdminDto) {
     return this.members.createAdmin(auth, dto);
+  }
+
+  @ApiOperation({
+    summary: 'UM5 · Resend the set-your-password link (super admin only)',
+    description:
+      'For admins whose link expired or was lost (`canSignIn: false`). Sends a new 72 h link; older links stop working. 409 when the member already has a password or is suspended.',
+  })
+  @ApiOkResponse({ type: OkResponse })
+  @ApiErrors(404, 409)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @HttpCode(HttpStatus.OK)
+  @Post(':id/setup-link')
+  async setupLink(@CurrentAuth() auth: AuthContext, @Param('id') id: string) {
+    await this.members.resendSetupLink(auth, id);
+    return { ok: true };
   }
 
   @ApiOperation({

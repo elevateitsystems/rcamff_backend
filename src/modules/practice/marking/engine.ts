@@ -2,7 +2,9 @@
 // Server copy of the frontend marking engine (`lib/feedback/engine.ts`, engine id `demo-rules-v2`).
 // Deterministic and rule-based. Keep the logic byte-for-byte equivalent to the frontend so marks
 // are identical; only the import/type header below differs. `marking-parity.spec.ts` verifies this.
-// Replace with an AI marker later behind the same FeedbackResult contract.
+// `assessReport` no longer marks student reports: it ignores negation, so a report that denies the
+// diagnosis can score a High Distinction. AI marking lives in `src/ai/`; this file still provides the
+// section metadata, fixed texts and word lists used there and by the coach guide.
 
 /** The marking inputs of a case (all admin-only fields — never sent to students before submission). */
 export interface MarkingCase {
@@ -63,6 +65,8 @@ export interface DomainResult {
   suggestion: string;
   nextStep: string;
   article: string;
+  /** Added by the server's AI marking (regional checklist, advice only). */
+  checklist?: string[];
 }
 
 export interface FeedbackResult {
@@ -136,11 +140,11 @@ const synonyms: Record<string, string[]> = {
   weight: ["weight", "standing", "erect"],
 };
 
-const discouragedTerms = ["shadow", "nothing abnormal", "looks fine", "looks normal", "x-ray is fine", "looks ok", "broken"];
+export const discouragedTerms = ["shadow", "nothing abnormal", "looks fine", "looks normal", "x-ray is fine", "looks ok", "broken"];
 
 const stopwords = new Set(["with", "from", "that", "this", "than", "into", "rather", "used", "noted", "identified", "recognized", "recognised", "indicating", "evaluation", "assessment", "were", "have", "there", "their", "which", "where", "when", "also", "such", "should", "within", "present", "seen", "demonstrated", "visible", "suggested", "level", "other", "degrees"]);
 
-function normalise(text: string) {
+export function normalise(text: string) {
   return text.toLowerCase().replace(/[^a-z0-9<>.%\s/-]/g, " ").replace(/\s+/g, " ").trim();
 }
 

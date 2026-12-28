@@ -1,0 +1,628 @@
+[
+  {
+    "id": "elbow-001",
+    "rubric": {
+      "adequacy": {
+        "maxPoints": 10,
+        "keyPoints": [
+          "AP and lateral projections",
+          "true lateral flexed 90 degrees",
+          "adequate exposure"
+        ]
+      },
+      "alignment": {
+        "maxPoints": 15,
+        "keyPoints": [
+          "anterior humeral line capitellum",
+          "radiocapitellar line",
+          "no dislocation"
+        ]
+      },
+      "bones": {
+        "maxPoints": 25,
+        "keyPoints": [
+          "radial head fracture",
+          "cortical step radial neck",
+          "no other fracture"
+        ]
+      },
+      "cartilage": {
+        "maxPoints": 15,
+        "keyPoints": [
+          "joint spaces preserved",
+          "articular surfaces congruent"
+        ]
+      },
+      "softTissues": {
+        "maxPoints": 15,
+        "keyPoints": [
+          "elevated anterior fat pad",
+          "posterior fat pad visible",
+          "joint effusion"
+        ]
+      },
+      "impression": {
+        "maxPoints": 20,
+        "keyPoints": [
+          "radial head fracture",
+          "joint effusion",
+          "non-displaced"
+        ]
+      }
+    },
+    "acceptedTerminology": [
+      "Anterior humeral line",
+      "Radiocapitellar line",
+      "Fat pad sign",
+      "Joint effusion",
+      "Radial head",
+      "Non-displaced"
+    ],
+    "relatedArticles": [
+      "mechanisms-of-injury",
+      "technical-adequacy",
+      "clear-impression"
+    ],
+    "whyItMatters": {
+      "missedFinding": "Overlooking the elevated anterior fat pad and visible posterior fat pad.",
+      "clinicalImpact": "A joint effusion after trauma may be the only sign of an intra-articular fracture. Missing it risks undertreatment and later stiffness.",
+      "remediationTip": "On every elbow lateral, check the fat pads before you conclude there is no fracture."
+    },
+    "goldStandard": {
+      "sections": {
+        "adequacy": "AP and lateral projections of the right elbow. The lateral is a true lateral with the elbow flexed to approximately 90 degrees. Adequate exposure for bone and soft-tissue assessment with no significant rotation.",
+        "alignment": "The anterior humeral line intersects the middle third of the capitellum. The radiocapitellar line passes through the capitellum on both views. No dislocation or subluxation.",
+        "bones": "Subtle cortical step and lucent line at the radial head–neck junction, in keeping with a non-displaced radial head fracture. No other fracture is identified. Normal bone density.",
+        "cartilage": "Joint spaces are preserved and the articular surfaces are congruent.",
+        "softTissues": "The anterior fat pad is elevated (sail sign) and a posterior fat pad is visible, indicating a joint effusion. Mild lateral soft-tissue swelling.",
+        "impression": "Non-displaced radial head fracture with an associated elbow joint effusion. Alignment is maintained."
+      },
+      "author": "WriteXrayReports demo reference report (sample content — pending clinical review)"
+    }
+  },
+  {
+    "id": "knee-002",
+    "rubric": {
+      "adequacy": {
+        "maxPoints": 10,
+        "keyPoints": [
+          "weight-bearing AP and lateral",
+          "adequate positioning exposure"
+        ]
+      },
+      "alignment": {
+        "maxPoints": 15,
+        "keyPoints": [
+          "varus alignment",
+          "no subluxation"
+        ]
+      },
+      "bones": {
+        "maxPoints": 25,
+        "keyPoints": [
+          "marginal osteophytes",
+          "subchondral sclerosis",
+          "no fracture"
+        ]
+      },
+      "cartilage": {
+        "maxPoints": 15,
+        "keyPoints": [
+          "medial joint space narrowing",
+          "lateral compartment preserved"
+        ]
+      },
+      "softTissues": {
+        "maxPoints": 15,
+        "keyPoints": [
+          "no joint effusion",
+          "no soft tissue calcification"
+        ]
+      },
+      "impression": {
+        "maxPoints": 20,
+        "keyPoints": [
+          "medial compartment osteoarthritis",
+          "no acute bony abnormality"
+        ]
+      }
+    },
+    "acceptedTerminology": [
+      "Joint space narrowing",
+      "Osteophyte",
+      "Subchondral sclerosis",
+      "Varus",
+      "Suprapatellar effusion",
+      "Tibiofemoral compartment"
+    ],
+    "relatedArticles": [
+      "technical-adequacy",
+      "precise-language",
+      "clear-impression"
+    ],
+    "whyItMatters": {
+      "missedFinding": "Describing 'arthritis' without stating which compartment is affected.",
+      "clinicalImpact": "The distribution of joint space loss guides conservative management and surgical planning, such as unicompartmental versus total knee replacement.",
+      "remediationTip": "Always report the medial, lateral and patellofemoral compartments separately."
+    },
+    "goldStandard": {
+      "sections": {
+        "adequacy": "Weight-bearing AP and lateral projections of the left knee. Adequate positioning and exposure; the patella is projected over the distal femur on the AP.",
+        "alignment": "Mild varus alignment. No subluxation. Patellar position is normal on the lateral projection.",
+        "bones": "Marginal osteophytes at the medial tibiofemoral compartment and the patellofemoral joint. Subchondral sclerosis of the medial tibial plateau. No fracture. Bone density appropriate for age.",
+        "cartilage": "Moderate joint space narrowing of the medial tibiofemoral compartment. The lateral compartment is relatively preserved.",
+        "softTissues": "No significant suprapatellar joint effusion. No soft-tissue calcification.",
+        "impression": "Moderate medial compartment osteoarthritis with mild varus alignment. No acute bony abnormality."
+      },
+      "author": "WriteXrayReports demo reference report (sample content — pending clinical review)"
+    }
+  },
+  {
+    "id": "wrist-003",
+    "rubric": {
+      "adequacy": {
+        "maxPoints": 10,
+        "keyPoints": [
+          "PA and lateral projections",
+          "adequate positioning"
+        ]
+      },
+      "alignment": {
+        "maxPoints": 15,
+        "keyPoints": [
+          "dorsal angulation",
+          "dorsal displacement",
+          "carpal alignment maintained"
+        ]
+      },
+      "bones": {
+        "maxPoints": 25,
+        "keyPoints": [
+          "distal radius fracture",
+          "extra-articular metaphysis",
+          "ulnar styloid fracture"
+        ]
+      },
+      "cartilage": {
+        "maxPoints": 15,
+        "keyPoints": [
+          "radiocarpal joint not involved",
+          "distal radioulnar joint"
+        ]
+      },
+      "softTissues": {
+        "maxPoints": 15,
+        "keyPoints": [
+          "dorsal soft tissue swelling",
+          "pronator quadratus fat"
+        ]
+      },
+      "impression": {
+        "maxPoints": 20,
+        "keyPoints": [
+          "Colles fracture",
+          "ulnar styloid",
+          "orthopaedic review"
+        ]
+      }
+    },
+    "acceptedTerminology": [
+      "Extra-articular",
+      "Distal radial metaphysis",
+      "Dorsal angulation",
+      "Dorsal displacement",
+      "Ulnar styloid",
+      "Radial inclination"
+    ],
+    "relatedArticles": [
+      "mechanisms-of-injury",
+      "precise-language",
+      "clear-impression"
+    ],
+    "whyItMatters": {
+      "missedFinding": "Not reporting the ulnar styloid avulsion or the direction of angulation.",
+      "clinicalImpact": "Direction of displacement determines reduction technique, and associated ulnar-sided injuries can cause chronic instability.",
+      "remediationTip": "Use the lateral to define tilt, then deliberately search the ulna once you've found the radial fracture."
+    },
+    "goldStandard": {
+      "sections": {
+        "adequacy": "PA and lateral projections of the right wrist. Adequate positioning and exposure.",
+        "alignment": "Dorsal angulation and dorsal displacement of the distal fracture fragment with reduced radial inclination. Carpal alignment is maintained with no scapholunate widening.",
+        "bones": "Transverse extra-articular fracture of the distal radial metaphysis approximately 1.5 cm proximal to the articular surface. Associated avulsion fracture of the ulnar styloid. Generalised osteopenia.",
+        "cartilage": "The radiocarpal articular surface is not involved. The distal radioulnar joint is congruent.",
+        "softTissues": "Dorsal soft-tissue swelling with displacement of the pronator quadratus fat plane.",
+        "impression": "Dorsally angulated and displaced extra-articular distal radius fracture (Colles' type) with an ulnar styloid avulsion. Orthopaedic review is recommended."
+      },
+      "author": "WriteXrayReports demo reference report (sample content — pending clinical review)"
+    }
+  },
+  {
+    "id": "chest-004",
+    "rubric": {
+      "adequacy": {
+        "maxPoints": 10,
+        "keyPoints": [
+          "PA and lateral erect",
+          "adequate inspiration",
+          "not rotated"
+        ]
+      },
+      "alignment": {
+        "maxPoints": 15,
+        "keyPoints": [
+          "trachea central",
+          "mediastinum not displaced"
+        ]
+      },
+      "bones": {
+        "maxPoints": 15,
+        "keyPoints": [
+          "no rib fracture",
+          "osseous structures unremarkable"
+        ]
+      },
+      "cartilage": {
+        "maxPoints": 10,
+        "keyPoints": [
+          "costophrenic angles sharp"
+        ]
+      },
+      "softTissues": {
+        "maxPoints": 30,
+        "keyPoints": [
+          "right mid zone opacity",
+          "air bronchograms",
+          "right heart border obscured",
+          "heart size normal"
+        ]
+      },
+      "impression": {
+        "maxPoints": 20,
+        "keyPoints": [
+          "right middle lobe consolidation",
+          "pneumonia",
+          "follow-up radiograph"
+        ]
+      }
+    },
+    "acceptedTerminology": [
+      "Airspace opacity",
+      "Air bronchograms",
+      "Silhouette sign",
+      "Consolidation",
+      "Costophrenic angle",
+      "Cardiothoracic ratio"
+    ],
+    "relatedArticles": [
+      "silhouette-sign",
+      "airspace-opacity",
+      "systematic-chest-review"
+    ],
+    "whyItMatters": {
+      "missedFinding": "Not using the silhouette sign to localise the opacity.",
+      "clinicalImpact": "Correct localisation guides follow-up and helps distinguish middle lobe from lower lobe disease.",
+      "remediationTip": "Loss of the right heart border points to the right middle lobe; loss of the right hemidiaphragm points to the right lower lobe."
+    },
+    "goldStandard": {
+      "sections": {
+        "adequacy": "Erect PA and lateral chest radiographs. Adequate inspiration with ten posterior ribs visible. Not rotated. Adequate exposure.",
+        "alignment": "The trachea is central and the mediastinum is not displaced. No evidence of volume loss.",
+        "bones": "No rib fracture or focal bony lesion. The visualised osseous structures are unremarkable.",
+        "cartilage": "The costophrenic angles are sharp. The visualised shoulder joints are unremarkable.",
+        "softTissues": "Focal airspace opacity in the right mid zone with air bronchograms, obscuring the right heart border (positive silhouette sign). The left lung is clear. Heart size is normal. No pleural effusion or pneumothorax.",
+        "impression": "Right middle lobe consolidation, in keeping with pneumonia in this clinical context. A follow-up radiograph after treatment is recommended to confirm resolution."
+      },
+      "author": "WriteXrayReports demo reference report (sample content — pending clinical review)"
+    }
+  },
+  {
+    "id": "ankle-005",
+    "rubric": {
+      "adequacy": {
+        "maxPoints": 10,
+        "keyPoints": [
+          "AP mortise lateral projections",
+          "adequate positioning"
+        ]
+      },
+      "alignment": {
+        "maxPoints": 20,
+        "keyPoints": [
+          "mortise congruent",
+          "no talar shift",
+          "medial clear space normal"
+        ]
+      },
+      "bones": {
+        "maxPoints": 25,
+        "keyPoints": [
+          "distal fibula fracture",
+          "level of syndesmosis Weber",
+          "medial malleolus intact"
+        ]
+      },
+      "cartilage": {
+        "maxPoints": 10,
+        "keyPoints": [
+          "tibiotalar joint space uniform",
+          "talar dome intact"
+        ]
+      },
+      "softTissues": {
+        "maxPoints": 15,
+        "keyPoints": [
+          "lateral soft tissue swelling",
+          "joint effusion"
+        ]
+      },
+      "impression": {
+        "maxPoints": 20,
+        "keyPoints": [
+          "Weber fibular fracture",
+          "mortise congruent",
+          "stability assessment"
+        ]
+      }
+    },
+    "acceptedTerminology": [
+      "Ankle mortise",
+      "Medial clear space",
+      "Syndesmosis",
+      "Weber classification",
+      "Talar shift",
+      "Lateral malleolus"
+    ],
+    "relatedArticles": [
+      "mechanisms-of-injury",
+      "technical-adequacy",
+      "clear-impression"
+    ],
+    "whyItMatters": {
+      "missedFinding": "Not commenting on the mortise or medial clear space.",
+      "clinicalImpact": "A widened medial clear space suggests deltoid ligament injury and an unstable ankle that may need surgical fixation.",
+      "remediationTip": "Whenever you find a fibular fracture, check the medial side of the ankle for the other half of the ring injury."
+    },
+    "goldStandard": {
+      "sections": {
+        "adequacy": "AP, mortise and lateral projections of the left ankle. Adequate positioning; the mortise projection demonstrates the joint space clearly. Adequate exposure.",
+        "alignment": "The ankle mortise is congruent with no talar shift. The medial clear space is normal. Tibiofibular overlap is preserved.",
+        "bones": "Oblique fracture of the distal fibula at the level of the syndesmosis (Weber B), minimally displaced. The medial and posterior malleoli are intact. The talar dome is intact.",
+        "cartilage": "The tibiotalar joint space is uniform. No osteochondral lesion of the talar dome.",
+        "softTissues": "Lateral soft-tissue swelling over the lateral malleolus. Small ankle joint effusion.",
+        "impression": "Minimally displaced Weber B distal fibular fracture with a congruent mortise. Recommend clinical or weight-bearing assessment of stability."
+      },
+      "author": "WriteXrayReports demo reference report (sample content — pending clinical review)"
+    }
+  },
+  {
+    "id": "shoulder-006",
+    "rubric": {
+      "adequacy": {
+        "maxPoints": 10,
+        "keyPoints": [
+          "AP and scapular Y projections",
+          "diagnostic exposure"
+        ]
+      },
+      "alignment": {
+        "maxPoints": 25,
+        "keyPoints": [
+          "anterior glenohumeral dislocation",
+          "humeral head anterior inferior",
+          "acromioclavicular joint aligned"
+        ]
+      },
+      "bones": {
+        "maxPoints": 20,
+        "keyPoints": [
+          "Hill-Sachs lesion",
+          "no glenoid rim fracture"
+        ]
+      },
+      "cartilage": {
+        "maxPoints": 10,
+        "keyPoints": [
+          "glenohumeral joint incongruent",
+          "acromioclavicular joint normal"
+        ]
+      },
+      "softTissues": {
+        "maxPoints": 15,
+        "keyPoints": [
+          "soft tissue swelling",
+          "lung apex clear"
+        ]
+      },
+      "impression": {
+        "maxPoints": 20,
+        "keyPoints": [
+          "anterior dislocation",
+          "Hill-Sachs",
+          "post-reduction radiographs"
+        ]
+      }
+    },
+    "acceptedTerminology": [
+      "Glenohumeral joint",
+      "Anterior dislocation",
+      "Hill-Sachs lesion",
+      "Bankart lesion",
+      "Scapular Y projection",
+      "Subcoracoid"
+    ],
+    "relatedArticles": [
+      "mechanisms-of-injury",
+      "technical-adequacy",
+      "clear-impression"
+    ],
+    "whyItMatters": {
+      "missedFinding": "Missing the Hill-Sachs or glenoid rim injury after recognising the dislocation.",
+      "clinicalImpact": "Associated bony injuries increase the risk of recurrent instability and can change surgical management.",
+      "remediationTip": "Satisfaction of search: after finding the dislocation, always look for the associated fracture."
+    },
+    "goldStandard": {
+      "sections": {
+        "adequacy": "AP and scapular Y projections of the right shoulder. Positioning is limited by pain but the study is diagnostic. Adequate exposure.",
+        "alignment": "The humeral head lies anterior and inferior to the glenoid, in a subcoracoid position on the AP, and anterior to the glenoid on the scapular Y projection: anterior glenohumeral dislocation. The acromioclavicular joint is aligned.",
+        "bones": "Wedge-shaped impaction defect of the posterolateral humeral head (Hill-Sachs lesion). No glenoid rim fracture identified. No proximal humeral shaft fracture.",
+        "cartilage": "The glenohumeral joint is incongruent due to the dislocation. The acromioclavicular joint space is normal.",
+        "softTissues": "Soft-tissue swelling around the shoulder. The visualised lung apex is clear.",
+        "impression": "Anterior glenohumeral dislocation with a Hill-Sachs lesion. Post-reduction radiographs are recommended."
+      },
+      "author": "WriteXrayReports demo reference report (sample content — pending clinical review)"
+    }
+  },
+  {
+    "id": "chest-007",
+    "rubric": {
+      "adequacy": {
+        "maxPoints": 10,
+        "keyPoints": [
+          "erect PA chest",
+          "adequate inspiration not rotated"
+        ]
+      },
+      "alignment": {
+        "maxPoints": 15,
+        "keyPoints": [
+          "trachea central",
+          "no mediastinal shift"
+        ]
+      },
+      "bones": {
+        "maxPoints": 10,
+        "keyPoints": [
+          "no rib fracture"
+        ]
+      },
+      "cartilage": {
+        "maxPoints": 10,
+        "keyPoints": [
+          "costophrenic angles sharp",
+          "no pleural effusion"
+        ]
+      },
+      "softTissues": {
+        "maxPoints": 30,
+        "keyPoints": [
+          "visceral pleural line",
+          "absent lung markings",
+          "no subcutaneous emphysema"
+        ]
+      },
+      "impression": {
+        "maxPoints": 25,
+        "keyPoints": [
+          "left pneumothorax",
+          "no tension",
+          "urgent clinical review"
+        ]
+      }
+    },
+    "acceptedTerminology": [
+      "Visceral pleural line",
+      "Pneumothorax",
+      "Mediastinal shift",
+      "Tension",
+      "Subcutaneous emphysema",
+      "Lung markings"
+    ],
+    "relatedArticles": [
+      "systematic-chest-review",
+      "clear-impression",
+      "technical-adequacy"
+    ],
+    "whyItMatters": {
+      "missedFinding": "Not tracing lung markings to the periphery at the apex.",
+      "clinicalImpact": "An unrecognised pneumothorax can enlarge and progress to tension, a life-threatening emergency.",
+      "remediationTip": "Always check the apices and lateral costophrenic regions for a visceral pleural line."
+    },
+    "goldStandard": {
+      "sections": {
+        "adequacy": "Single erect PA chest radiograph. Adequate inspiration, not rotated and adequately exposed.",
+        "alignment": "The trachea is central with no mediastinal shift to suggest tension.",
+        "bones": "No rib fracture. The visualised osseous structures are unremarkable.",
+        "cartilage": "The costophrenic angles are sharp with no pleural effusion.",
+        "softTissues": "A visible left visceral pleural line with absent lung markings peripherally, measuring approximately 3 cm at the apex, in keeping with a left pneumothorax. The right lung is clear. Heart size is normal. No subcutaneous emphysema.",
+        "impression": "Large left pneumothorax without radiographic signs of tension. Urgent clinical review is recommended."
+      },
+      "author": "WriteXrayReports demo reference report (sample content — pending clinical review)"
+    }
+  },
+  {
+    "id": "knee-008",
+    "rubric": {
+      "adequacy": {
+        "maxPoints": 10,
+        "keyPoints": [
+          "horizontal beam lateral",
+          "single view limited"
+        ]
+      },
+      "alignment": {
+        "maxPoints": 10,
+        "keyPoints": [
+          "patellofemoral alignment maintained",
+          "no subluxation"
+        ]
+      },
+      "bones": {
+        "maxPoints": 25,
+        "keyPoints": [
+          "tibial plateau fracture",
+          "cortical irregularity"
+        ]
+      },
+      "cartilage": {
+        "maxPoints": 10,
+        "keyPoints": [
+          "joint space assessment limited"
+        ]
+      },
+      "softTissues": {
+        "maxPoints": 25,
+        "keyPoints": [
+          "fat-fluid level",
+          "suprapatellar lipohaemarthrosis"
+        ]
+      },
+      "impression": {
+        "maxPoints": 20,
+        "keyPoints": [
+          "lipohaemarthrosis",
+          "intra-articular fracture",
+          "CT recommended"
+        ]
+      }
+    },
+    "acceptedTerminology": [
+      "Horizontal-beam lateral",
+      "Lipohaemarthrosis",
+      "Fat-fluid level",
+      "Suprapatellar bursa",
+      "Tibial plateau",
+      "Intra-articular"
+    ],
+    "relatedArticles": [
+      "mechanisms-of-injury",
+      "technical-adequacy",
+      "clear-impression"
+    ],
+    "whyItMatters": {
+      "missedFinding": "Missing the fat-fluid level in the suprapatellar bursa.",
+      "clinicalImpact": "A lipohaemarthrosis implies an intra-articular fracture even when the fracture itself is occult on radiographs.",
+      "remediationTip": "On every horizontal-beam lateral, look for a fat-fluid level before concluding there is no fracture."
+    },
+    "goldStandard": {
+      "sections": {
+        "adequacy": "Single horizontal-beam (cross-table) lateral projection of the right knee. Adequate exposure. Assessment is limited by the single view; AP and oblique projections would complete the series.",
+        "alignment": "Patellofemoral alignment is maintained. No tibiofemoral subluxation.",
+        "bones": "Subtle cortical irregularity of the anterior tibial plateau, suspicious for a tibial plateau fracture.",
+        "cartilage": "Joint space assessment is limited on this single projection.",
+        "softTissues": "A fat-fluid level within the suprapatellar bursa, in keeping with a lipohaemarthrosis.",
+        "impression": "Lipohaemarthrosis indicating an intra-articular fracture, with a subtle tibial plateau fracture suspected. CT is recommended for characterisation."
+      },
+      "author": "WriteXrayReports demo reference report (sample content — pending clinical review)"
+    }
+  }
+]

@@ -86,6 +86,8 @@ export class DomainResultView {
   nextStep!: string;
   /** Knowledge Base slug. */
   article!: string;
+  /** The regional reporting checklist for this section. Advice only, never scored. Missing on reports marked before 28 Dec 2026. */
+  checklist?: string[];
 }
 
 export class WhyItMattersView {
@@ -96,7 +98,7 @@ export class WhyItMattersView {
 
 /** `FeedbackResult` — rendered as-is by the feedback page. */
 export class FeedbackView {
-  /** @example demo-rules-v2 */
+  /** @example ai-rubric-v2 */
   engine!: string;
   /** 0–100. @example 72 */
   score!: number;
@@ -146,7 +148,7 @@ export class ReportView {
   submittedAt!: string;
   timedOut!: boolean;
   feedback!: FeedbackView;
-  /** Only on GET /me/reports/{id} (owner). */
+  /** On POST /me/reports/coach and GET /me/reports/{id} (owner). */
   @ApiPropertyOptional({ type: GoldStandardView })
   goldStandard?: GoldStandardView;
 }

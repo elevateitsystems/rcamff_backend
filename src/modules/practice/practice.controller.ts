@@ -113,22 +113,24 @@ export class PracticeController {
   @ApiTags('Reports')
   @ApiOperation({
     summary:
-      'R1 · Submit a Coach report → marked on the server → stored (draft deleted)',
+      'R1 · Submit a Coach report → marked by AI → stored (draft deleted)',
     description:
-      'Idempotent: re-submitting the same `draftId` (or `Idempotency-Key`) returns the existing report with 200. ' +
+      'Marked by AI against the case rubric; the score is calculated on the server. The reply can take up to about 80 seconds and includes the Gold Standard. ' +
+      'If marking fails: 503 `MARKING_UNAVAILABLE`, no report is created and the draft is kept — submit again. ' +
+      'Idempotent: re-submitting the same `draftId` or `Idempotency-Key` returns the existing report with 200. ' +
       'Blocked with 403 `CASE_LOCKED` or 422 `COACH_LIMIT_REACHED` (free users get one Coach submission per free case).',
   })
   @ApiHeader({
     name: 'Idempotency-Key',
     required: false,
-    description: 'Used when no draftId is sent',
+    description: 'A repeat with the same key returns the existing report',
   })
   @ApiCreatedResponse({ type: ReportView })
   @ApiOkResponse({
     type: ReportView,
     description: 'Already submitted (idempotent repeat)',
   })
-  @ApiErrors(400, 404, 422)
+  @ApiErrors(400, 404, 422, 503)
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @Post('reports/coach')
   async submitCoach(
@@ -202,7 +204,8 @@ export class PracticeController {
 
   @ApiTags('Examiner attempts')
   @ApiOperation({
-    summary: 'E2 · Your attempts (expired ones are auto-submitted first)',
+    summary:
+      'E2 · Your attempts (expired ones are marked in the background and stay `active` until then)',
   })
   @ApiOkResponse({ type: AttemptListResponse })
   @Get('exam-attempts')
@@ -242,10 +245,11 @@ export class PracticeController {
     summary: 'E5 · Submit for marking',
     description:
       'Manual submit needs a clinical impression. After the deadline + grace only the last autosave counts and the report is marked as timed out. ' +
+      'Marked by AI; the reply can take up to about 80 seconds. If marking fails: 503 `MARKING_UNAVAILABLE`, the attempt and its text are kept and submitting again uses no extra token. ' +
       'Idempotent: an already-submitted attempt returns its existing report.',
   })
   @ApiOkResponse({ type: SubmitAttemptResponse })
-  @ApiErrors(400, 404)
+  @ApiErrors(400, 404, 503)
   @HttpCode(HttpStatus.OK)
   @Post('exam-attempts/:id/submit')
   submitAttempt(

@@ -1,13 +1,9 @@
+import { REGION_CHECKLISTS, type CaseRegion } from './region-checklists';
+
 /** Allowed values for content fields (mirror the frontend types and admin forms). */
 
-export const CASE_REGIONS = [
-  'Elbow',
-  'Knee',
-  'Wrist',
-  'Chest',
-  'Ankle',
-  'Shoulder',
-] as const;
+/** Every region with a reporting checklist, grouped by category. Listed for the UI by GET /regions. */
+export const CASE_REGIONS = Object.keys(REGION_CHECKLISTS) as CaseRegion[];
 export const DIFFICULTIES = ['Beginner', 'Intermediate', 'Advanced'] as const;
 export const CASE_ACCESS = ['free', 'premium'] as const;
 export const TARGET_PROFESSIONS = [

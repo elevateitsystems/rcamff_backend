@@ -1,3 +1,5 @@
+import { CASE_REGIONS } from '../content/content.constants';
+
 /**
  * Option lists used by the sign-up and profile forms.
  * Mirrors the frontend (`lib/institutions.ts`, `SignupForm.tsx`, `lib/demo-data.ts`);
@@ -68,11 +70,5 @@ export const EXPERIENCE_RANGES: readonly string[] = [
   '20+ years',
 ];
 
-export const BODY_REGIONS: readonly string[] = [
-  'Elbow',
-  'Knee',
-  'Wrist',
-  'Chest',
-  'Ankle',
-  'Shoulder',
-];
+/** Focus regions a student can choose: the same list as case regions. */
+export const BODY_REGIONS: readonly string[] = CASE_REGIONS;

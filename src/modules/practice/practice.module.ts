@@ -1,5 +1,6 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
+import { AiModule } from '../../ai/ai.module';
 import {
   AttemptExpiryProcessor,
   AttemptExpiryScheduler,
@@ -10,7 +11,7 @@ import { PracticeController } from './practice.controller';
 import { ReportsService } from './reports.service';
 
 @Module({
-  imports: [BullModule.registerQueue({ name: EXAM_EXPIRY_QUEUE })],
+  imports: [AiModule, BullModule.registerQueue({ name: EXAM_EXPIRY_QUEUE })],
   controllers: [PracticeController],
   providers: [
     DraftsService,
