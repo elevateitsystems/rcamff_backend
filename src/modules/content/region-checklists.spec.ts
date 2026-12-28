@@ -127,4 +127,24 @@ describe('coach guide with regional checklists', () => {
       checklistFor('Trauma Series', 'bones'),
     );
   });
+
+  it('recommend chest articles only on a chest, and only articles that exist', () => {
+    const regions = new Map(
+      seed<{ slug: string; region: string }>('kb-articles').map((a) => [
+        a.slug,
+        a.region,
+      ]),
+    );
+    for (const region of CASE_REGIONS)
+      for (const { article } of reportSections(region)) {
+        expect(regions.has(article)).toBe(true);
+        if (region !== 'Chest') expect(regions.get(article)).not.toBe('Chest');
+      }
+    expect(sectionInfo('Chest', 'softTissues').article).toBe(
+      'airspace-opacity',
+    );
+    expect(sectionInfo('Lumbar Spine', 'alignment').article).toBe(
+      'normal-spinal-alignment',
+    );
+  });
 });
