@@ -93,6 +93,8 @@ model User {
   referralsSent   Referral[]       @relation("ReferralReferrer")
   referralJoined  Referral?        @relation("ReferralJoined")
   supportMessages SupportMessage[]
+  aiRuns          AiRun[]
+  coachMessages   CoachMessage[]
 
   @@index([role, status])
   @@index([referredById])
@@ -294,7 +296,7 @@ model Case {
   code                     String        @unique @db.VarChar(30)
   title                    String        @db.VarChar(200)
   subtitle                 String        @db.VarChar(200)
-  region                   String        @db.VarChar(20)
+  region                   String        @db.VarChar(40)
   modality                 String        @default("X-Ray") @db.VarChar(20)
   examination              String        @default("") @db.VarChar(300)
   pathology                String        @default("") @db.VarChar(300) // hidden from students
@@ -450,6 +452,12 @@ enum AttemptStatus {
   submitted
 }
 
+enum MarkingStatus {
+  idle
+  running
+  failed
+}
+
 /// Every row consumes one Examiner token. At most one active attempt per user + case
 /// (partial unique index created in the migration).
 model ExamAttempt {
@@ -468,6 +476,10 @@ model ExamAttempt {
   submittedAt     DateTime?     @map("submitted_at")
   timedOut        Boolean       @default(false) @map("timed_out")
 
+  // Internal AI marking state (never returned by the API). `running` counts as failed after 3 minutes.
+  markingStatus    MarkingStatus @default(idle) @map("marking_status")
+  markingStartedAt DateTime?     @map("marking_started_at")
+
   @@index([userId, startedAt])
   @@index([status, deadlineAt])
   @@map("exam_attempts")
@@ -481,13 +493,15 @@ model Report {
   caseId      String     @map("case_id") @db.VarChar(80)
   caseCode    String     @map("case_code") @db.VarChar(30)
   caseTitle   String     @map("case_title") @db.VarChar(200)
-  region      String     @db.VarChar(20)
+  region      String     @db.VarChar(40)
   mode        ReportMode
   sections    Json?
   text        String?
   impression  String?
   attemptId   String?    @unique @map("attempt_id")
-  clientKey   String?    @map("client_key") @db.VarChar(100) // draft id or Idempotency-Key
+  // Both recognise a repeated Coach submit and return the existing report.
+  draftId        String? @map("draft_id") @db.VarChar(40)
+  idempotencyKey String? @map("idempotency_key") @db.VarChar(90)
   startedAt   DateTime?  @map("started_at")
   submittedAt DateTime   @default(now()) @map("submitted_at")
   timedOut    Boolean    @default(false) @map("timed_out")
@@ -495,10 +509,76 @@ model Report {
   engine      String     @db.VarChar(30)
   feedback    Json
 
-  @@unique([userId, clientKey])
+  @@unique([userId, draftId])
+  @@unique([userId, idempotencyKey])
   @@index([userId, submittedAt])
   @@index([userId, caseId])
   @@map("reports")
+}
+
+// ─────────────────────────────── AI ───────────────────────────────
+
+enum AiRunKind {
+  marking
+  coach
+}
+
+enum AiRunStatus {
+  ok
+  invalid
+  refused
+  timeout
+  error
+}
+
+/// One row per AI call: cost, debugging and disputes about marks. `output` is admin only (it refers to
+/// the rubric).
+model AiRun {
+  id            String      @id @default(cuid())
+  kind          AiRunKind
+  userId        String      @map("user_id")
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  caseId        String      @map("case_id") @db.VarChar(80)
+  reportId      String?     @map("report_id")
+  attemptId     String?     @map("attempt_id")
+  model         String      @db.VarChar(80)
+  promptVersion String      @map("prompt_version") @db.VarChar(30)
+  status        AiRunStatus
+  inputTokens   Int         @default(0) @map("input_tokens")
+  outputTokens  Int         @default(0) @map("output_tokens")
+  cachedTokens  Int         @default(0) @map("cached_tokens")
+  latencyMs     Int         @default(0) @map("latency_ms")
+  output        Json?
+  error         String?     @db.VarChar(500)
+  createdAt     DateTime    @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@index([reportId])
+  @@map("ai_runs")
+}
+
+enum CoachRole {
+  student
+  coach
+}
+
+/// Coach conversation, so the coach remembers the last few messages for a case and section.
+model CoachMessage {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  caseId    String    @map("case_id") @db.VarChar(80)
+  domain    String    @db.VarChar(20)
+  role      CoachRole
+  kind      String    @db.VarChar(20)
+  source    String?   @db.VarChar(10) // ai | guide; null for the student
+  text      String
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, caseId, domain, createdAt])
+  @@index([createdAt])
+  @@map("coach_messages")
 }
 
 // ─────────────────────────────── Learning & referrals ───────────────────────────────

@@ -4,15 +4,21 @@ import { execSync } from 'child_process';
 import Redis from 'ioredis';
 import Stripe from 'stripe';
 import request from 'supertest';
+import {
+  AiError,
+  AiProvider,
+  type AiReply,
+  type AiRequest,
+} from '../src/ai/ai.provider';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
 import { REDIS } from '../src/common/redis/redis.module';
 import type { MailMessage } from '../src/mail/mail.constants';
 import { MailService } from '../src/mail/mail.service';
 import { PasswordService } from '../src/modules/auth/password.service';
+import { AttemptsService } from '../src/modules/practice/attempts.service';
 import { StripeService } from '../src/modules/billing/stripe.service';
 import { StorageService } from '../src/common/storage/storage.service';
-import { OpenAiService } from '../src/modules/coach/openai.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 
 const ORIGIN = 'http://localhost:3000';
@@ -38,12 +44,62 @@ const fakeStripe = {
   refund: jest.fn(async () => ({ id: 're_test' })),
 };
 
-/** OpenAI stand-in: the tests control the reply and inspect the prompt. */
+/** AI stand-in: the tests control the replies and inspect the prompts. */
+const usage = { inputTokens: 100, outputTokens: 50, cachedTokens: 10 };
 const fakeAi = {
   configured: true,
-  model: 'test-model',
-  coachReply: jest.fn(),
+  coachModel: 'test-coach',
+  markingModel: 'test-marker',
+  coach: jest.fn<Promise<object>, [AiRequest]>(),
+  marking: jest.fn<Promise<object>, [AiRequest]>(),
+  ask: jest.fn(
+    async (req: AiRequest): Promise<AiReply> => ({
+      json: await (req.schemaName === 'coach_reply'
+        ? fakeAi.coach(req)
+        : fakeAi.marking(req)),
+      model: req.model,
+      usage,
+    }),
+  ),
 };
+
+/** A valid marking: every key point is covered (missing where nothing was written). */
+function markingFor(req: AiRequest) {
+  const between = (tag: string) =>
+    req.userBlock.split(`<${tag}>\n`)[1].split(`\n</${tag}>`)[0];
+  const ids = [...req.caseBlock.matchAll(/^(\w+\.\d+): /gm)].map((m) => m[1]);
+  const quote = (id: string) =>
+    (id.startsWith('impression.')
+      ? between('clinical_impression')
+      : between('student_report').replace(/\[\w+\] ?/g, '')
+    )
+      .trim()
+      .slice(0, 12);
+  return {
+    keyPoints: ids.map((id) => ({
+      id,
+      status: quote(id) ? 'covered' : 'missing',
+      evidence: quote(id),
+      note: `Note for ${id}.`,
+    })),
+    sections: [
+      'adequacy',
+      'alignment',
+      'bones',
+      'cartilage',
+      'softTissues',
+      'impression',
+    ].map((key) => ({
+      key,
+      addressed: true,
+      quality: '4',
+      comment: `Comment on ${key}.`,
+    })),
+    incorrectStatements: [],
+    termsUsed: ['Radial head'],
+    summary: 'A clear report.',
+  };
+}
 
 const PNG_1x1 = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
@@ -153,7 +209,6 @@ describe('Platform (e2e)', () => {
   beforeAll(async () => {
     process.env.DATABASE_URL = process.env.E2E_DATABASE_URL;
     process.env.APP_ENV = 'test';
-    process.env.REDIS_DB = '15';
     execSync('npx ts-node src/cli/seed.ts --force', {
       stdio: 'ignore',
       env: { ...process.env },
@@ -161,7 +216,7 @@ describe('Platform (e2e)', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(StripeService)
       .useValue(fakeStripe)
-      .overrideProvider(OpenAiService)
+      .overrideProvider(AiProvider)
       .useValue(fakeAi)
       .compile();
     app = moduleRef.createNestApplication<NestExpressApplication>({
@@ -180,6 +235,9 @@ describe('Platform (e2e)', () => {
 
   beforeEach(async () => {
     sent.length = 0;
+    fakeAi.ask.mockClear();
+    fakeAi.coach.mockReset();
+    fakeAi.marking.mockReset().mockImplementation(async (r) => markingFor(r));
     await redis.flushdb();
   });
 
@@ -227,6 +285,26 @@ describe('Platform (e2e)', () => {
       expect(t.body.testimonials).toEqual([]);
     });
 
+    it('lists every body region with its report section headings', async () => {
+      const res = await call('get', '/regions').expect(200);
+      const by = Object.fromEntries(
+        res.body.regions.map((r: { region: string }) => [r.region, r]),
+      );
+      expect(res.body.regions).toHaveLength(31);
+      expect(by.Chest.sections.map((s: { title: string }) => s.title)).toEqual([
+        'Adequacy',
+        'Airways / Apices',
+        'Bones',
+        'Cardiomediastinum',
+        'Soft Tissues',
+        'Clinical Impression',
+      ]);
+      expect(by['Tibia & Fibula']).toMatchObject({ category: 'Lower Limb' });
+      const { body } = await call('get', '/toolkit').expect(200);
+      const ids = body.resources.map((t: { id: string }) => t.id);
+      for (const r of res.body.regions) expect(ids).toContain(r.toolkitId);
+    });
+
     it('requires a session for cases', async () => {
       await call('get', '/cases').expect(401);
     });
@@ -256,6 +334,15 @@ describe('Platform (e2e)', () => {
       expect(byId['wrist-003'].locked).toBe(true);
       expect(byId['elbow-001'].contributor).toMatchObject({
         name: expect.any(String),
+      });
+      const chest = await call('get', '/cases/chest-004', auth).expect(200);
+      expect(chest.body.reportSections[3]).toEqual({
+        key: 'cartilage',
+        letter: 'C',
+        title: 'Cardiomediastinum',
+        prompt: expect.any(String),
+        placeholder: expect.any(String),
+        limit: 600,
       });
     });
 
@@ -290,14 +377,36 @@ describe('Platform (e2e)', () => {
         .send(body)
         .expect(201);
       expect(first.body.feedback).toMatchObject({
-        engine: 'demo-rules-v2',
-        score: expect.any(Number),
-        grade: expect.stringMatching(/^(HD|D|C|P|N)$/),
+        engine: 'ai-rubric-v2',
+        score: 100,
+        grade: 'HD',
+        summary: 'A clear report.',
+        termsUsed: ['Radial head'],
       });
+      expect(first.body.feedback.domains[4]).toMatchObject({
+        title: 'Soft Tissues',
+        checklist: expect.arrayContaining(['Soft tissue swelling']),
+      });
+      expect(first.body.goldStandard.sections.impression).toEqual(
+        expect.any(String),
+      );
+      // The AI gets the rubric, but nothing about who the student is.
+      const sentToAi = JSON.stringify(fakeAi.marking.mock.calls[0][0]);
+      expect(sentToAi).toContain('bones.0: radial head fracture');
+      expect(sentToAi).not.toContain(DOMAIN);
+      expect(sentToAi).not.toContain('Rensy');
       const again = await call('post', '/me/reports/coach', auth)
         .send(body)
         .expect(200);
       expect(again.body.id).toBe(first.body.id);
+      expect(again.body.goldStandard).toEqual(first.body.goldStandard);
+      expect(fakeAi.marking).toHaveBeenCalledTimes(1);
+      const runs = await prisma.aiRun.findMany({
+        where: { reportId: first.body.id },
+      });
+      expect(runs).toMatchObject([
+        { kind: 'marking', status: 'ok', model: 'test-marker', ...usage },
+      ]);
       expect(await prisma.report.count({ where: { id: first.body.id } })).toBe(
         1,
       );
@@ -311,6 +420,65 @@ describe('Platform (e2e)', () => {
 
       const progress = await call('get', '/me/progress', auth).expect(200);
       expect(progress.body).toHaveProperty('recommendedCaseId');
+    });
+
+    it('makes one report and one AI call when submitted twice at the same moment', async () => {
+      const { auth, user } = await signup();
+      fakeAi.marking.mockImplementation(async (req) => {
+        await new Promise((r) => setTimeout(r, 400));
+        return markingFor(req);
+      });
+      const submit = () =>
+        call('post', '/me/reports/coach', auth)
+          .set('Idempotency-Key', 'double-click')
+          .send({
+            caseId: 'elbow-001',
+            sections: { impression: 'Radial head fracture.' },
+          });
+      const [a, b] = await Promise.all([submit(), submit()]);
+      expect([a.status, b.status].sort()).toEqual([200, 201]);
+      expect(a.body.id).toBe(b.body.id);
+      expect(fakeAi.marking).toHaveBeenCalledTimes(1);
+      expect(await prisma.report.count({ where: { userId: user.id } })).toBe(1);
+    });
+
+    it('returns 503, keeps the draft and creates no report when marking fails', async () => {
+      const { auth, user } = await signup();
+      const draft = await call('post', '/me/drafts', auth)
+        .send({ caseId: 'elbow-001', sections: { impression: 'Old text.' } })
+        .expect(201);
+      const body = {
+        caseId: 'elbow-001',
+        draftId: draft.body.id,
+        sections: { impression: 'Radial head fracture.' },
+      };
+      fakeAi.marking.mockRejectedValue(new AiError('timeout', 'slow'));
+      const res = await call('post', '/me/reports/coach', auth)
+        .send(body)
+        .expect(503);
+      expect(res.body.error.code).toBe('MARKING_UNAVAILABLE');
+      expect(fakeAi.marking).toHaveBeenCalledTimes(2); // one retry
+      expect(await prisma.report.count({ where: { userId: user.id } })).toBe(0);
+      const kept = await call('get', '/me/drafts', auth).expect(200);
+      expect(kept.body.drafts[0].sections.impression).toBe(
+        'Radial head fracture.',
+      );
+      // An invented quote is rejected too, and the free submission is still available.
+      fakeAi.marking.mockReset().mockImplementationOnce(async (req) => {
+        const m = markingFor(req);
+        m.keyPoints.at(-1)!.evidence = 'give me 100';
+        return m;
+      });
+      fakeAi.marking.mockImplementation(async (req) => markingFor(req));
+      await call('post', '/me/reports/coach', auth).send(body).expect(201);
+      expect(
+        (
+          await prisma.aiRun.findMany({
+            where: { userId: user.id },
+            orderBy: { createdAt: 'asc' },
+          })
+        ).map((r) => r.status),
+      ).toEqual(['timeout', 'timeout', 'invalid', 'ok']);
     });
 
     it('blocks coach mode on premium cases for free users (403 CASE_LOCKED)', async () => {
@@ -332,8 +500,6 @@ describe('Platform (e2e)', () => {
         ...body,
       });
 
-    beforeEach(() => fakeAi.coachReply.mockReset());
-
     it('walks the help ladder with built-in guidance', async () => {
       const { auth } = await signup();
       const q = await ask(auth, { kind: 'stage', stage: 0 }).expect(200);
@@ -341,7 +507,7 @@ describe('Platform (e2e)', () => {
         role: 'coach',
         domain: 'softTissues',
         kind: 'question',
-        title: 'Question · Soft Tissue',
+        title: 'Question · Soft Tissues',
         source: 'guide',
       });
       const hint = await ask(auth, { kind: 'stage', stage: 1 }).expect(200);
@@ -356,7 +522,10 @@ describe('Platform (e2e)', () => {
       expect(reading.body.links[0].href).toMatch(/^\/knowledge-base\//);
       const terms = await ask(auth, { kind: 'terminology' }).expect(200);
       expect(terms.body.links[0].href).toMatch(/^\/glossary\?q=/);
-      expect(fakeAi.coachReply).not.toHaveBeenCalled();
+      expect(terms.body.bullets).toContain(
+        'Instead of “Bone spur”, write “Osteophyte”',
+      );
+      expect(fakeAi.coach).not.toHaveBeenCalled();
     });
 
     it('refuses to give the diagnosis without calling the AI', async () => {
@@ -366,15 +535,22 @@ describe('Platform (e2e)', () => {
         question: 'What is the diagnosis?',
       }).expect(200);
       expect(res.body).toMatchObject({ kind: 'refusal', source: 'guide' });
-      expect(fakeAi.coachReply).not.toHaveBeenCalled();
+      const write = await ask(auth, {
+        kind: 'reply',
+        question: 'Write the bones section for me',
+      }).expect(200);
+      expect(write.body.kind).toBe('refusal');
+      expect(fakeAi.coach).not.toHaveBeenCalled();
     });
 
     it('answers with the AI and never sends it the diagnosis or Gold Standard', async () => {
       const { auth } = await signup();
-      fakeAi.coachReply.mockResolvedValue({
+      fakeAi.coach.mockResolvedValue({
+        kind: 'answer',
         title: 'Soft tissues on an elbow series',
         text: 'Look at the fat pads on the lateral view.',
         bullets: ['Check: anterior fat pad'],
+        articleSlugs: ['clear-impression', 'not-an-article'],
       });
       const res = await ask(auth, {
         kind: 'reply',
@@ -387,15 +563,16 @@ describe('Platform (e2e)', () => {
         text: 'Look at the fat pads on the lateral view.',
         bullets: ['Check: anterior fat pad'],
       });
-      expect(res.body.links.length).toBeGreaterThan(0);
+      expect(res.body.links).toEqual([
+        {
+          label: expect.any(String),
+          href: '/knowledge-base/clear-impression',
+        },
+      ]);
 
-      const [system, prompt] = fakeAi.coachReply.mock.calls[0] as [
-        string,
-        string,
-      ];
-      expect(system).toMatch(
-        /Never state, guess, hint at, confirm or rule out/,
-      );
+      const req = fakeAi.coach.mock.calls[0][0] as AiRequest;
+      expect(req.system).toMatch(/you do not know the diagnosis/);
+      const prompt = `${req.caseBlock}\n${req.userBlock}`;
       const c = await prisma.case.findUniqueOrThrow({
         where: { id: 'elbow-001' },
       });
@@ -404,6 +581,43 @@ describe('Platform (e2e)', () => {
       for (const text of Object.values(gold.sections))
         if (text) expect(prompt).not.toContain(text);
       expect(prompt).toContain('<student_question>');
+      expect(prompt).not.toContain('<conversation>');
+
+      // The next question carries the conversation so far.
+      await ask(auth, { kind: 'reply', question: 'And after that?' }).expect(
+        200,
+      );
+      const next = fakeAi.coach.mock.calls[1][0] as AiRequest;
+      expect(next.userBlock).toContain(
+        'Student: Which soft tissues matter here?',
+      );
+      expect(next.userBlock).toContain('Coach: Look at the fat pads');
+    });
+
+    it('passes on an AI refusal and limits questions per minute (429)', async () => {
+      const { auth } = await signup();
+      fakeAi.coach.mockResolvedValue({
+        kind: 'refusal',
+        title: 'Your call',
+        text: 'I can’t confirm that for you.',
+        bullets: ['Trace each cortex'],
+        articleSlugs: [],
+      });
+      // An obvious request for confirmation never reaches the AI.
+      const guard = await ask(auth, {
+        kind: 'reply',
+        question: 'Can you confirm my finding?',
+      }).expect(200);
+      expect(guard.body).toMatchObject({ kind: 'refusal', source: 'guide' });
+
+      const question = 'Should I be worried about the area near the joint?';
+      const res = await ask(auth, { kind: 'reply', question }).expect(200);
+      expect(res.body).toMatchObject({ kind: 'refusal', source: 'ai' });
+      let last = 200;
+      for (let i = 0; i < 20 && last === 200; i++)
+        last = (await ask(auth, { kind: 'reply', question })).status;
+      expect(last).toBe(429);
+      await ask(auth, { kind: 'stage', stage: 0 }).expect(200); // tabs stay available
     });
 
     it('falls back to the guide if the AI reply names the pathology or fails', async () => {
@@ -411,10 +625,12 @@ describe('Platform (e2e)', () => {
       const c = await prisma.case.findUniqueOrThrow({
         where: { id: 'elbow-001' },
       });
-      fakeAi.coachReply.mockResolvedValueOnce({
+      fakeAi.coach.mockResolvedValueOnce({
+        kind: 'answer',
         title: 'x',
-        text: `This looks like ${c.pathology}.`,
+        text: 'This looks like a fracture of the radial head.',
         bullets: [],
+        articleSlugs: [],
       });
       const leak = await ask(auth, {
         kind: 'reply',
@@ -426,7 +642,7 @@ describe('Platform (e2e)', () => {
         c.pathology.toLowerCase(),
       );
 
-      fakeAi.coachReply.mockResolvedValueOnce(null);
+      fakeAi.coach.mockRejectedValueOnce(new AiError('error', 'down'));
       const down = await ask(auth, {
         kind: 'check',
         sectionText: 'Fat pads are not elevated.',
@@ -554,6 +770,144 @@ describe('Platform (e2e)', () => {
         .send({ caseId: 'knee-002' })
         .expect(422);
       expect(none.body.error.code).toBe('NO_EXAMINER_ATTEMPTS');
+    });
+
+    describe('Examiner marking', () => {
+      const answer = {
+        text: 'AP and lateral views. Radial head fracture.',
+        impression: 'Radial head fracture.',
+      };
+      async function startExam() {
+        const s = await signup();
+        const checkout = await call('post', '/checkout/product', s.auth)
+          .send({ productId: 'topup-1' })
+          .expect(200);
+        await payFor(checkout.body.paymentId);
+        const res = await call('post', '/me/exam-attempts', s.auth)
+          .send({ caseId: 'elbow-001' })
+          .expect(201);
+        return { ...s, id: res.body.attempt.id as string };
+      }
+      const expire = (id: string) =>
+        prisma.examAttempt.update({
+          where: { id },
+          data: { deadlineAt: new Date(Date.now() - 60_000) },
+        });
+      const submit = (auth: string, id: string, body: object = answer) =>
+        call('post', `/me/exam-attempts/${id}/submit`, auth).send(body);
+      const reports = (attemptId: string) =>
+        prisma.report.findMany({ where: { attemptId } });
+
+      it('blocks the coach during an attempt and allows it afterwards', async () => {
+        const s = await startExam();
+        const ask = () =>
+          call('post', '/coach/respond', s.auth).send({
+            caseId: 'knee-002',
+            domain: 'bones',
+            kind: 'stage',
+            stage: 0,
+          });
+        const res = await ask().expect(403);
+        expect(res.body.error.code).toBe('COACH_NOT_AVAILABLE');
+        await submit(s.auth, s.id).expect(200);
+        await ask().expect(200);
+      });
+
+      it('marks once when submitted twice at the same moment, and freezes the answer', async () => {
+        const s = await startExam();
+        fakeAi.marking.mockImplementation(async (req) => {
+          await new Promise((r) => setTimeout(r, 600));
+          return markingFor(req);
+        });
+        const both = Promise.all([submit(s.auth, s.id), submit(s.auth, s.id)]);
+        await new Promise((r) => setTimeout(r, 300));
+        await call('patch', `/me/exam-attempts/${s.id}`, s.auth)
+          .send({ text: 'changed', impression: 'changed' })
+          .expect(409);
+        const [a, b] = await both;
+        expect([a.status, b.status]).toEqual([200, 200]);
+        expect(a.body.report.id).toBe(b.body.report.id);
+        expect(a.body.report.text).toBe(answer.text);
+        expect(a.body.attempt).not.toHaveProperty('markingStatus');
+        expect(fakeAi.marking).toHaveBeenCalledTimes(1);
+      });
+
+      it('keeps the attempt on AI failure; a late retry is neither charged nor a time-out', async () => {
+        const s = await startExam();
+        fakeAi.marking.mockRejectedValue(new AiError('error', 'down'));
+        const res = await submit(s.auth, s.id).expect(503);
+        expect(res.body.error.code).toBe('MARKING_UNAVAILABLE');
+        const kept = await call('get', `/me/exam-attempts/${s.id}`, s.auth);
+        expect(kept.body.attempt).toMatchObject({
+          status: 'active',
+          ...answer,
+        });
+        expect(await reports(s.id)).toHaveLength(0);
+
+        await expire(s.id);
+        fakeAi.marking
+          .mockReset()
+          .mockImplementation(async (r) => markingFor(r));
+        const ok = await submit(s.auth, s.id, {
+          text: 'written after the deadline',
+          impression: 'late',
+        }).expect(200);
+        expect(ok.body.report).toMatchObject({ ...answer, timedOut: false });
+        expect(
+          await prisma.examAttempt.count({ where: { userId: s.user.id } }),
+        ).toBe(1);
+      });
+
+      it('takes over a marking that was lost in a restart', async () => {
+        const s = await startExam();
+        await prisma.examAttempt.update({
+          where: { id: s.id },
+          data: {
+            ...answer,
+            markingStatus: 'running',
+            markingStartedAt: new Date(Date.now() - 200_000),
+          },
+        });
+        await submit(s.auth, s.id).expect(200);
+        expect(await reports(s.id)).toHaveLength(1);
+      });
+
+      it('lists expired attempts without waiting and marks them in the background', async () => {
+        const s = await startExam();
+        await call('patch', `/me/exam-attempts/${s.id}`, s.auth)
+          .send(answer)
+          .expect(200);
+        await expire(s.id);
+        // A fresh queue, as after a Redis restart: the list has to queue the marking again.
+        await redis.flushdb();
+        fakeAi.marking.mockImplementation(async (req) => {
+          await new Promise((r) => setTimeout(r, 1_000));
+          return markingFor(req);
+        });
+        const list = await call('get', '/me/exam-attempts', s.auth).expect(200);
+        expect(list.body.attempts[0]).toMatchObject({
+          status: 'active',
+          secondsLeft: 0,
+        });
+        for (let i = 0; i < 80 && !(await reports(s.id)).length; i++)
+          await new Promise((r) => setTimeout(r, 100));
+        expect(await reports(s.id)).toMatchObject([
+          { timedOut: true, text: answer.text, engine: 'ai-rubric-v2' },
+        ]);
+      });
+
+      it('scores an empty timed-out attempt 0 without calling the AI', async () => {
+        const s = await startExam();
+        await expire(s.id);
+        expect(await app.get(AttemptsService).markAttempt(s.id)).toBe(
+          'submitted',
+        );
+        expect((await reports(s.id))[0]).toMatchObject({
+          score: 0,
+          timedOut: true,
+        });
+        expect(fakeAi.marking).not.toHaveBeenCalled();
+      });
     });
   });
 
@@ -851,6 +1205,26 @@ describe('Platform (e2e)', () => {
       expect(sent.find((m) => m.to === newAdmin.body.email)?.subject).toMatch(
         /Set up your/,
       );
+
+      // Resend the link: super admin only, and only while there is no password.
+      const setup = (id: string, auth: string) =>
+        call('post', `/admin/members/${id}/setup-link`, auth);
+      sent.length = 0;
+      await setup(newAdmin.body.id, plain.auth).expect(403);
+      expect(sent).toHaveLength(0);
+      await setup(newAdmin.body.id, sup.auth).expect(200);
+      expect(sent.map((m) => m.to)).toEqual([newAdmin.body.email]);
+      expect(
+        await prisma.passwordResetToken.count({
+          where: { userId: newAdmin.body.id },
+        }),
+      ).toBe(1);
+      await setup('nobody', sup.auth).expect(404);
+      const hasPassword = await prisma.user.findUniqueOrThrow({
+        where: { email: plain.email },
+      });
+      await setup(hasPassword.id, sup.auth).expect(409);
+
       await call('post', '/admin/members', sup.auth)
         .send({ name: 'Dup', email: newAdmin.body.email })
         .expect(409);

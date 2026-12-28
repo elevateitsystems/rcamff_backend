@@ -1,0 +1,628 @@
+diff --git a/app/(dashboard)/admin/cases/page.tsx b/app/(dashboard)/admin/cases/page.tsx
+index 406e8d4..97f3b99 100644
+--- a/app/(dashboard)/admin/cases/page.tsx
++++ b/app/(dashboard)/admin/cases/page.tsx
+@@ -1,7 +1,9 @@
+ "use client";
+ 
+ import { AdminCollectionManager, type FieldConfig } from "@/app/components/admin/AdminCollectionManager";
+-import { bodyRegions, difficulties } from "@/lib/demo-data";
++import { useMemo } from "react";
++import { useRegions } from "@/lib/store/regions";
++import { difficulties } from "@/lib/demo-data";
+ import { reportDomains } from "@/lib/feedback/engine";
+ import { XrayImage } from "@/app/components/ui/XrayImage";
+ import { useFaculty } from "@/lib/store/users";
+@@ -33,11 +35,11 @@ function CaseThumbs({ views }: { views: Array<{ label: string; image?: string }>
+   );
+ }
+ 
+-const fields: FieldConfig[] = [
++const caseFields = (regions: string[]): FieldConfig[] => [
+   { key: "title", label: "Case title (do not reveal the diagnosis)", type: "text", required: true },
+   { key: "subtitle", label: "Presenting complaint (short)", type: "text", required: true },
+   { key: "code", label: "Case ID", type: "text", required: true, help: "e.g. WXR-ELB-009" },
+-  { key: "region", label: "Body region", type: "select", options: bodyRegions },
++  { key: "region", label: "Body region", type: "select", options: regions },
+   { key: "difficulty", label: "Difficulty", type: "select", options: difficulties },
+   { key: "views", label: "Images (views)", type: "views", wide: true },
+   { key: "contributorId", label: "Contributor Name", type: "member", designation: "gold-standard-contributor", help: "The member who wrote the Gold Standard report. Shown to students on the case and its feedback." },
+@@ -66,6 +68,8 @@ const fields: FieldConfig[] = [
+ const emptyDomains = Object.fromEntries(reportDomains.map((domain) => [domain.key, ""]));
+ 
+ export default function AdminCasesPage() {
++  const regions = useRegions();
++  const fields = useMemo(() => caseFields(regions.map((item) => item.region)), [regions]);
+   return (
+     <AdminCollectionManager
+       collection="cases"
+diff --git a/app/(dashboard)/admin/users/page.tsx b/app/(dashboard)/admin/users/page.tsx
+index 8bd97c2..ebd1c61 100644
+--- a/app/(dashboard)/admin/users/page.tsx
++++ b/app/(dashboard)/admin/users/page.tsx
+@@ -11,7 +11,7 @@ import { usePricing } from "@/lib/store/pricing";
+ import { formatDate } from "@/lib/progress";
+ import { Dialog } from "@/app/components/ui/Dialog";
+ import { grantTokens } from "@/lib/store/payments";
+-import { createAdmin, createFaculty, deleteFaculty, setMemberStatus, updateFaculty, useFaculty, useFacultyCredits, useMembers, type Faculty, type Member } from "@/lib/store/users";
++import { createAdmin, createFaculty, deleteFaculty, resendSetupLink, setMemberStatus, updateFaculty, useFaculty, useFacultyCredits, useMembers, type Faculty, type Member } from "@/lib/store/users";
+ import { BrandLoader } from "@/app/components/ui/BrandLoader";
+ 
+ const designationIcons: Record<Designation, LucideIcon> = {
+@@ -127,6 +127,15 @@ export default function AdminUsersPage() {
+     }
+   };
+ 
++  const sendSetupLink = async (member: Member) => {
++    try {
++      await resendSetupLink(member.id);
++      report(`A new setup link was sent to ${member.email}.`);
++    } catch (reason) {
++      fail(reason, "The setup link couldn't be sent.");
++    }
++  };
++
+   const addAdmin = async (event: React.FormEvent) => {
+     event.preventDefault();
+     if (busy) return;
+@@ -235,7 +244,7 @@ export default function AdminUsersPage() {
+                 <td className="whitespace-nowrap px-3 py-3 text-[11px] leading-5 text-white/70">{member.role === "admin" ? (member.superAdmin ? "Super admin" : "Admin") : "Student"}<br /><span className="text-white/50">{(plans[member.plan] ?? plans.free).name}</span></td>
+                 <td className="whitespace-nowrap px-3 py-3 text-[11px] leading-5 text-white/70">Joined {formatDate(member.joinedAt)}<br /><span className="text-white/50">{member.lastActiveAt ? `Active ${formatDate(member.lastActiveAt)}` : member.canSignIn ? "Not signed in yet" : "Invitation pending"}</span></td>
+                 <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${member.status === "active" ? "bg-brand-400/15 text-brand-300" : "bg-red-500/15 text-red-300"}`}>{member.status === "active" ? "Active" : "Suspended"}</span></td>
+-                <td className="px-3 py-3 text-right"><div className="flex items-center justify-end gap-1">{member.role === "student" && <button type="button" onClick={() => openAdjust(member)} className="rounded-md px-3 py-1.5 text-[11px] font-semibold text-white/75 hover:bg-white/5">Attempts</button>}{member.id === currentUser.id ? <span className="px-3 py-1.5 text-[11px] text-white/40">You</span> : (member.role === "admin" && !me?.superAdmin) ? <span className="px-3 py-1.5 text-[11px] text-white/40" title="Only a super admin can suspend admins">—</span> : <button type="button" onClick={() => toggleStatus(member)} className={`rounded-md px-3 py-1.5 text-[11px] font-semibold ${member.status === "active" ? "text-red-300 hover:bg-red-500/10" : "text-brand-300 hover:bg-white/5"}`}>{member.status === "active" ? "Suspend" : "Reactivate"}</button>}</div></td>
++                <td className="px-3 py-3 text-right"><div className="flex items-center justify-end gap-1">{member.role === "student" && <button type="button" onClick={() => openAdjust(member)} className="rounded-md px-3 py-1.5 text-[11px] font-semibold text-white/75 hover:bg-white/5">Attempts</button>}{me?.superAdmin && member.role === "admin" && !member.canSignIn && member.status === "active" && <button type="button" onClick={() => sendSetupLink(member)} className="rounded-md px-3 py-1.5 text-[11px] font-semibold text-white/75 hover:bg-white/5">Resend link</button>}{member.id === currentUser.id ? <span className="px-3 py-1.5 text-[11px] text-white/40">You</span> : (member.role === "admin" && !me?.superAdmin) ? <span className="px-3 py-1.5 text-[11px] text-white/40" title="Only a super admin can suspend admins">—</span> : <button type="button" onClick={() => toggleStatus(member)} className={`rounded-md px-3 py-1.5 text-[11px] font-semibold ${member.status === "active" ? "text-red-300 hover:bg-red-500/10" : "text-brand-300 hover:bg-white/5"}`}>{member.status === "active" ? "Suspend" : "Reactivate"}</button>}</div></td>
+               </tr>
+             ))}
+           </tbody>
+diff --git a/app/(dashboard)/cases/page.tsx b/app/(dashboard)/cases/page.tsx
+index c4a7bfc..d594ab2 100644
+--- a/app/(dashboard)/cases/page.tsx
++++ b/app/(dashboard)/cases/page.tsx
+@@ -4,7 +4,8 @@ import Link from "next/link";
+ import { Suspense, useMemo, useState } from "react";
+ import { useRouter, useSearchParams } from "next/navigation";
+ import { Lock, RotateCcw, Search, SearchX } from "lucide-react";
+-import { bodyRegions, difficulties, type BodyRegion, type CaseType, type Difficulty } from "@/lib/demo-data";
++import { useRegions } from "@/lib/store/regions";
++import { difficulties, type BodyRegion, type CaseType, type Difficulty } from "@/lib/demo-data";
+ import { caseLocked } from "@/lib/entitlements";
+ import { bestScoreFor } from "@/lib/progress";
+ import { useEntitlements } from "@/lib/store/account";
+@@ -33,7 +34,11 @@ function CaseLibrary() {
+   const reports = useReports(user.id);
+   const drafts = useDrafts(user.id);
+   const entitlements = useEntitlements(user);
+-  const [region, setRegion] = useState<Filter<BodyRegion>>(() => (bodyRegions.find((item) => item.toLowerCase() === searchParams.get("region")?.toLowerCase()) ?? "All"));
++  const [region, setRegion] = useState<Filter<BodyRegion>>(() => searchParams.get("region") ?? "All");
++  // Links may be lower case (older bookmarks): "knee" finds "Knee".
++  const sameRegion = (name: string) => name.toLowerCase() === region.toLowerCase();
++  // Only regions that have a case, in the order of GET /regions.
++  const regionOptions = useRegions().map((item) => item.region).filter((name) => cases.some((item) => item.region === name));
+   const [difficulty, setDifficulty] = useState<Filter<Difficulty>>("All");
+   const [caseType, setCaseType] = useState<Filter<CaseType>>("All");
+   const [availability, setAvailability] = useState<Availability>(searchParams.get("access") === "free" ? "free" : "All");
+@@ -47,7 +52,7 @@ function CaseLibrary() {
+       const locked = caseLocked(entitlements, item);
+       const completed = bestScoreFor(reports, item.id) >= 0;
+       const hasDraft = drafts.some((draft) => draft.caseId === item.id);
+-      if (region !== "All" && item.region !== region) return false;
++      if (region !== "All" && item.region.toLowerCase() !== region.toLowerCase()) return false;
+       if (difficulty !== "All" && item.difficulty !== difficulty) return false;
+       if (caseType !== "All" && item.caseType !== caseType) return false;
+       if (availability === "available" && locked) return false;
+@@ -102,7 +107,7 @@ function CaseLibrary() {
+           <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by case ID, region, examination or clinical history…" aria-label="Search cases" className="h-10 w-full rounded-lg border border-border-subtle bg-background pl-10 pr-4 text-xs text-white placeholder-white/35 outline-none transition focus:border-brand-400" />
+         </div>
+         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+-          <label><span className={labelClass}>Body region</span><select value={region} onChange={(event) => setRegion(event.target.value as Filter<BodyRegion>)} className={selectClass}><option value="All">All regions</option>{bodyRegions.map((item) => <option key={item}>{item}</option>)}</select></label>
++          <label><span className={labelClass}>Body region</span><select value={regionOptions.find(sameRegion) ?? "All"} onChange={(event) => setRegion(event.target.value as Filter<BodyRegion>)} className={selectClass}><option value="All">All regions</option>{regionOptions.map((item) => <option key={item}>{item}</option>)}</select></label>
+           <label><span className={labelClass}>Difficulty</span><select value={difficulty} onChange={(event) => setDifficulty(event.target.value as Filter<Difficulty>)} className={selectClass}><option value="All">All levels</option>{difficulties.map((item) => <option key={item}>{item}</option>)}</select></label>
+           <label><span className={labelClass}>Case type</span><select value={caseType} onChange={(event) => setCaseType(event.target.value as Filter<CaseType>)} className={selectClass}><option value="All">Single view & series</option><option value="single">Single view</option><option value="series">Image series</option></select></label>
+           <label><span className={labelClass}>Access</span><select value={availability} onChange={(event) => setAvailability(event.target.value as Availability)} className={selectClass}><option value="All">All cases</option><option value="available">Available to me</option><option value="free">Free cases</option><option value="locked">Needs a pass</option></select></label>
+diff --git a/app/(dashboard)/my-reports/page.tsx b/app/(dashboard)/my-reports/page.tsx
+index 2fbea6b..fa12233 100644
+--- a/app/(dashboard)/my-reports/page.tsx
++++ b/app/(dashboard)/my-reports/page.tsx
+@@ -3,7 +3,7 @@
+ import Link from "next/link";
+ import { useMemo, useState } from "react";
+ import { Award, Eye, FilePlus2, FileText, PencilLine, Plus, RotateCcw, Timer, Trash2 } from "lucide-react";
+-import { bodyRegions, type BodyRegion } from "@/lib/demo-data";
++import { type BodyRegion } from "@/lib/demo-data";
+ import { reportDomains, type ReportMode } from "@/lib/feedback/engine";
+ import { formatDate, formatDateTime, scoreTone } from "@/lib/progress";
+ import { attemptSecondsLeft, useEntitlements } from "@/lib/store/account";
+@@ -62,12 +62,12 @@ export default function MyReportsPage() {
+     const draftRows: Row[] = drafts.map((draft) => {
+       const item = caseFor(draft.caseId);
+       const done = reportDomains.filter((domain) => draft.sections[domain.key]?.trim()).length;
+-      return { key: draft.id, status: "draft", caseId: draft.caseId, caseCode: item?.code ?? draft.caseId, caseTitle: item?.title ?? "Case unavailable", region: item?.region ?? "Elbow", mode: "coach", date: draft.updatedAt, score: null, detail: `${done}/${reportDomains.length} sections written`, draftId: draft.id };
++      return { key: draft.id, status: "draft", caseId: draft.caseId, caseCode: item?.code ?? draft.caseId, caseTitle: item?.title ?? "Case unavailable", region: item?.region ?? "—", mode: "coach", date: draft.updatedAt, score: null, detail: `${done}/${reportDomains.length} sections written`, draftId: draft.id };
+     });
+     const attemptRows: Row[] = account.attempts.filter((attempt) => attempt.status === "active").map((attempt) => {
+       const item = caseFor(attempt.caseId);
+       const left = attemptSecondsLeft(attempt);
+-      return { key: attempt.id, status: "in-progress", caseId: attempt.caseId, caseCode: item?.code ?? attempt.caseCode ?? attempt.caseId, caseTitle: item?.title ?? "Case unavailable", region: item?.region ?? "Elbow", mode: "exam", date: attempt.startedAt, score: null, detail: left > 0 ? `${Math.ceil(left / 60)} min remaining` : "Time expired — submit for marking", attemptId: attempt.id, expired: left === 0 };
++      return { key: attempt.id, status: "in-progress", caseId: attempt.caseId, caseCode: item?.code ?? attempt.caseCode ?? attempt.caseId, caseTitle: item?.title ?? "Case unavailable", region: item?.region ?? "—", mode: "exam", date: attempt.startedAt, score: null, detail: left > 0 ? `${Math.ceil(left / 60)} min remaining` : "Time expired — submit for marking", attemptId: attempt.id, expired: left === 0 };
+     });
+     const reportRows: Row[] = reports.map((report) => ({ key: report.id, status: "submitted", caseId: report.caseId, caseCode: report.caseCode, caseTitle: report.caseTitle, region: report.region, mode: report.mode, date: report.submittedAt, score: report.feedback.score, detail: `${report.feedback.gradeLabel}${report.timedOut ? " · submitted at time limit" : ""}`, reportId: report.id }));
+     return [...attemptRows, ...draftRows, ...reportRows].sort((a, b) => (a.status === "submitted" ? 1 : 0) - (b.status === "submitted" ? 1 : 0) || b.date.localeCompare(a.date));
+@@ -108,7 +108,7 @@ export default function MyReportsPage() {
+         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+           <label><span className={labelClass}>Status</span><select value={status} onChange={(event) => setStatus(event.target.value as Status | "all")} className={selectClass}><option value="all">All statuses</option><option value="draft">Drafts</option><option value="in-progress">Exams in progress</option><option value="submitted">Submitted</option></select></label>
+           <label><span className={labelClass}>Mode</span><select value={mode} onChange={(event) => setMode(event.target.value as ReportMode | "all")} className={selectClass}><option value="all">Coach & Examiner</option><option value="coach">Coach Mode</option><option value="exam">Examiner Mode</option></select></label>
+-          <label><span className={labelClass}>Body region</span><select value={region} onChange={(event) => setRegion(event.target.value as BodyRegion | "all")} className={selectClass}><option value="all">All regions</option>{bodyRegions.map((item) => <option key={item}>{item}</option>)}</select></label>
++          <label><span className={labelClass}>Body region</span><select value={region} onChange={(event) => setRegion(event.target.value as BodyRegion | "all")} className={selectClass}><option value="all">All regions</option>{[...new Set(rows.map((row) => row.region))].sort().map((item) => <option key={item}>{item}</option>)}</select></label>
+           <label><span className={labelClass}>Date</span><select value={range} onChange={(event) => setRange(event.target.value as DateRange)} className={selectClass}><option value="all">Any time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label>
+           <label><span className={labelClass}>Score</span><select value={band} onChange={(event) => setBand(event.target.value as ScoreBand)} className={selectClass}><option value="all">Any score</option><option value="85">85–100% (HD)</option><option value="65">65–84%</option><option value="50">50–64%</option><option value="0">Below 50%</option></select></label>
+         </div>
+diff --git a/app/(dashboard)/profile/PreferencesTab.tsx b/app/(dashboard)/profile/PreferencesTab.tsx
+index 0ce2f42..0ed8fee 100644
+--- a/app/(dashboard)/profile/PreferencesTab.tsx
++++ b/app/(dashboard)/profile/PreferencesTab.tsx
+@@ -3,7 +3,8 @@
+ import { useState } from "react";
+ import { Check, Compass, Flag, Save, Target } from "lucide-react";
+ import { useSessionUser } from "@/app/components/SessionProvider";
+-import { bodyRegions, type BodyRegion } from "@/lib/demo-data";
++import { type BodyRegion } from "@/lib/demo-data";
++import { useRegions } from "@/lib/store/regions";
+ import { saveSettings, useSettings, useSettingsQuery, type UserSettings } from "@/lib/store/settings";
+ import { Card, CardHead } from "./ProfileCard";
+ 
+@@ -11,6 +12,7 @@ const goals = ["Build reporting confidence", "Prepare for placement", "Prepare f
+ const objectives = ["Report systematically using AABCS", "Use precise radiographic terminology", "Write concise clinical impressions", "Recognise subtle soft-tissue signs", "Improve accuracy under time pressure", "Assess technical adequacy"];
+ 
+ export function PreferencesTab() {
++  const regions = useRegions();
+   const user = useSessionUser();
+   const settingsQuery = useSettingsQuery();
+   const stored = useSettings(user.id);
+@@ -57,7 +59,7 @@ export function PreferencesTab() {
+           <Card>
+             <CardHead icon={Compass} title="Preferred practice areas" hint="Body regions you want to practise most." />
+             <div className="pf-chips" style={{ marginTop: 16 }}>
+-              {bodyRegions.map((region) => { const on = settings.focusRegions.includes(region); return <button key={region} type="button" aria-pressed={on} onClick={() => update({ focusRegions: toggle<BodyRegion>(settings.focusRegions, region) })} className={`pf-chip ${on ? "selected" : ""}`}>{on && <Check size={14} />}{region}</button>; })}
++              {regions.map(({ region }) => { const on = settings.focusRegions.includes(region); return <button key={region} type="button" aria-pressed={on} onClick={() => update({ focusRegions: toggle<BodyRegion>(settings.focusRegions, region) })} className={`pf-chip ${on ? "selected" : ""}`}>{on && <Check size={14} />}{region}</button>; })}
+             </div>
+             <div className="pf-setting"><span>Daily practice goal</span><div className="pf-chips">{[1, 2, 3].map((count) => <button key={count} type="button" aria-pressed={settings.dailyGoal === count} onClick={() => update({ dailyGoal: count })} className={`pf-chip ${settings.dailyGoal === count ? "selected" : ""}`}>{count} report{count > 1 ? "s" : ""}</button>)}</div></div>
+           </Card>
+diff --git a/app/(dashboard)/progress/page.tsx b/app/(dashboard)/progress/page.tsx
+index 67b3e48..2a7b596 100644
+--- a/app/(dashboard)/progress/page.tsx
++++ b/app/(dashboard)/progress/page.tsx
+@@ -147,7 +147,7 @@ export default function ProgressPage() {
+           <article className="rounded-lg border border-border-subtle bg-surface p-5 shadow-xl">
+             <h2 className="text-base font-bold">Areas requiring practice</h2>
+             <p className="mt-1 text-xs text-white/55">Body regions averaging below 70%, and cases you haven&apos;t tried yet.</p>
+-            {weakRegions.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{weakRegions.map((region) => <Link key={region.region} href={`/cases?region=${region.region.toLowerCase()}`} className="rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1 text-[11px] font-semibold text-amber-200">{region.region} · {region.average}%</Link>)}</div>}
++            {weakRegions.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{weakRegions.map((region) => <Link key={region.region} href={`/cases?region=${encodeURIComponent(region.region)}`} className="rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1 text-[11px] font-semibold text-amber-200">{region.region} · {region.average}%</Link>)}</div>}
+             <ul className="mt-4 space-y-2">{practiseCases.map((item) => <li key={item.id}><Link href={`/cases/${item.id}`} className="flex items-center justify-between gap-3 rounded-md border border-border-subtle bg-background px-3 py-2.5 text-xs transition hover:border-brand-400"><span className="min-w-0"><span className="block truncate font-semibold">{item.title}</span><span className="text-[11px] text-white/50">{item.code} · {item.difficulty}{caseLocked(entitlements, item) ? " · needs a pass" : ""}</span></span><span className="text-brand-400">→</span></Link></li>)}</ul>
+           </article>
+           <article className="rounded-lg border border-border-subtle bg-surface p-5 shadow-xl">
+diff --git a/app/(dashboard)/student/dashboard/StudentDashboard.tsx b/app/(dashboard)/student/dashboard/StudentDashboard.tsx
+index c0641ea..13dd661 100644
+--- a/app/(dashboard)/student/dashboard/StudentDashboard.tsx
++++ b/app/(dashboard)/student/dashboard/StudentDashboard.tsx
+@@ -5,7 +5,8 @@ import Link from "next/link";
+ import { useMemo, useState } from "react";
+ import { useSearchParams } from "next/navigation";
+ import { Activity, ArrowRight, BarChart3, BookOpen, BookmarkCheck, Coins, Compass, FileText, GraduationCap, LibraryBig, PartyPopper, PencilLine, ShieldCheck, Sparkles, Target, Timer, Wallet } from "lucide-react";
+-import { bodyRegions, caseThumbnail } from "@/lib/demo-data";
++import { caseThumbnail } from "@/lib/demo-data";
++import { useRegions } from "@/lib/store/regions";
+ import type { StudentCase as CaseItem } from "@/lib/api/types";
+ import { caseLocked } from "@/lib/entitlements";
+ import { domainArticles, reportDomains } from "@/lib/feedback/engine";
+@@ -63,6 +64,7 @@ export function StudentDashboard() {
+   const drafts = useDrafts(user.id);
+   const learning = useLearning(user.id);
+   const cases = usePublished("cases");
++  const regions = useRegions();
+   const articles = usePublished("articles");
+   const entitlements = useEntitlements(user);
+   // Data-driven panels wait for the first responses instead of flashing empty states.
+@@ -172,11 +174,11 @@ export function StudentDashboard() {
+         <Panel className="p-5">
+           <PanelHeader icon={Compass} title="Quick Start by body region" subtitle="Jump into the Case Library filtered to a region." action={<TextLink href="/cases">Case Library</TextLink>} />
+           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+-            {bodyRegions.map((region) => {
++            {regions.filter(({ region }) => cases.some((item) => item.region === region)).slice(0, 6).map(({ region }) => {
+               const regionCases = cases.filter((item) => item.region === region);
+               const available = regionCases.filter(canOpen).length;
+               return (
+-                <Link key={region} href={`/cases?region=${region.toLowerCase()}`} className="group rounded-lg border border-border-subtle bg-background p-3 transition hover:border-brand-400">
++                <Link key={region} href={`/cases?region=${encodeURIComponent(region)}`} className="group rounded-lg border border-border-subtle bg-background p-3 transition hover:border-brand-400">
+                   <p className="text-sm font-bold group-hover:text-brand-300">{region}</p>
+                   <p className="mt-1 text-[11px] text-white/50">{regionCases.length} case{regionCases.length === 1 ? "" : "s"}{!entitlements.fullLibrary && ` · ${available} free`}</p>
+                 </Link>
+diff --git a/app/(dashboard)/workspace/[id]/CoachPanel.tsx b/app/(dashboard)/workspace/[id]/CoachPanel.tsx
+index 2bd6ca9..6f9f329 100644
+--- a/app/(dashboard)/workspace/[id]/CoachPanel.tsx
++++ b/app/(dashboard)/workspace/[id]/CoachPanel.tsx
+@@ -6,8 +6,9 @@ import { ArrowRight, BookOpen, BookOpenCheck, Check, CircleHelp, ClipboardCheck,
+ import type { StudentCase as CaseItem } from "@/lib/api/types";
+ import { errorMessage } from "@/lib/api/errors";
+ import { coachEngine, coachStageIntros, coachStages, coachSuggestedQuestions, studentMessage, type CoachMessage } from "@/lib/coach";
+-import { reportDomains, type ReportDomain, type ReportSections } from "@/lib/feedback/engine";
++import { type ReportDomain, type ReportSections } from "@/lib/feedback/engine";
+ import { searchGlossary } from "@/lib/content/glossary";
++import { useSections } from "@/lib/store/regions";
+ import { usePublished } from "@/lib/store/content";
+ 
+ type Threads = Partial<Record<ReportDomain, CoachMessage[]>>;
+@@ -76,7 +77,7 @@ function CoachPanel({ caseData, activeDomain, sections, enabled }: CoachPanelPro
+   const tab = tabs[activeDomain] ?? 0;
+   const thread = threads[activeDomain] ?? [];
+   const revealed = results[activeDomain] ?? {};
+-  const meta = reportDomains.find((domain) => domain.key === activeDomain)!;
++  const meta = useSections(caseData).find((domain) => domain.key === activeDomain)!;
+   const busy = replying === activeDomain;
+ 
+   useEffect(() => {
+diff --git a/app/(dashboard)/workspace/[id]/CoachWorkspace.tsx b/app/(dashboard)/workspace/[id]/CoachWorkspace.tsx
+index b1fa562..ab44738 100644
+--- a/app/(dashboard)/workspace/[id]/CoachWorkspace.tsx
++++ b/app/(dashboard)/workspace/[id]/CoachWorkspace.tsx
+@@ -7,7 +7,8 @@ import { AlertTriangle, ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, Cl
+ import { caseTypeLabel } from "@/lib/demo-data";
+ import type { StudentCase as CaseItem } from "@/lib/api/types";
+ import { coachBlocker } from "@/lib/entitlements";
+-import { countWords, reportDomains, type ReportDomain, type ReportSections } from "@/lib/feedback/engine";
++import { useSections } from "@/lib/store/regions";
++import { countWords, type ReportDomain, type ReportSections } from "@/lib/feedback/engine";
+ import { newIdempotencyKey } from "@/lib/api/client";
+ import { errorMessage } from "@/lib/api/errors";
+ import { practiceApi } from "@/lib/api/services";
+@@ -82,7 +83,8 @@ function CoachEditor({ caseData, user, initial }: CoachWorkspaceProps & { initia
+   const editorRef = useRef<HTMLTextAreaElement>(null);
+ 
+   const blocker = coachBlocker(entitlements, caseData, reports);
+-  const completed = reportDomains.filter((domain) => sections[domain.key]?.trim()).length;
++  const sectionList = useSections(caseData);
++  const completed = sectionList.filter((domain) => sections[domain.key]?.trim()).length;
+   const words = useMemo(() => countWords(Object.values(sections).join(" ")), [sections]);
+   const hasContent = completed > 0;
+ 
+@@ -117,10 +119,10 @@ function CoachEditor({ caseData, user, initial }: CoachWorkspaceProps & { initia
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+   }, [caseData.id, dirty, sections]);
+ 
+-  const domainIndex = reportDomains.findIndex((domain) => domain.key === activeDomain);
+-  const current = reportDomains[domainIndex];
+-  const previous = reportDomains[domainIndex - 1];
+-  const next = reportDomains[domainIndex + 1];
++  const domainIndex = sectionList.findIndex((domain) => domain.key === activeDomain);
++  const current = sectionList[domainIndex];
++  const previous = sectionList[domainIndex - 1];
++  const next = sectionList[domainIndex + 1];
+ 
+   // Moves the report editor and the coach to another AABCS section.
+   const selectDomain = (domain: ReportDomain) => {
+@@ -246,16 +248,16 @@ function CoachEditor({ caseData, user, initial }: CoachWorkspaceProps & { initia
+             <section className="wkc-card wkc-pad" aria-label="Structured report">
+               <div className="wkc-head">
+                 <div className="wkc-ttl"><span className="wkc-tile"><Pencil size={17} /></span><div><h2>Write Your Report</h2><p>Report systematically using AABCS, then finish with your clinical impression.</p></div></div>
+-                <span className="wkc-step-of">Section {domainIndex + 1} of {reportDomains.length}</span>
++                <span className="wkc-step-of">Section {domainIndex + 1} of {sectionList.length}</span>
+               </div>
+ 
+               <ol className="wkc-stepper" aria-label="Report sections">
+-                {reportDomains.map((domain, index) => {
++                {sectionList.map((domain, index) => {
+                   const done = !!sections[domain.key]?.trim() && domain.key !== activeDomain;
+                   const on = domain.key === activeDomain;
+                   const written = !!sections[domain.key]?.trim();
+                   return (
+-                    <li key={domain.key} className={index > 0 && !!sections[reportDomains[index - 1].key]?.trim() ? "linked" : ""}>
++                    <li key={domain.key} className={index > 0 && !!sections[sectionList[index - 1].key]?.trim() ? "linked" : ""}>
+                       <button type="button" onClick={() => selectDomain(domain.key)} aria-current={on ? "step" : undefined} className={`wkc-step ${on ? "on" : ""} ${done ? "done" : ""}`}>
+                         <span className={`wkc-letter ${on ? "on" : done ? "done" : ""} ${domain.key === "impression" ? "ci" : ""}`}>{done ? <Check size={14} /> : domain.letter}</span>
+                         <b>{domain.title}</b>
+@@ -285,7 +287,7 @@ function CoachEditor({ caseData, user, initial }: CoachWorkspaceProps & { initia
+ 
+               <div className="wkc-autosave">
+                 <span aria-live="polite"><CloudCheck size={15} /> {saveState === "pending" ? "Saving draft…" : saveState === "saved" ? "Draft saved" : saveState === "error" ? "Draft not saved" : "Drafts save automatically as you type"}</span>
+-                <span>{completed} of {reportDomains.length} sections complete · {words} words</span>
++                <span>{completed} of {sectionList.length} sections complete · {words} words</span>
+               </div>
+             </section>
+ 
+@@ -308,8 +310,9 @@ function CoachEditor({ caseData, user, initial }: CoachWorkspaceProps & { initia
+ 
+       <ConfirmDialog open={confirmSubmit} tone="coach" busy={submitting} title="Submit report for feedback?" confirmLabel="Submit report" onCancel={() => setConfirmSubmit(false)} onConfirm={submit}
+         description="Submitted reports are final and read-only. To improve on it, start a new attempt from the case — it will be saved as a separate report.">
+-        <p className="text-xs text-white/70">{completed} of {reportDomains.length} sections completed · {words} words.{completed < reportDomains.length && " Empty sections score zero."}</p>
++        <p className="text-xs text-white/70">{completed} of {sectionList.length} sections completed · {words} words.{completed < sectionList.length && " Empty sections score zero."}</p>
+         <p className="mt-2 text-[11px] text-white/50">Your report is marked against this case&apos;s rubric as soon as you submit.</p>
++        {submitting && <p role="status" className="mt-3 text-xs font-semibold text-brand-300">Marking your report. This usually takes 10–20 seconds and can take over a minute. Please keep this page open.</p>}
+       </ConfirmDialog>
+       <ConfirmDialog open={confirmClear} tone="danger" title="Clear this report?" description="All sections will be emptied and the saved draft deleted. This can't be undone." confirmLabel="Clear report" onCancel={() => setConfirmClear(false)} onConfirm={clearReport} />
+     </div>
+diff --git a/app/(dashboard)/workspace/[id]/ExamWorkspace.tsx b/app/(dashboard)/workspace/[id]/ExamWorkspace.tsx
+index 3efa1c1..4a2d615 100644
+--- a/app/(dashboard)/workspace/[id]/ExamWorkspace.tsx
++++ b/app/(dashboard)/workspace/[id]/ExamWorkspace.tsx
+@@ -282,6 +282,7 @@ function ExamAttemptView({ caseData, user, attempt }: { caseData: CaseItem; user
+       <ConfirmDialog open={confirmSubmit && !expired} tone="exam" busy={submitting} title="Submit for marking?" confirmLabel="Submit for marking" onCancel={() => setConfirmSubmit(false)} onConfirm={() => submit(false)}
+         description="Once submitted, your report is final and read-only. Marking, feedback and the Gold Standard appear after submission.">
+         <p className="text-xs text-white/70">{clock(left)} remaining · {words} words.</p>
++        {submitting && <p role="status" className="mt-3 text-xs font-semibold text-brand-300">Marking your report. This usually takes 10–20 seconds and can take over a minute. Please keep this page open.</p>}
+       </ConfirmDialog>
+       <Dialog open={expired && !submitting} onClose={() => undefined} dismissible={false} tone="exam" title="Time is up"
+         description="The timer for this attempt has ended. Your report is locked as written and will be marked as submitted at the time limit."
+diff --git a/app/(dashboard)/workspace/[id]/coach-workspace.css b/app/(dashboard)/workspace/[id]/coach-workspace.css
+index fc85aa1..3aecfe1 100644
+--- a/app/(dashboard)/workspace/[id]/coach-workspace.css
++++ b/app/(dashboard)/workspace/[id]/coach-workspace.css
+@@ -105,7 +105,7 @@
+ .wkc-stepper li + li::before { content: ""; position: absolute; top: 15px; right: 50%; width: 100%; height: 2px; background: var(--wkc-line); }
+ .wkc-stepper li.linked::before { background: var(--wkc-teal); }
+ .wkc-step { position: relative; display: flex; width: 100%; flex-direction: column; align-items: center; gap: 6px; padding: 0 2px; border-radius: 8px; color: inherit; background: none; border: 0; text-align: center; cursor: pointer; }
+-.wkc-step b { color: #c7d7dc; font-size: 11.5px; font-weight: 600; line-height: 1.25; }
++.wkc-step b { color: #c7d7dc; font-size: 11.5px; font-weight: 600; line-height: 1.25; max-width: 100%; overflow-wrap: break-word; hyphens: auto; }
+ .wkc-step small { color: var(--wkc-dim); font-size: 10.5px; }
+ .wkc-step.on b { color: #fff; }
+ .wkc-step.on .wkc-letter { box-shadow: 0 0 0 5px var(--wkc-acc-tint); }
+diff --git a/app/(dashboard)/workspace/[id]/feedback/page.tsx b/app/(dashboard)/workspace/[id]/feedback/page.tsx
+index b2ca3c2..cca2f62 100644
+--- a/app/(dashboard)/workspace/[id]/feedback/page.tsx
++++ b/app/(dashboard)/workspace/[id]/feedback/page.tsx
+@@ -9,6 +9,7 @@ import { reportDomains, type DomainResult } from "@/lib/feedback/engine";
+ import { chooseNextCase, formatDateTime } from "@/lib/progress";
+ import { useProgress } from "@/lib/store/progress";
+ import { useEntitlements } from "@/lib/store/account";
++import { useSections } from "@/lib/store/regions";
+ import { usePublished, usePublishedCaseQuery } from "@/lib/store/content";
+ import { useReportQuery, useReports, type ReportRecord } from "@/lib/store/reports";
+ import { errorMessage, isApiError } from "@/lib/api/errors";
+@@ -52,6 +53,13 @@ function CriterionCard({ domain, open, onToggle, articleTitle }: { domain: Domai
+             <h4 className="flex items-center gap-1.5 font-bold text-amber-300"><Target className="h-4 w-4" /> Missing findings or weaknesses</h4>
+             {domain.improve.length ? <ul className="mt-2 space-y-1.5 text-white/75">{domain.improve.map((item) => <li key={item} className="flex gap-2"><X className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-300" />{item}</li>)}</ul> : <p className="mt-2 text-white/50">No gaps identified in this section.</p>}
+           </div>
++          {!!domain.checklist?.length && (
++            <details className="md:col-span-2 rounded-lg border border-border-subtle bg-background p-3">
++              <summary className="cursor-pointer font-bold text-white">Reporting checklist for this section</summary>
++              <p className="mt-1 text-white/55">A general guide. It is not part of your score.</p>
++              <ul className="mt-2 list-disc space-y-1 pl-4 text-white/75">{domain.checklist.map((item) => <li key={item}>{item}</li>)}</ul>
++            </details>
++          )}
+           <div className="rounded-lg border border-border-subtle bg-background p-3"><h4 className="flex items-center gap-1.5 font-bold text-white"><Lightbulb className="h-4 w-4 text-amber-300" /> Suggestion</h4><p className="mt-1 text-white/70">{domain.suggestion}</p></div>
+           <div className="rounded-lg border border-border-subtle bg-background p-3"><h4 className="flex items-center gap-1.5 font-bold text-white"><ArrowRight className="h-4 w-4 text-brand-400" /> Next step</h4><p className="mt-1 text-white/70">{domain.nextStep}</p>{articleTitle && <Link href={`/knowledge-base/${domain.article}`} className="mt-2 inline-flex items-center gap-1 font-semibold text-brand-400 hover:text-brand-300"><BookOpen className="h-3.5 w-3.5" /> Read: {articleTitle}</Link>}</div>
+         </div>
+@@ -66,7 +74,7 @@ function SubmittedReport({ report }: { report: ReportRecord }) {
+       <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-base font-bold">Your submitted report</h2><Chip><Lock className="h-3 w-3" /> Read-only</Chip></div>
+       <p className="mt-1 text-xs text-white/55">Submitted {formatDateTime(report.submittedAt)}{report.timedOut ? " · submitted at the time limit" : ""}. Submitted reports can&apos;t be edited — start a new attempt to try again.</p>
+       {report.mode === "coach" ? (
+-        <dl className="mt-5 space-y-4 text-sm leading-6">{reportDomains.map((domain) => <div key={domain.key} className="rounded-lg border border-border-subtle bg-background p-4"><dt className="text-[11px] font-bold uppercase tracking-wider text-white/50">{domain.title}</dt><dd className="mt-1 whitespace-pre-wrap text-white/85">{report.sections?.[domain.key]?.trim() || <span className="italic text-white/40">Not completed</span>}</dd></div>)}</dl>
++        <dl className="mt-5 space-y-4 text-sm leading-6">{report.feedback.domains.map((domain) => <div key={domain.key} className="rounded-lg border border-border-subtle bg-background p-4"><dt className="text-[11px] font-bold uppercase tracking-wider text-white/50">{domain.title}</dt><dd className="mt-1 whitespace-pre-wrap text-white/85">{report.sections?.[domain.key]?.trim() || <span className="italic text-white/40">Not completed</span>}</dd></div>)}</dl>
+       ) : (
+         <div className="mt-5 space-y-4 text-sm leading-6">
+           <div className="rounded-lg border border-border-subtle bg-background p-4"><p className="text-[11px] font-bold uppercase tracking-wider text-white/50">Report</p><p className="mt-1 whitespace-pre-wrap text-white/85">{report.text?.trim() || <span className="italic text-white/40">No report text submitted</span>}</p></div>
+@@ -85,6 +93,7 @@ export default function FeedbackPage({ params, searchParams }: { params: Promise
+   const reportQuery = useReportQuery(query.report ?? null);
+   const caseData = caseQuery.data;
+   const report = reportQuery.data;
++  const sectionList = useSections(caseData);
+   const hydrated = !caseQuery.loading && !reportQuery.loading;
+   const loadFailed = [caseQuery.error, reportQuery.error].some((error) => error && !isApiError(error, "NOT_FOUND"));
+   const reports = useReports(user.id);
+@@ -191,7 +200,7 @@ export default function FeedbackPage({ params, searchParams }: { params: Promise
+             <Panel className="p-5 sm:p-6">
+               <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-base font-bold"><Award className="h-5 w-5 text-brand-400" /> Model / Gold Standard report</h2><Chip>Educational reference</Chip></div>
+               <p className="mt-1 text-xs text-white/55">An educational reference for comparison — sample content pending clinical review. Compare it with your own report and note what you would change.</p>
+-              <dl className="mt-5 space-y-3 text-sm leading-6">{reportDomains.map((domain) => <div key={domain.key} className={`rounded-lg border p-4 ${domain.key === "impression" ? "border-brand-400/50 bg-brand-400/[0.06]" : "border-border-subtle bg-background"}`}><dt className="text-[11px] font-bold uppercase tracking-wider text-white/50">{domain.title}</dt><dd className="mt-1 text-white/85">{gold?.[domain.key] || <span className="italic text-white/40">Not available</span>}</dd></div>)}</dl>
++              <dl className="mt-5 space-y-3 text-sm leading-6">{sectionList.map((domain) => <div key={domain.key} className={`rounded-lg border p-4 ${domain.key === "impression" ? "border-brand-400/50 bg-brand-400/[0.06]" : "border-border-subtle bg-background"}`}><dt className="text-[11px] font-bold uppercase tracking-wider text-white/50">{domain.title}</dt><dd className="mt-1 text-white/85">{gold?.[domain.key] || <span className="italic text-white/40">Not available</span>}</dd></div>)}</dl>
+               <p className="mt-4 text-[11px] text-white/45">{report.goldStandard?.author}</p>
+               <Link href={`/workspace/${caseData.id}/gold-standard?report=${report.id}`} className={`${buttonStyles.secondary} mt-4`}>Compare side by side <ArrowRight className="h-4 w-4" /></Link>
+             </Panel>
+diff --git a/app/(dashboard)/workspace/[id]/gold-standard/page.tsx b/app/(dashboard)/workspace/[id]/gold-standard/page.tsx
+index b50311c..f5f5823 100644
+--- a/app/(dashboard)/workspace/[id]/gold-standard/page.tsx
++++ b/app/(dashboard)/workspace/[id]/gold-standard/page.tsx
+@@ -3,7 +3,8 @@
+ import Link from "next/link";
+ import { use } from "react";
+ import { ArrowLeft, Award, Lock } from "lucide-react";
+-import { reportDomains } from "@/lib/feedback/engine";
++import type { ReportDomain } from "@/lib/feedback/engine";
++import { useSections } from "@/lib/store/regions";
+ import { usePublishedCaseQuery } from "@/lib/store/content";
+ import { useReportQuery } from "@/lib/store/reports";
+ import { useSessionUser } from "@/app/components/SessionProvider";
+@@ -18,6 +19,7 @@ export default function GoldStandardPage({ params, searchParams }: { params: Pro
+   const reportQuery = useReportQuery(reportId ?? null);
+   const caseData = caseQuery.data;
+   const report = reportQuery.data;
++  const sectionList = useSections(caseData);
+   const gold = report?.goldStandard;
+ 
+   if (caseQuery.loading || reportQuery.loading) return <BrandLoader label="Loading the Gold Standard" />;
+@@ -30,7 +32,7 @@ export default function GoldStandardPage({ params, searchParams }: { params: Pro
+     );
+   }
+ 
+-  const domainText = (key: (typeof reportDomains)[number]["key"]) => {
++  const domainText = (key: ReportDomain) => {
+     if (report.mode === "coach") return report.sections?.[key]?.trim() ?? "";
+     return key === "impression" ? report.impression?.trim() ?? "" : "";
+   };
+@@ -52,7 +54,7 @@ export default function GoldStandardPage({ params, searchParams }: { params: Pro
+       )}
+ 
+       <div className="mt-5 space-y-3">
+-        {reportDomains.map((domain) => {
++        {sectionList.map((domain) => {
+           const mine = domainText(domain.key);
+           const showMine = report.mode === "coach" || domain.key === "impression";
+           return (
+diff --git a/app/components/ReportingToolkitPage.tsx b/app/components/ReportingToolkitPage.tsx
+index 78d6a56..f746707 100644
+--- a/app/components/ReportingToolkitPage.tsx
++++ b/app/components/ReportingToolkitPage.tsx
+@@ -21,7 +21,7 @@ function ResourceCard({ resource, onDownload }: { resource: ToolkitResource; onD
+     <article className="flex flex-col overflow-hidden rounded-xl border border-border-subtle bg-background transition-colors hover:border-brand-400">
+       <div className="relative flex h-28 items-center justify-center overflow-hidden bg-surface">
+         {resource.thumbnail ? (
+-          <Image src={resource.thumbnail} alt={`${resource.title} preview`} fill sizes="(max-width: 640px) 100vw, 320px" unoptimized={/^https?:/.test(resource.thumbnail)} className="object-cover" />
++          <Image src={resource.thumbnail} alt={`${resource.title} preview`} fill sizes="(max-width: 640px) 100vw, 320px" unoptimized={/^https?:/.test(resource.thumbnail)} className="object-cover object-left" />
+         ) : (
+           <div className="flex flex-col items-center gap-1.5 text-brand-400" aria-hidden="true"><FileText className="h-9 w-9" strokeWidth={1.5} /><span className="text-[10px] font-bold tracking-[0.2em]">PDF</span></div>
+         )}
+diff --git a/lib/api/errors.ts b/lib/api/errors.ts
+index fea6a08..0b97b4e 100644
+--- a/lib/api/errors.ts
++++ b/lib/api/errors.ts
+@@ -4,7 +4,7 @@ export type ApiErrorCode =
+   | "NOT_FOUND" | "CONFLICT" | "RATE_LIMITED" | "PAYLOAD_TOO_LARGE" | "INTERNAL_ERROR" | "EMAIL_TAKEN" | "INVALID_CREDENTIALS"
+   | "INVALID_TOKEN" | "CASE_LOCKED" | "COACH_LIMIT_REACHED" | "NO_EXAMINER_ATTEMPTS" | "EXAM_NOT_AVAILABLE" | "COACH_NOT_AVAILABLE"
+   | "ATTEMPT_EXPIRED" | "ATTEMPT_NOT_ACTIVE" | "ALREADY_SUBMITTED" | "PAYMENT_REQUIRED" | "PAYMENTS_UNAVAILABLE" | "PLAN_ACTIVE"
+-  | "NOT_REFUNDABLE" | "STORAGE_UNAVAILABLE" | "DUPLICATE_INVITE"
++  | "NOT_REFUNDABLE" | "STORAGE_UNAVAILABLE" | "DUPLICATE_INVITE" | "MARKING_UNAVAILABLE"
+   | "NETWORK_ERROR" | "UNKNOWN";
+ 
+ export class ApiError extends Error {
+@@ -27,6 +27,7 @@ const fallbackMessages: Partial<Record<ApiErrorCode, string>> = {
+   INTERNAL_ERROR: "Something went wrong on our side. Please try again.",
+   UNAUTHENTICATED: "Please log in to continue.",
+   PAYMENTS_UNAVAILABLE: "Payments are temporarily unavailable. Please try again later.",
++  MARKING_UNAVAILABLE: "We couldn't mark your report just now. Your work is saved. Please try again in a minute.",
+   STORAGE_UNAVAILABLE: "File uploads are temporarily unavailable. Please try again later.",
+ };
+ 
+diff --git a/lib/api/notify.ts b/lib/api/notify.ts
+index 82b2276..2624027 100644
+--- a/lib/api/notify.ts
++++ b/lib/api/notify.ts
+@@ -47,6 +47,7 @@ const rules: Rule[] = [
+   { method: "PUT", path: /^\/admin\/pricing$/, success: { title: "Pricing saved", message: "Learners will see the new prices." } },
+   { method: "POST", path: /^\/admin\/pricing\/restore-defaults$/, success: { title: "Defaults restored", message: "Pricing has been reset.", tone: "info" } },
+   { method: "POST", path: /^\/admin\/members$/, success: { title: "Admin added", message: "The new admin account has been created." } },
++  { method: "POST", path: /^\/admin\/members\/[^/]+\/setup-link$/, success: { title: "Link sent", message: "A new setup link (valid 72 hours) is on its way." } },
+   { method: "PATCH", path: /^\/admin\/members\//, success: { title: "Member updated", message: "The account status has been changed." } },
+   { method: "POST", path: /^\/admin\/members\/[^/]+\/tokens$/, success: { title: "Attempts updated", message: "The Examiner attempt balance has been adjusted." } },
+   { method: "POST", path: /^\/admin\/payments\/[^/]+\/refund$/, success: { title: "Payment refunded", message: "The purchase has been reversed and the member notified." } },
+diff --git a/lib/api/services.ts b/lib/api/services.ts
+index 2470fa9..bc8acec 100644
+--- a/lib/api/services.ts
++++ b/lib/api/services.ts
+@@ -10,7 +10,7 @@ import type {
+   AdminDashboardResponse, AttemptListItem, AttemptResponse, AuthTokensResponse, BillingResponse, CheckoutResponse, CoachMessageView, CoachRequest,
+   AdminPaymentView, CreditedCase, DraftView, EntitlementsResponse, FacultyView, GlossaryTerm, GoldStandard, ImportPreview, ImportResult, KnowledgeArticle, LastImport,
+   GrantTokensResponse, LearningStateResponse, MemberView, OkResponse, PricingConfig, PricingResponse, PublishStatus, ReferralView, ReferralsResponse, RegisterRequest,
+-  ProgressResponse, ReportView, StartAttemptResponse, StudentCase, SubmitAttemptResponse, Testimonial, ToolkitResource, UpdateProfileRequest, UploadPurpose, UploadResponse, UserResponse,
++  ProgressResponse, ReportView, StartAttemptResponse, StudentCase, RegionInfo, SubmitAttemptResponse, Testimonial, ToolkitResource, UpdateProfileRequest, UploadPurpose, UploadResponse, UserResponse,
+ } from "./types";
+ 
+ const enc = encodeURIComponent;
+@@ -50,6 +50,7 @@ export const billingApi = {
+ export const contentApi = {
+   cases: () => api.get<{ cases: StudentCase[] }>("/cases").then((data) => data.cases),
+   case: (id: string) => api.get<StudentCase>(`/cases/${enc(id)}`),
++  regions: () => api.get<{ regions: RegionInfo[] }>("/regions", { auth: false }).then((data) => data.regions),
+   goldStandard: (caseId: string) => api.get<GoldStandard>(`/cases/${enc(caseId)}/gold-standard`),
+   articles: () => api.get<{ articles: KnowledgeArticle[] }>("/knowledge-base", { auth: false }).then((data) => data.articles),
+   article: (slug: string) => api.get<KnowledgeArticle>(`/knowledge-base/${enc(slug)}`, { auth: false }),
+@@ -113,6 +114,7 @@ export const adminApi = {
+   restorePricing: () => api.post<PricingConfig>("/admin/pricing/restore-defaults"),
+   members: () => api.get<{ members: MemberView[] }>("/admin/members").then((data) => data.members),
+   createAdmin: (name: string, email: string) => api.post<MemberView>("/admin/members", { name, email }),
++  resendSetupLink: (id: string) => api.post<OkResponse>(`/admin/members/${enc(id)}/setup-link`),
+   setMemberStatus: (id: string, status: "active" | "suspended") => api.patch<MemberView>(`/admin/members/${enc(id)}/status`, { status }),
+   faculty: (query?: { status?: "active" | "inactive"; designation?: Designation }) => api.get<{ faculty: FacultyView[] }>("/admin/faculty", { query }).then((data) => data.faculty),
+   createFaculty: (body: { name: string; email?: string | null; credentials?: string; designation?: Designation | null; founding?: boolean }) => api.post<FacultyView>("/admin/faculty", body),
+diff --git a/lib/api/types.ts b/lib/api/types.ts
+index 948c73c..8bf7e96 100644
+--- a/lib/api/types.ts
++++ b/lib/api/types.ts
+@@ -88,7 +88,11 @@ export interface CheckoutResponse { checkoutUrl?: string; paymentId?: string; us
+ 
+ // ---- Cases ----
+ export interface Attribution { id: string; name: string; credentials: string; designation: Designation | null; founding: boolean }
++export interface ReportSectionInfo { key: ReportDomain; letter: string; title: string; prompt: string; placeholder: string; limit: number }
++export interface RegionInfo { region: string; category: string; toolkitId: string; sections: ReportSectionInfo[] }
+ export interface StudentCase {
++  /** The six sections with this region's headings, in order. */
++  reportSections?: ReportSectionInfo[];
+   id: string;
+   code: string;
+   title: string;
+diff --git a/lib/demo-data.ts b/lib/demo-data.ts
+index e84dc2f..9f81abe 100644
+--- a/lib/demo-data.ts
++++ b/lib/demo-data.ts
+@@ -3,13 +3,12 @@ import type { ReportDomain, ReportMode } from "@/lib/feedback/engine";
+ // Case model shared by the student and admin screens. The cases themselves come from the backend
+ // (GET /cases for students, GET /admin/cases for admins) — nothing is seeded locally.
+ 
+-export type BodyRegion = "Elbow" | "Knee" | "Wrist" | "Chest" | "Ankle" | "Shoulder";
++export type BodyRegion = string;
+ export type Difficulty = "Beginner" | "Intermediate" | "Advanced";
+ export type CaseType = "single" | "series";
+ export type CaseAccess = "free" | "premium";
+ export type Profession = "Radiography" | "Chiropractic" | "Podiatry" | "Medical";
+ 
+-export const bodyRegions: BodyRegion[] = ["Elbow", "Knee", "Wrist", "Chest", "Ankle", "Shoulder"];
+ export const difficulties: Difficulty[] = ["Beginner", "Intermediate", "Advanced"];
+ 
+ export interface CaseView {
+diff --git a/lib/feedback/engine.ts b/lib/feedback/engine.ts
+index dc2b424..9527a61 100644
+--- a/lib/feedback/engine.ts
++++ b/lib/feedback/engine.ts
+@@ -51,6 +51,8 @@ export interface DomainResult {
+   suggestion: string;
+   nextStep: string;
+   article: string;
++  /** Regional checklist for this section. Advice only, never scored. Missing on older reports. */
++  checklist?: string[];
+ }
+ 
+ export interface FeedbackResult {
+diff --git a/lib/store/regions.ts b/lib/store/regions.ts
+new file mode 100644
+index 0000000..0c34f69
+--- /dev/null
++++ b/lib/store/regions.ts
+@@ -0,0 +1,27 @@
++"use client";
++
++import { useMemo } from "react";
++import { useQuery } from "@/lib/api/query";
++import { contentApi } from "@/lib/api/services";
++import type { RegionInfo, ReportSectionInfo } from "@/lib/api/types";
++import { reportDomains } from "@/lib/feedback/engine";
++
++const NONE: RegionInfo[] = [];
++
++/** Every body region, in display order (public endpoint, cached like the other content). */
++export function useRegions(): RegionInfo[] {
++  return useQuery<RegionInfo[]>("content/regions", contentApi.regions).data ?? NONE;
++}
++
++/**
++ * The six report sections with the headings for one region. `tone` and the order stay local.
++ * Falls back to the built-in headings while loading or if the backend is older.
++ */
++export function mergeSections(fromApi?: ReportSectionInfo[]) {
++  return reportDomains.map((domain) => ({ ...domain, ...fromApi?.find((section) => section.key === domain.key) }));
++}
++
++export function useSections(item?: { reportSections?: ReportSectionInfo[] }) {
++  const sections = item?.reportSections;
++  return useMemo(() => mergeSections(sections), [sections]);
++}
+diff --git a/lib/store/users.ts b/lib/store/users.ts
+index 52eb84d..68897e1 100644
+--- a/lib/store/users.ts
++++ b/lib/store/users.ts
+@@ -33,6 +33,9 @@ export async function createAdmin(name: string, email: string) {
+   return member;
+ }
+ 
++/** Super admin only: a new setup link for an admin who has no password yet (`canSignIn: false`). */
++export const resendSetupLink = (id: string) => adminApi.resendSetupLink(id);
++
+ /** Every faculty member, active and inactive. */
+ export function useFaculty() {
+   return useQuery<Faculty[]>(FACULTY_KEY, () => adminApi.faculty());

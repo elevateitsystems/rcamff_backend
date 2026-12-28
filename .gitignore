@@ -61,3 +61,7 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
 # Uploaded files (UPLOAD_DIR)
 /storage
+
+# Client material (kept out of git): source kit and prepared toolkit files
+/WXR -  Reporting Exam Cheat Kit/
+/toolkit-files/

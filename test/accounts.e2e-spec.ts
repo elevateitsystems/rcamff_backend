@@ -67,7 +67,6 @@ describe('Accounts (e2e)', () => {
   beforeAll(async () => {
     process.env.DATABASE_URL = process.env.E2E_DATABASE_URL;
     process.env.APP_ENV = 'test';
-    process.env.REDIS_DB = '15';
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();

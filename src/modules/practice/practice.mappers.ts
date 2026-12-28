@@ -1,10 +1,4 @@
-import type {
-  Case,
-  CoachDraft,
-  ExamAttempt,
-  Prisma,
-  Report,
-} from '@prisma/client';
+import type { CoachDraft, ExamAttempt, Prisma, Report } from '@prisma/client';
 import { REPORT_DOMAINS } from '../content/content.constants';
 import type { ReportSectionsDto } from '../content/dto/case.dto';
 import type {
@@ -13,7 +7,6 @@ import type {
   FeedbackView,
   ReportView,
 } from './dto/practice.dto';
-import type { MarkingCase } from './marking/engine';
 
 /** Keeps only the six known sections (as strings). */
 export function cleanSections(
@@ -29,18 +22,6 @@ export function cleanSections(
 
 export const hasText = (s: Record<string, string>) =>
   Object.values(s).some((v) => v.trim().length > 0);
-
-export const toMarkingCase = (
-  c: Pick<
-    Case,
-    'rubric' | 'acceptedTerminology' | 'relatedArticles' | 'whyItMatters'
-  >,
-): MarkingCase => ({
-  rubric: c.rubric as unknown as MarkingCase['rubric'],
-  acceptedTerminology: c.acceptedTerminology,
-  relatedArticles: c.relatedArticles,
-  whyItMatters: c.whyItMatters as unknown as MarkingCase['whyItMatters'],
-});
 
 export const toDraftView = (d: CoachDraft): DraftView => ({
   id: d.id,

@@ -26,6 +26,7 @@ import {
   DESIGNATIONS,
   DIFFICULTIES,
   GENDERS,
+  REPORT_DOMAINS,
   SECTION_LIMITS,
   SLUG_PATTERN,
   TARGET_PROFESSIONS,
@@ -273,7 +274,7 @@ export class CaseInputDto {
   @IsIn(CASE_ACCESS)
   access!: string;
 
-  @ApiProperty({ enum: ReportMode, isArray: true })
+  @ApiProperty({ type: String, enum: ReportMode, isArray: true })
   @IsArray()
   @ArrayMinSize(1)
   @ArrayUnique()
@@ -389,6 +390,36 @@ export class AdminCaseDto extends CaseInputDto {
   updatedAt!: Date;
 }
 
+/** One of the six report sections, with the heading and texts for a body region. */
+export class ReportSectionDto {
+  /** Fixed key used in `sections`, drafts, reports and feedback. */
+  @ApiProperty({ enum: REPORT_DOMAINS })
+  key!: string;
+  /** Badge letter(s). @example C */
+  letter!: string;
+  /** Heading to show. Differs by region. @example Cardiomediastinum */
+  title!: string;
+  prompt!: string;
+  placeholder!: string;
+  /** Maximum characters. @example 600 */
+  limit!: number;
+}
+
+export class RegionDto {
+  /** Value used in cases, filters and focus regions. @example Tibia & Fibula */
+  region!: string;
+  /** @example Lower Limb */
+  category!: string;
+  /** Matching Reporting Toolkit resource. @example tibia-and-fibula-reporting-checklist */
+  toolkitId!: string;
+  @ApiProperty({ type: [ReportSectionDto] })
+  sections!: ReportSectionDto[];
+}
+export class RegionListResponse {
+  @ApiProperty({ type: [RegionDto] })
+  regions!: RegionDto[];
+}
+
 /**
  * Student-safe case (C1/C2): hidden fields (`pathology`, `goldStandard`, `rubric`,
  * `acceptedTerminology`, `whyItMatters`) are never included.
@@ -404,6 +435,10 @@ export class StudentCaseDto extends OmitType(AdminCaseDto, [
   'createdAt',
   'updatedAt',
 ] as const) {
+  /** The six report sections with this region's headings, in order. Draw the report form from this. */
+  @ApiProperty({ type: [ReportSectionDto] })
+  reportSections!: ReportSectionDto[];
+
   /** Only for cases the user can open in Coach Mode. */
   @ApiPropertyOptional({ type: CoachHintsDto })
   coachHints?: CoachHintsDto;

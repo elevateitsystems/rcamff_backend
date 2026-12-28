@@ -504,10 +504,10 @@
     "goldStandard": {
       "sections": {
         "adequacy": "Erect PA and lateral chest radiographs. Adequate inspiration with ten posterior ribs visible. Not rotated. Adequate exposure.",
-        "alignment": "The trachea is central and the mediastinum is not displaced. No evidence of volume loss.",
-        "bones": "No rib fracture or focal bony lesion. The visualised osseous structures are unremarkable.",
-        "cartilage": "The costophrenic angles are sharp. The visualised shoulder joints are unremarkable.",
-        "softTissues": "Focal airspace opacity in the right mid zone with air bronchograms, obscuring the right heart border (positive silhouette sign). The left lung is clear. Heart size is normal. No pleural effusion or pneumothorax.",
+        "alignment": "The trachea is central. No evidence of volume loss. No pleural effusion or pneumothorax.",
+        "bones": "No rib fracture or focal bony lesion. The visualised osseous structures, including the shoulder joints, are unremarkable.",
+        "cartilage": "Heart size is normal. The mediastinum is not displaced.",
+        "softTissues": "Focal airspace opacity in the right mid zone with air bronchograms, obscuring the right heart border (positive silhouette sign). The left lung is clear. The costophrenic angles are sharp.",
         "impression": "Right middle lobe consolidation, in keeping with pneumonia in this clinical context. A follow-up radiograph after treatment is recommended to confirm resolution."
       },
       "author": "WriteXrayReports demo reference report (sample content — pending clinical review)"
@@ -524,8 +524,7 @@
       "alignment": {
         "maxPoints": 15,
         "keyPoints": [
-          "trachea central",
-          "mediastinum not displaced"
+          "trachea central"
         ]
       },
       "bones": {
@@ -538,7 +537,8 @@
       "cartilage": {
         "maxPoints": 10,
         "keyPoints": [
-          "costophrenic angles sharp"
+          "heart size normal",
+          "mediastinum not displaced"
         ]
       },
       "softTissues": {
@@ -547,7 +547,7 @@
           "right mid zone opacity",
           "air bronchograms",
           "right heart border obscured",
-          "heart size normal"
+          "costophrenic angles sharp"
         ]
       },
       "impression": {
@@ -573,7 +573,7 @@
         "Count the posterior ribs above the diaphragm and check the clavicular heads are equidistant from the spinous processes."
       ],
       "alignment": [
-        "Where is the trachea, and is the mediastinum in its normal position?",
+        "Where is the trachea, and are both hila and both apices symmetrical?",
         "Is there any sign of volume loss pulling structures towards one side?"
       ],
       "bones": [
@@ -581,11 +581,11 @@
         "Report the bones even when they are normal."
       ],
       "cartilage": [
-        "Check the costophrenic angles and the visible joints.",
-        "Are both costophrenic angles sharp?"
+        "Assess the heart size and the mediastinal contours.",
+        "Is the mediastinum in its normal position?"
       ],
       "softTissues": [
-        "Compare the lungs zone by zone, left with right.",
+        "Compare the lungs zone by zone, left with right, and check both costophrenic angles.",
         "Are both heart borders and both hemidiaphragms clearly outlined? What does losing an outline tell you?"
       ],
       "impression": [
@@ -953,10 +953,10 @@
     "goldStandard": {
       "sections": {
         "adequacy": "Single erect PA chest radiograph. Adequate inspiration, not rotated and adequately exposed.",
-        "alignment": "The trachea is central with no mediastinal shift to suggest tension.",
+        "alignment": "The trachea is central. No pleural effusion.",
         "bones": "No rib fracture. The visualised osseous structures are unremarkable.",
-        "cartilage": "The costophrenic angles are sharp with no pleural effusion.",
-        "softTissues": "A visible left visceral pleural line with absent lung markings peripherally, measuring approximately 3 cm at the apex, in keeping with a left pneumothorax. The right lung is clear. Heart size is normal. No subcutaneous emphysema.",
+        "cartilage": "No mediastinal shift to suggest tension. Heart size is normal.",
+        "softTissues": "A visible left visceral pleural line with absent lung markings peripherally, measuring approximately 3 cm at the apex, in keeping with a left pneumothorax. The right lung is clear. The costophrenic angles are sharp. No subcutaneous emphysema.",
         "impression": "Large left pneumothorax without radiographic signs of tension. Urgent clinical review is recommended."
       },
       "author": "WriteXrayReports demo reference report (sample content — pending clinical review)"
@@ -973,7 +973,7 @@
         "maxPoints": 15,
         "keyPoints": [
           "trachea central",
-          "no mediastinal shift"
+          "no pleural effusion"
         ]
       },
       "bones": {
@@ -985,8 +985,7 @@
       "cartilage": {
         "maxPoints": 10,
         "keyPoints": [
-          "costophrenic angles sharp",
-          "no pleural effusion"
+          "no mediastinal shift"
         ]
       },
       "softTissues": {
@@ -994,7 +993,8 @@
         "keyPoints": [
           "visceral pleural line",
           "absent lung markings",
-          "no subcutaneous emphysema"
+          "no subcutaneous emphysema",
+          "costophrenic angles sharp"
         ]
       },
       "impression": {
@@ -1020,16 +1020,16 @@
         "A single view limits assessment — is this one technically adequate?"
       ],
       "alignment": [
-        "Where are the trachea and mediastinum?",
-        "Any shift away from one side could change the urgency of your report."
+        "Where is the trachea?",
+        "Compare the pleural spaces on both sides."
       ],
       "bones": [
         "Trace the ribs carefully — trauma is not the only cause of chest pain, but check anyway.",
         "Report the bones even if they are normal."
       ],
       "cartilage": [
-        "Check both costophrenic angles.",
-        "Is there any fluid in the pleural space?"
+        "Assess the heart size and the mediastinal contours.",
+        "Any shift away from one side could change the urgency of your report."
       ],
       "softTissues": [
         "Follow the lung markings all the way out to the chest wall on both sides.",

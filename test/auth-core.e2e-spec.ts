@@ -86,7 +86,6 @@ describe('Auth core (e2e)', () => {
   beforeAll(async () => {
     process.env.DATABASE_URL = process.env.E2E_DATABASE_URL;
     process.env.APP_ENV = 'test';
-    process.env.REDIS_DB = '15'; // isolated from development data
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
       controllers: [ProbeController],

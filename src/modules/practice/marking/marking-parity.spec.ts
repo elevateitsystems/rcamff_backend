@@ -4,11 +4,12 @@ import { assessReport, type MarkingCase, type ReportContent } from './engine';
 
 /**
  * The server must mark exactly like the frontend did. The fixture was produced by running the
- * frontend's own `assessReport` over 5 report styles × 8 seed cases; the server copy must agree.
+ * frontend's own `assessReport` over 5 report styles × 8 cases; the server copy must agree.
+ * The cases are a frozen copy from that moment, because the seed cases may be edited later.
  */
 describe('marking engine parity with the frontend', () => {
   const cases = JSON.parse(
-    readFileSync(join(process.cwd(), 'prisma/seed-data/cases.json'), 'utf8'),
+    readFileSync(join(__dirname, '__fixtures__/frontend-cases.json'), 'utf8'),
   ) as Array<MarkingCase & { id: string }>;
   const fixtures = JSON.parse(
     readFileSync(join(__dirname, '__fixtures__/frontend-parity.json'), 'utf8'),

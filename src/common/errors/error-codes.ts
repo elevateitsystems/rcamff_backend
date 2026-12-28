@@ -31,6 +31,8 @@ export const ErrorCode = {
   ATTEMPT_EXPIRED: 'ATTEMPT_EXPIRED',
   ATTEMPT_NOT_ACTIVE: 'ATTEMPT_NOT_ACTIVE',
   ALREADY_SUBMITTED: 'ALREADY_SUBMITTED',
+  /** AI marking failed: the student's work is kept, submit again. */
+  MARKING_UNAVAILABLE: 'MARKING_UNAVAILABLE',
 
   // Commerce / referrals
   PAYMENT_REQUIRED: 'PAYMENT_REQUIRED',

@@ -14,6 +14,7 @@ const bool = (fallback: boolean) =>
   );
 
 const url = z.string().url();
+const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$/;
 
 const envSchema = z
   .object({
@@ -27,7 +28,7 @@ const envSchema = z
     APP_URL: url,
     /** Public URL of the frontend, used in email links and as the default CORS origin. */
     CLIENT_APP_URL: url,
-    /** Extra allowed browser origins (comma separated). CLIENT_APP_URL is always allowed. */
+    /** Extra allowed browser origins (comma separated). CLIENT_APP_URL (with and without www) is always allowed. */
     CORS_ORIGINS: optional(z.string()),
 
     /** Number of reverse proxies in front of the app (nginx = 1). Needed for real client IPs. */
@@ -84,15 +85,48 @@ const envSchema = z
     /** Public base URL for stored files (CDN or proxy). Default: endpoint/bucket. */
     AWS_S3_PUBLIC_URL: optional(url),
 
-    // AI Radiographic Coach (OpenAI). Without a key the coach uses its built-in guidance.
+    // AI marking and Radiographic Coach (OpenAI). Without a key, reports cannot be marked
+    // (503 MARKING_UNAVAILABLE) and the coach uses its built-in guidance.
     OPENAI_API_KEY: optional(z.string().min(20)),
     OPENAI_MODEL: z.string().min(1).default('gpt-5.4-mini'),
-    /** AI coach replies per student per day. */
-    COACH_DAILY_LIMIT: z.coerce.number().int().min(1).max(10000).default(150),
+    /** Model used for marking reports. Defaults to OPENAI_MODEL. */
+    OPENAI_MARKING_MODEL: optional(z.string().min(1)),
+    /** Off: report submissions return 503 MARKING_UNAVAILABLE (there is no rule-based fallback). */
+    AI_MARKING_ENABLED: bool(true),
+    /** Off: the coach answers from its built-in guidance. */
+    AI_COACH_ENABLED: bool(true),
+    /** Highest total when the main diagnosis is missed (100 = no cap). */
+    MARKING_MAIN_FINDING_CAP: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(100)
+      .default(49),
+    /** AI coach replies per student per day, then the built-in guide answers. */
+    COACH_DAILY_LIMIT: z.coerce.number().int().min(1).max(10000).default(100),
+    /** Coach questions and section checks per student per minute (429 above it). */
+    COACH_MINUTE_LIMIT: z.coerce.number().int().min(1).max(1000).default(10),
+    /** AI call logs and coach messages are deleted after this many days. */
+    AI_LOG_RETENTION_DAYS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(3650)
+      .default(365),
   })
   .transform((e) => {
     const isProd = e.APP_ENV === 'production';
-    const origins = new Set<string>([new URL(e.CLIENT_APP_URL).origin]);
+    const client = new URL(e.CLIENT_APP_URL);
+    const origins = new Set<string>([client.origin]);
+    // example.com and www.example.com are the same site to a visitor, so both may call the API.
+    const localClient = LOCAL_HOST.test(client.hostname);
+    if (!localClient && !/^[\d.]+$/.test(client.hostname)) {
+      const twin = new URL(client.origin);
+      twin.hostname = client.hostname.startsWith('www.')
+        ? client.hostname.slice(4)
+        : `www.${client.hostname}`;
+      origins.add(twin.origin);
+    }
     for (const o of (e.CORS_ORIGINS ?? '')
       .split(',')
       .map((s) => s.trim())
@@ -102,6 +136,8 @@ const envSchema = z
     return {
       ...e,
       isProd,
+      /** Return reset links in the API response: only while developing on this computer. */
+      exposeResetLinks: !isProd && localClient,
       corsOrigins: [...origins],
       swaggerEnabled: bool(!isProd).parse(e.SWAGGER_ENABLED),
       stripeConfigured: Boolean(e.STRIPE_SECRET_KEY && e.STRIPE_WEBHOOK_SECRET),

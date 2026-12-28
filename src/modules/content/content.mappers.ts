@@ -25,6 +25,8 @@ import type {
   ToolkitResourceInputDto,
 } from './dto/learning-content.dto';
 
+import { reportSectionViews } from './region-sections';
+
 type Json = Prisma.InputJsonValue;
 const json = (v: unknown) => JSON.parse(JSON.stringify(v ?? null)) as Json;
 
@@ -159,6 +161,7 @@ export function caseToStudent(
     learningObjectives: full.learningObjectives,
     patient: full.patient,
     relatedArticles: full.relatedArticles,
+    reportSections: reportSectionViews(full.region),
     ...(opts.locked ? {} : { coachHints: full.coachHints }),
     featured: full.featured,
     contributorId: full.contributorId ?? null,

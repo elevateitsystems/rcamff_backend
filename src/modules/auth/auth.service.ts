@@ -56,7 +56,7 @@ const isUniqueViolation = (e: unknown, field: string) =>
   e.code === 'P2002' &&
   String(e.meta?.target ?? '').includes(field);
 
-/** Returned by forgot-password outside production only. */
+/** Returned by forgot-password in local development only. */
 export interface DevResetToken {
   resetToken: string;
   resetUrl: string;
@@ -67,7 +67,7 @@ export class AuthService {
   private readonly logger = new Logger(AuthService.name);
   private readonly appName: string;
   private readonly clientUrl: string;
-  private readonly isProd: boolean;
+  private readonly exposeResetLinks: boolean;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -80,7 +80,7 @@ export class AuthService {
     @Inject(ConfigService) config: AppConfig,
   ) {
     this.appName = config.get('APP_NAME', { infer: true });
-    this.isProd = config.get('isProd', { infer: true });
+    this.exposeResetLinks = config.get('exposeResetLinks', { infer: true });
     this.clientUrl = new URL(
       config.get('CLIENT_APP_URL', { infer: true }),
     ).origin;
@@ -293,8 +293,8 @@ export class AuthService {
 
   /**
    * Always resolves the same way, whether or not the account exists (no enumeration).
-   * DEVELOPMENT ONLY: outside production the raw token and link are returned so the reset flow
-   * can be tested without email. Production always returns null (exposing the token would let
+   * LOCAL DEVELOPMENT ONLY: when not in production and the frontend runs on localhost, the raw token
+   * and link are returned so the reset flow can be tested without email. Any other server returns null (exposing the token would let
    * anyone reset any account from just its email address).
    */
   async forgotPassword(email: string): Promise<DevResetToken | null> {
@@ -340,7 +340,7 @@ export class AuthService {
       ),
     );
 
-    return this.isProd ? null : { resetToken: token, resetUrl: link };
+    return this.exposeResetLinks ? { resetToken: token, resetUrl: link } : null;
   }
 
   /**

@@ -3,7 +3,8 @@
 Backend for **WriteXrayReports**, a radiographic report-writing practice platform.
 Built with NestJS 11, Prisma 6, PostgreSQL and Redis.
 
-Product and API requirements live in [`docs/`](./docs/README.md).
+Product and API requirements live in [`docs/`](./docs/README.md). Latest changes for the frontend:
+[`docs/FRONTEND_INTEGRATION.md`](./docs/FRONTEND_INTEGRATION.md).
 
 ## Requirements
 
@@ -48,7 +49,7 @@ yarn build && yarn start:prod
 | Pricing & billing | `/pricing`, `/me/entitlements`, `/me/billing`, `/checkout/plan`, `/checkout/product`, `/webhooks/payments` (Stripe) | public / session |
 | Cases | `/cases`, `/cases/{id}`, `/cases/{id}/gold-standard`, `/members/public` | session |
 | Practice | `/me/drafts`, `/me/reports`, `/me/reports/coach`, `/me/progress`, `/me/exam-attempts` | session |
-| Learning resources | `/knowledge-base`, `/glossary`, `/toolkit`, `/testimonials`, `/support/messages` | public |
+| Learning resources | `/regions`, `/knowledge-base`, `/glossary`, `/toolkit`, `/testimonials`, `/support/messages` | public |
 | Study Buddy | `/me/referrals` | session |
 | AI Coach | `/coach/respond` | session (case must allow Coach Mode) |
 | Admin | `/admin/dashboard`, `/admin/{cases,articles,glossary,toolkit,testimonials}`, `/admin/knowledge-base/imports`, `/admin/uploads`, `/admin/pricing`, `/admin/members`, `/admin/faculty`, `/admin/payments` | admin |
@@ -70,13 +71,45 @@ Admin uploads (JPG/PNG/WebP and PDF ≤ 20 MB, MP4/WebM ≤ 200 MB) are checked 
 (`AWS_S3_PUBLIC_URL`, or `<AWS_S3_ENDPOINT>/<bucket>`). If the bucket is missing, it is created at startup with a
 public-read policy. Without storage settings, uploads return `503 STORAGE_UNAVAILABLE`; production refuses to start.
 
-## AI Radiographic Coach
+## AI marking and coach (OpenAI)
 
-`POST /api/coach/respond` powers Coach Mode. The stage guide and terminology come from the built-in guide. Section
-checks and free questions use OpenAI (`OPENAI_API_KEY`, `OPENAI_MODEL`). The model never receives hidden case fields.
-Diagnosis-seeking questions are refused before any AI call, and replies that mention the case pathology are replaced
-by the guide. Each user gets `COACH_DAILY_LIMIT` AI replies a day. Over the limit, or if OpenAI fails, the coach answers
-from the guide (`source: "guide"`).
+Design: [`docs/AI_INTEGRATION.md`](docs/AI_INTEGRATION.md). Code: `src/ai/` (provider, prompts, marking) and
+`src/modules/coach/`. Only `src/ai/ai.provider.ts` talks to the vendor. Settings are listed in `.env.example`.
+
+**Marking** (`POST /me/reports/coach`, `POST /me/exam-attempts/{id}/submit`). The AI compares the student's text with the
+Gold Standard and rubric and returns a status and a quote per key point. The server checks every quote and calculates
+the score. A missed main diagnosis (the **first** key point of the Clinical Impression) caps the total at
+`MARKING_MAIN_FINDING_CAP`. If the AI fails twice, the API returns `503 MARKING_UNAVAILABLE`, keeps the student's text and
+creates no report; there is no rule-based fallback. Expired Examiner attempts are marked in the background, with
+retries after 1, 5, 15 and 60 minutes and then an email to `SUPPORT_EMAIL`.
+
+**Coach** (`POST /coach/respond`). Tabs and terminology use the built-in guide; section checks and free questions use the
+AI. The model never receives the diagnosis, Gold Standard or rubric, and a reply that names a finding of the case is
+replaced by the guide. The coach is blocked during an Examiner attempt. If the AI is off or fails, or the student is over
+`COACH_DAILY_LIMIT`, the guide answers (`source: "guide"`).
+
+Every AI call is logged in `ai_runs` (model, prompt version, status, tokens, latency). Before deploying:
+
+- Set `OPENAI_API_KEY` on the server; without it, no report can be marked.
+- Marking can take up to about 80 seconds: set the nginx / load balancer timeout (`proxy_read_timeout`) to at least 100 s.
+- After any prompt or model change, run `yarn ai:eval` (real AI calls, about a minute) and update the version constants
+  (`MARKING_PROMPT_VERSION`, `MARKING_ENGINE`, `COACH_PROMPT_VERSION`).
+
+## Body regions and checklists
+
+`src/modules/content/region-checklists.ts` holds the client's 31 regional checklists. It defines the allowed case regions,
+the coach's guidance and the checklist shown in feedback. `region-sections.ts` holds the section headings and texts per
+region. To correct a checklist, edit the first file; the values left out until a clinician confirms them are listed at its top.
+
+## Toolkit PDFs
+
+`yarn toolkit:import` uploads `toolkit-files/<toolkit id>.pdf` and `.jpg` through the admin API, to any server:
+
+```bash
+export TOOLKIT_ADMIN_EMAIL=… TOOLKIT_ADMIN_PASSWORD=…
+yarn toolkit:import --api=https://backend.example.com           # shows what would change
+yarn toolkit:import --api=https://backend.example.com --apply   # uploads (about a minute)
+```
 
 ## Quality checks
 
@@ -85,6 +118,7 @@ yarn typecheck        # strict TypeScript
 yarn lint             # ESLint + Prettier
 yarn test             # unit tests
 yarn test:e2e         # end-to-end tests (uses <db>_test database and Redis DB 15)
+yarn ai:eval          # marking and coach quality with the real model (costs money)
 ```
 
 ## Conventions
