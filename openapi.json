@@ -742,7 +742,7 @@
     },
     "/api/checkout/plan": {
       "post": {
-        "description": "Paid plans: redirect the browser to `checkoutUrl`. The pass is activated by the payment webhook; buying while a pass is active **extends** it. Each purchase adds its included Examiner attempts (they never expire). Choosing `free` is blocked (422 `PLAN_ACTIVE`) while a paid pass is active.",
+        "description": "Paid plans: redirect the browser to `checkoutUrl`. The pass is activated by the payment webhook, or when the student next loads `/me/entitlements` or `/me/billing` if the webhook has not arrived; buying while a pass is active **extends** it. Each purchase adds its included Examiner attempts (they never expire). Choosing `free` is blocked (422 `PLAN_ACTIVE`) while a paid pass is active.",
         "operationId": "BillingController_plan",
         "parameters": [],
         "requestBody": {
@@ -7572,7 +7572,7 @@
   "info": {
     "title": "Write Xray Reports API",
     "description": "Write Xray Reports API documentation | Company: SazeD | Maintainer: Sazedul Islam | Contact: sazedul.bdcalling@gmail.com",
-    "version": "0.0.1",
+    "version": "1.0",
     "contact": {}
   },
   "tags": [

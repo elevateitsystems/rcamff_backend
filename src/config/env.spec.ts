@@ -70,11 +70,14 @@ describe('validateEnv', () => {
   });
 
   it('shows reset links in responses only on a local development setup', () => {
-    expect(validateEnv(base).exposeResetLinks).toBe(true);
-    expect(validateEnv(prod).exposeResetLinks).toBe(false);
+    const on = { EXPOSE_RESET_LINKS: 'true' };
+    expect(validateEnv({ ...base, ...on }).exposeResetLinks).toBe(true);
+    // A development .env copied to a server.
+    expect(validateEnv(base).exposeResetLinks).toBe(false);
+    expect(validateEnv({ ...prod, ...on }).exposeResetLinks).toBe(false);
     // A server where APP_ENV was forgotten.
     expect(
-      validateEnv({ ...base, CLIENT_APP_URL: 'https://example.com' })
+      validateEnv({ ...base, ...on, CLIENT_APP_URL: 'https://example.com' })
         .exposeResetLinks,
     ).toBe(false);
   });

@@ -4,6 +4,7 @@ import compression from 'compression';
 import helmet from 'helmet';
 import { join } from 'path';
 import { createValidationPipe } from './common/errors/validation.pipe';
+import { clientOriginContext } from './common/http/client-origin';
 import { requestContext } from './common/http/request-context.middleware';
 import type { AppConfig } from './config/app-config';
 
@@ -25,7 +26,9 @@ export function configureApp(app: NestExpressApplication) {
   app.useBodyParser('json', { limit: '1mb' });
   app.useBodyParser('urlencoded', { limit: '100kb', extended: false });
 
+  const allowed = new Set(corsOrigins);
   app.use(requestContext);
+  app.use(clientOriginContext(allowed));
   app.use(
     helmet({
       // Swagger UI needs inline scripts; it is disabled in production by default.
@@ -42,7 +45,6 @@ export function configureApp(app: NestExpressApplication) {
 
   // Auth uses `Authorization: Bearer` tokens (no cookies), so cross-site requests carry no
   // credentials and need no CSRF defence; CORS still limits which sites may call the API.
-  const allowed = new Set(corsOrigins);
   app.enableCors({
     origin: (origin, cb) => cb(null, !origin || allowed.has(origin)),
     credentials: false,

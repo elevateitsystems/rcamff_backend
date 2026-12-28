@@ -9,9 +9,12 @@ import {
   Matches,
   MaxLength,
   ValidateNested,
+  IsDefined,
 } from 'class-validator';
 import { ReportSectionsDto } from '../../content/dto/case.dto';
 import { ExaminerBalance } from '../../billing/dto/billing.dto';
+
+const REQUIRED = 'This part is required.';
 
 const CASE_ID = /^[a-z0-9-]{1,80}$/;
 const CASE_ID_MSG = 'This case could not be found.';
@@ -27,12 +30,14 @@ export class CreateDraftDto {
   @Matches(CASE_ID, { message: CASE_ID_MSG })
   caseId!: string;
 
+  @IsDefined({ message: REQUIRED })
   @ValidateNested()
   @Type(() => ReportSectionsDto)
   sections!: ReportSectionsDto;
 }
 
 export class UpdateDraftDto {
+  @IsDefined({ message: REQUIRED })
   @ValidateNested()
   @Type(() => ReportSectionsDto)
   sections!: ReportSectionsDto;
@@ -168,6 +173,7 @@ export class SubmitCoachReportDto {
   @MaxLength(40)
   draftId?: string;
 
+  @IsDefined({ message: REQUIRED })
   @ValidateNested()
   @Type(() => ReportSectionsDto)
   sections!: ReportSectionsDto;

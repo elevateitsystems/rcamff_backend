@@ -323,7 +323,7 @@ The feedback page shows this object as it is, so every field must be present.
 | `summary` | AI |
 | `wordCount` | Server |
 | `domains[]`: `key`, `score`, `max`, `percent`, `rating`, `covered`, `missed`, `didWell`, `improve` | `scoreMarking` |
-| `domains[].title` | `Adequacy`, `Alignment`, `Bone`, `Cartilage / Joints`, `Soft Tissue`, `Clinical Impression` |
+| `domains[].title` | The heading for the case's region, e.g. `Bones`, `Cartilage / Joint Spaces`, `Soft Tissues` |
 | `domains[].comment` | AI |
 | `domains[].suggestion`, `nextStep`, `article` | Fixed texts in `lib/feedback/engine.ts` (`domainTips`, `domainArticles`) |
 | `termsUsed` | AI list, keeping only terms that are in `acceptedTerminology` |

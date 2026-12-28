@@ -6,6 +6,7 @@ import Redis from 'ioredis';
 import { AppException } from '../../common/errors/app.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { REDIS } from '../../common/redis/redis.module';
+import { ClientLinks } from '../../common/http/client-origin';
 import type { AppConfig } from '../../config/app-config';
 import { MailService } from '../../mail/mail.service';
 import {
@@ -66,7 +67,6 @@ export interface DevResetToken {
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
   private readonly appName: string;
-  private readonly clientUrl: string;
   private readonly exposeResetLinks: boolean;
 
   constructor(
@@ -76,14 +76,12 @@ export class AuthService {
     private readonly tokens: TokenService,
     private readonly limiter: LoginLimiter,
     private readonly mail: MailService,
+    private readonly links: ClientLinks,
     @Inject(REDIS) private readonly redis: Redis,
     @Inject(ConfigService) config: AppConfig,
   ) {
     this.appName = config.get('APP_NAME', { infer: true });
     this.exposeResetLinks = config.get('exposeResetLinks', { infer: true });
-    this.clientUrl = new URL(
-      config.get('CLIENT_APP_URL', { infer: true }),
-    ).origin;
   }
 
   // ───────────────────────────── Register (A1) ─────────────────────────────
@@ -293,9 +291,9 @@ export class AuthService {
 
   /**
    * Always resolves the same way, whether or not the account exists (no enumeration).
-   * LOCAL DEVELOPMENT ONLY: when not in production and the frontend runs on localhost, the raw token
-   * and link are returned so the reset flow can be tested without email. Any other server returns null (exposing the token would let
-   * anyone reset any account from just its email address).
+   * LOCAL DEVELOPMENT ONLY: with EXPOSE_RESET_LINKS=true, outside production and with the frontend on
+   * localhost, the raw token and link are returned so the flow can be tested without email. Otherwise
+   * returns null (the token would let anyone reset any account from just its email address).
    */
   async forgotPassword(email: string): Promise<DevResetToken | null> {
     const user = await this.prisma.user.findUnique({
@@ -329,7 +327,7 @@ export class AuthService {
       }),
     ]);
 
-    const link = `${this.clientUrl}/reset-password?token=${token}`;
+    const link = this.links.to(`/reset-password?token=${token}`);
     await this.mail.send(
       passwordResetEmail(
         this.appName,
@@ -370,7 +368,7 @@ export class AuthService {
         this.appName,
         user.email,
         user.name,
-        `${this.clientUrl}/reset-password?token=${token}`,
+        this.links.to(`/reset-password?token=${token}`),
         SETUP_TOKEN_HOURS,
       ),
     );
@@ -467,7 +465,7 @@ export class AuthService {
           this.appName,
           user.email,
           user.name,
-          `${this.clientUrl}/support`,
+          this.links.to('/support'),
         ),
       );
     } catch (e) {

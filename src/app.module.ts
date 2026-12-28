@@ -8,6 +8,7 @@ import Redis from 'ioredis';
 import type { AppConfig } from './config/app-config';
 import { validateEnv } from './config/env';
 import { AllExceptionsFilter } from './common/errors/all-exceptions.filter';
+import { ClientLinksModule } from './common/http/client-origin';
 import { REDIS, RedisModule, redisOptions } from './common/redis/redis.module';
 import { StorageModule } from './common/storage/storage.module';
 import { MailModule } from './mail/mail.module';
@@ -52,6 +53,7 @@ import { PrismaModule } from './prisma/prisma.module';
       }),
     }),
     PrismaModule,
+    ClientLinksModule,
     StorageModule,
     MailModule,
     AuthModule,

@@ -42,6 +42,11 @@ const fakeStripe = {
     }
   },
   refund: jest.fn(async () => ({ id: 're_test' })),
+  checkoutStatus: jest.fn(async (_id: string) => ({
+    paid: false,
+    expired: false,
+    paymentIntentId: null as string | null,
+  })),
 };
 
 /** AI stand-in: the tests control the replies and inspect the prompts. */
@@ -224,7 +229,8 @@ describe('Platform (e2e)', () => {
       rawBody: true,
     });
     configureApp(app);
-    await app.init();
+    // One port for the whole suite: a new port per request can hit another suite running in parallel.
+    await app.listen(0, '127.0.0.1');
     prisma = app.get(PrismaService);
     redis = app.get<Redis>(REDIS);
     jest.spyOn(app.get(MailService), 'send').mockImplementation(async (m) => {
@@ -236,6 +242,11 @@ describe('Platform (e2e)', () => {
   beforeEach(async () => {
     sent.length = 0;
     fakeAi.ask.mockClear();
+    fakeStripe.checkoutStatus.mockReset().mockResolvedValue({
+      paid: false,
+      expired: false,
+      paymentIntentId: null,
+    });
     fakeAi.coach.mockReset();
     fakeAi.marking.mockReset().mockImplementation(async (r) => markingFor(r));
     await redis.flushdb();
@@ -420,6 +431,16 @@ describe('Platform (e2e)', () => {
 
       const progress = await call('get', '/me/progress', auth).expect(200);
       expect(progress.body).toHaveProperty('recommendedCaseId');
+      expect(
+        progress.body.domains.map((d: { title: string }) => d.title),
+      ).toEqual([
+        'Adequacy',
+        'Alignment',
+        'Bones',
+        'Cartilage / Joint Spaces',
+        'Soft Tissues',
+        'Clinical Impression',
+      ]);
     });
 
     it('makes one report and one AI call when submitted twice at the same moment', async () => {
@@ -739,6 +760,104 @@ describe('Platform (e2e)', () => {
       expect(down.body.error.code).toBe('PLAN_ACTIVE');
     });
 
+    it('confirms a payment with Stripe when no webhook arrives, exactly once', async () => {
+      const s = await signup();
+      const { paymentId } = (
+        await call('post', '/checkout/plan', s.auth)
+          .send({ planId: 'semester' })
+          .expect(200)
+      ).body;
+      fakeStripe.checkoutStatus.mockImplementation(async (id) => ({
+        paid: id === `cs_test_${paymentId}`,
+        expired: false,
+        paymentIntentId: `pi_${paymentId}`,
+      }));
+
+      const [ent, ledger] = await Promise.all([
+        call('get', '/me/entitlements', s.auth).expect(200),
+        call('get', '/me/billing', s.auth).expect(200),
+      ]);
+      expect(ent.body.plan.id).toBe('semester');
+      expect(ent.body.examiner.remaining).toBe(3);
+      expect(ledger.body.payments).toHaveLength(1);
+
+      await payFor(paymentId); // the webhook turns up late: no second grant
+      const after = await call('get', '/me/entitlements', s.auth).expect(200);
+      expect(after.body).toMatchObject({
+        daysLeft: 120,
+        examiner: { remaining: 3 },
+      });
+    });
+
+    it('grants nothing for an unpaid checkout, and still loads when Stripe is down', async () => {
+      const s = await signup();
+      const { paymentId } = (
+        await call('post', '/checkout/plan', s.auth)
+          .send({ planId: 'semester' })
+          .expect(200)
+      ).body;
+      fakeStripe.checkoutStatus.mockRejectedValueOnce(new Error('timeout'));
+      const down = await call('get', '/me/entitlements', s.auth).expect(200);
+      expect(down.body.plan.id).toBe('free');
+
+      await new Promise((r) => setTimeout(r, 3_100)); // the shared check has ended
+      fakeStripe.checkoutStatus.mockResolvedValueOnce({
+        paid: false,
+        expired: true,
+        paymentIntentId: null,
+      });
+      const ent = await call('get', '/me/entitlements', s.auth).expect(200);
+      expect(ent.body.plan.id).toBe('free');
+      expect(
+        (await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } }))
+          .status,
+      ).toBe('canceled');
+    });
+
+    it('emails an invitation whose link and code sign the buddy up to the referrer', async () => {
+      const s = await signup();
+      const invite = (email: string) =>
+        call('post', '/me/referrals', s.auth).send({ name: 'Jordan', email });
+      const email = `invited.${Date.now()}@${DOMAIN}`;
+      sent.length = 0;
+
+      await invite(email).expect(201);
+      const code = (await call('get', '/me/referrals', s.auth).expect(200)).body
+        .code as string;
+      const mail = sent.find((m) => m.to === email)!;
+      expect(mail.text).toContain(`${ORIGIN}/signup?ref=${code}`);
+
+      expect((await invite(email).expect(409)).body.error.code).toBe(
+        'DUPLICATE_INVITE',
+      );
+      await invite(s.email).expect(400);
+
+      // Joining turns the invitation into "joined"; the reward waits for a paid pass.
+      const { password, ...form } = {
+        name: 'Jordan Lee',
+        email,
+        password: PASSWORD,
+        accountType: 'student',
+        profession: 'Chiropractic',
+        institution: 'Murdoch University',
+        studyYear: '2',
+        acceptedTerms: true,
+        acceptedEducationalDisclaimer: true,
+        referralCode: code.toLowerCase(),
+      };
+      await call('post', '/auth/register')
+        .send({ ...form, password, confirmPassword: password })
+        .expect(201);
+      const after = await call('get', '/me/referrals', s.auth).expect(200);
+      expect(after.body.tokensEarned).toBe(0);
+      expect(after.body.referrals).toHaveLength(1);
+      expect(after.body.referrals[0]).toMatchObject({
+        email,
+        status: 'joined',
+        plan: 'free',
+      });
+    });
+
     it('starts an Examiner attempt once per case and charges a single token', async () => {
       const s = await signup();
       const checkout = await call('post', '/checkout/product', s.auth)
@@ -954,6 +1073,7 @@ describe('Platform (e2e)', () => {
           impression: { ...input.rubric.impression, maxPoints: 1 },
         },
       };
+      await call('post', '/admin/cases', a.auth).send({}).expect(400);
       const r1 = await call('post', '/admin/cases', a.auth)
         .send(badRubric)
         .expect(400);
@@ -1157,6 +1277,10 @@ describe('Platform (e2e)', () => {
 
     it('edits pricing for new purchases and validates the free plan', async () => {
       const a = await admin();
+      await call('put', '/admin/pricing', a.auth).send({}).expect(400);
+      await call('put', '/admin/pricing', a.auth)
+        .send({ plans: {}, products: {} })
+        .expect(400);
       const config = (await call('get', '/admin/pricing', a.auth).expect(200))
         .body;
       const { updatedAt: _u, ...body } = config;

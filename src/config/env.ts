@@ -22,6 +22,8 @@ const envSchema = z
       .enum(['development', 'test', 'production'])
       .default('development'),
     APP_NAME: z.string().min(1).default('WriteXrayReports'),
+    /** Development only: return password reset links in the API response. Never set it on a server. */
+    EXPOSE_RESET_LINKS: bool(false),
     PORT: z.coerce.number().int().min(1).max(65535).default(4000),
 
     /** Public URL of this API, e.g. https://api.writexrayreports.com */
@@ -136,8 +138,11 @@ const envSchema = z
     return {
       ...e,
       isProd,
-      /** Return reset links in the API response: only while developing on this computer. */
-      exposeResetLinks: !isProd && localClient,
+      /**
+       * Return reset links in the API response. Anyone who gets one can take over the account, so a
+       * wrong or copied .env must not be enough: it also has to be switched on explicitly.
+       */
+      exposeResetLinks: e.EXPOSE_RESET_LINKS && !isProd && localClient,
       corsOrigins: [...origins],
       swaggerEnabled: bool(!isProd).parse(e.SWAGGER_ENABLED),
       stripeConfigured: Boolean(e.STRIPE_SECRET_KEY && e.STRIPE_WEBHOOK_SECRET),

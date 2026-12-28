@@ -1,3 +1,4 @@
+import { standardTitle } from '../content/region-sections';
 import { reportDomains } from './marking/engine';
 import type { ProgressResponse } from './dto/practice.dto';
 
@@ -40,7 +41,7 @@ export function summariseProgress(
   const previous = average(scores.slice(-6, -3));
   const domains = reportDomains.map((d) => ({
     key: d.key,
-    title: d.title,
+    title: standardTitle(d.key),
     average:
       average(
         ordered.map(

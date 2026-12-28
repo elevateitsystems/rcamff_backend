@@ -46,6 +46,7 @@ The frontend was deliberately built so that **every read and write goes through 
 | 8 | [`INTEGRATION_REQUIREMENTS.md`](./INTEGRATION_REQUIREMENTS.md) | What the frontend expects: function-to-endpoint mapping, auth/session, data contracts, errors |
 | 9 | [`AI_INTEGRATION.md`](./AI_INTEGRATION.md) | How AI marking and the AI coach work |
 | 10 | [`FRONTEND_INTEGRATION.md`](./FRONTEND_INTEGRATION.md) | What changed on 27 and 28 December 2026 and how to integrate it, with a ready patch |
+| 11 | [`FRONTEND_FIXES.md`](./FRONTEND_FIXES.md) | Small frontend text changes left after the live check of 28 December 2026 |
 
 **Suggested reading order:** README → PROJECT_FEATURES → ROLES_AND_PERMISSIONS → BUSINESS_LOGIC → DATABASE_REQUIREMENTS → API_REQUIREMENTS → INTEGRATION_REQUIREMENTS → CHECKLIST.
 
