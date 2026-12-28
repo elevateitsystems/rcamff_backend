@@ -95,7 +95,8 @@ describe('Auth core (e2e)', () => {
       rawBody: true,
     });
     configureApp(app);
-    await app.init();
+    // One port for the whole suite: a new port per request can hit another suite running in parallel.
+    await app.listen(0, '127.0.0.1');
     prisma = app.get(PrismaService);
     sessions = app.get(SessionService);
     tokens = app.get(TokenService);

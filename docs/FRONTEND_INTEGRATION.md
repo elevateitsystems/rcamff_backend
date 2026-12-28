@@ -40,6 +40,8 @@ To test locally, set `NEXT_PUBLIC_API_BASE_URL=http://localhost:4000` and run th
 | 13 | 28 Dec | The API accepts both `writexrayreports.com` and `www.` | None (4.6) |
 | 14 | 28 Dec | Reset links appear in the API reply only when developing on localhost | None (4.6) |
 | 15 | 28 Dec | Toolkit PDFs and thumbnails are ready to upload | One CSS class (4.7) |
+| 16 | 28 Dec | Email links and the return from Stripe lead to the site the student is using | None |
+| 17 | 28 Dec | A paid pass is active when the student returns from Stripe, even if the webhook is late | None |
 
 **Not changed:** login and tokens, drafts, autosave, payments, referrals, progress, the six section **keys**, character limits and all existing URLs. No endpoint or field was removed.
 
@@ -194,7 +196,7 @@ Hints, explanations and measurements now follow the client's checklist for the r
 ### 4.6 Login and password reset
 
 - **`www`**: visitors on `https://www.writexrayreports.com` could not log in, because the API accepted only the address without `www`. Both now work. Please still redirect `www` and `rcamff.vercel.app` to `https://writexrayreports.com`, because a login is stored separately for each address.
-- **Forgot password**: `POST /auth/forgot-password` returns `resetToken` and `resetUrl` only when the API runs in development and its frontend address is localhost. Everywhere else the link is only emailed. Never depend on these fields.
+- **Forgot password**: `POST /auth/forgot-password` returns `resetToken` and `resetUrl` only on a developer's own computer with `EXPOSE_RESET_LINKS=true` in the backend `.env`. Everywhere else the link is only emailed. Never depend on these fields.
 
 ### 4.7 Toolkit
 

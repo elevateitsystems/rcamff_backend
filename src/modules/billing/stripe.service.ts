@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import Stripe from 'stripe';
 import { AppException } from '../../common/errors/app.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
+import { ClientLinks } from '../../common/http/client-origin';
 import type { AppConfig } from '../../config/app-config';
 
 export interface CheckoutParams {
@@ -21,17 +22,16 @@ export interface CheckoutParams {
 export class StripeService {
   private readonly client: Stripe | null;
   private readonly webhookSecret: string | undefined;
-  private readonly clientUrl: string;
 
-  constructor(@Inject(ConfigService) config: AppConfig) {
+  constructor(
+    @Inject(ConfigService) config: AppConfig,
+    private readonly links: ClientLinks,
+  ) {
     const key = config.get('STRIPE_SECRET_KEY', { infer: true });
     this.client = key
       ? new Stripe(key, { maxNetworkRetries: 2, timeout: 20_000 })
       : null;
     this.webhookSecret = config.get('STRIPE_WEBHOOK_SECRET', { infer: true });
-    this.clientUrl = new URL(
-      config.get('CLIENT_APP_URL', { infer: true }),
-    ).origin;
   }
 
   get configured() {
@@ -76,14 +76,34 @@ export class StripeService {
           },
         ],
         invoice_creation: { enabled: true },
-        success_url: `${this.clientUrl}/profile?tab=billing&updated=1`,
-        cancel_url: `${this.clientUrl}${p.cancelPath}`,
+        success_url: this.links.to('/profile?tab=billing&updated=1'),
+        cancel_url: this.links.to(p.cancelPath),
         expires_at: Math.floor(Date.now() / 1000) + 60 * 60, // 1 hour
       },
       { idempotencyKey: `checkout-${p.paymentId}` },
     );
     if (!session.url) throw new Error('Stripe returned no checkout URL');
     return { id: session.id, url: session.url };
+  }
+
+  /** What happened to a checkout. Short timeout: a page is waiting for the answer. */
+  async checkoutStatus(sessionId: string): Promise<{
+    paid: boolean;
+    expired: boolean;
+    paymentIntentId: string | null;
+  }> {
+    const s = await this.stripe().checkout.sessions.retrieve(
+      sessionId,
+      {},
+      { timeout: 4_000, maxNetworkRetries: 0 },
+    );
+    const intent = s.payment_intent;
+    return {
+      paid: s.payment_status === 'paid',
+      expired: s.status === 'expired',
+      paymentIntentId:
+        typeof intent === 'string' ? intent : (intent?.id ?? null),
+    };
   }
 
   /** Verifies the Stripe-Signature header against the raw body. Throws on mismatch. */

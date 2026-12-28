@@ -75,7 +75,8 @@ describe('Accounts (e2e)', () => {
       rawBody: true,
     });
     configureApp(app);
-    await app.init();
+    // One port for the whole suite: a new port per request can hit another suite running in parallel.
+    await app.listen(0, '127.0.0.1');
     prisma = app.get(PrismaService);
     redis = app.get<Redis>(REDIS);
     jest.spyOn(app.get(MailService), 'send').mockImplementation(async (m) => {
@@ -405,9 +406,10 @@ describe('Accounts (e2e)', () => {
 
     it('full reset flow: email → new password → old sessions gone → token single-use', async () => {
       const { body, auth } = await registerAndLogin();
-      await post('/auth/forgot-password')
+      const asked = await post('/auth/forgot-password')
         .send({ email: body.email })
         .expect(200);
+      expect(asked.body).toEqual({ ok: true }); // the link is only ever emailed
       expect(sent).toHaveLength(1);
       expect(sent[0].to).toBe(body.email.toLowerCase());
       expect(sent[0].text).toContain(`${ORIGIN}/reset-password?token=`);
@@ -435,6 +437,23 @@ describe('Accounts (e2e)', () => {
         .send({ token, password: 'another-pass-22' })
         .expect(400);
       expect(reuse.body.error.code).toBe('INVALID_TOKEN');
+    });
+
+    it('links to the site the request came from, and ignores sites not on the allow-list', async () => {
+      const other = 'https://allowed.example'; // CORS_ORIGINS in global-setup.ts
+      for (const [origin, expected] of [
+        [other, other],
+        ['https://evil.example', ORIGIN],
+      ]) {
+        sent.length = 0;
+        const { body } = await registerAndLogin();
+        await post('/auth/forgot-password')
+          .set('Origin', origin)
+          .send({ email: body.email })
+          .expect(200);
+        expect(sent[0].text).toContain(`${expected}/reset-password?token=`);
+        expect(sent[0].text).not.toContain('evil.example');
+      }
     });
 
     it('rejects expired and forged tokens', async () => {

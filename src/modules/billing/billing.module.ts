@@ -4,6 +4,7 @@ import { BillingService } from './billing.service';
 import { CheckoutService } from './checkout.service';
 import { EntitlementsService } from './entitlements.service';
 import { FulfilmentService } from './fulfilment.service';
+import { PaymentSyncService } from './payment-sync.service';
 import { StripeService } from './stripe.service';
 import { WebhookController } from './webhook.controller';
 
@@ -15,6 +16,7 @@ import { WebhookController } from './webhook.controller';
     BillingService,
     CheckoutService,
     FulfilmentService,
+    PaymentSyncService,
     StripeService,
   ],
   exports: [EntitlementsService, FulfilmentService, StripeService],

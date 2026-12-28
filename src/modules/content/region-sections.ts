@@ -266,6 +266,9 @@ export function reportSections(region: string): ReportSectionInfo[] {
   }));
 }
 
+/** Heading used when reports from several regions are combined (Progress page). */
+export const standardTitle = (key: ReportDomain) => standard[key].title;
+
 export const sectionInfo = (region: string, key: ReportDomain) =>
   reportSections(region).find((s) => s.key === key)!;
 

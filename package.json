@@ -30,11 +30,11 @@
     "@aws-sdk/client-s3": "3.1185.0",
     "@nest-lab/throttler-storage-redis": "^1.1.0",
     "@nestjs/bullmq": "^11.0.2",
-    "@nestjs/common": "11.0.17",
+    "@nestjs/common": "11.2.15",
     "@nestjs/config": "4.0.2",
-    "@nestjs/core": "11.0.17",
+    "@nestjs/core": "11.2.15",
     "@nestjs/jwt": "^11.0.2",
-    "@nestjs/platform-express": "11.0.17",
+    "@nestjs/platform-express": "11.2.15",
     "@nestjs/swagger": "11.1.3",
     "@nestjs/throttler": "6.4.0",
     "@prisma/client": "^6.7.0",
@@ -46,16 +46,16 @@
     "helmet": "8.1.0",
     "image-size": "^2.3.0",
     "ioredis": "^5.6.1",
-    "nodemailer": "^10.0.12",
+    "nodemailer": "^10.1.4",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
     "stripe": "^23.2.0",
-    "zod": "3.24.2"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@nestjs/cli": "11.0.6",
     "@nestjs/schematics": "11.0.5",
-    "@nestjs/testing": "11.0.17",
+    "@nestjs/testing": "11.2.15",
     "@swc/cli": "0.6.0",
     "@swc/core": "1.10.12",
     "@types/compression": "^1.7.5",
@@ -97,5 +97,10 @@
     "coverageDirectory": "../coverage",
     "testEnvironment": "node"
   },
-  "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e"
+  "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e",
+  "resolutions": {
+    "**/@nestjs/swagger/js-yaml": "^4.3.2",
+    "lodash": "^4.18.0",
+    "path-to-regexp": "^8.4.0"
+  }
 }

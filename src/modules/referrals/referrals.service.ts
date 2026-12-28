@@ -4,6 +4,7 @@ import { Prisma, type Referral } from '@prisma/client';
 import { randomInt } from 'crypto';
 import { AppException } from '../../common/errors/app.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
+import { ClientLinks } from '../../common/http/client-origin';
 import type { AppConfig } from '../../config/app-config';
 import { MailService } from '../../mail/mail.service';
 import { inviteEmail } from '../../mail/templates/billing.templates';
@@ -48,17 +49,14 @@ export const toReferralView = (r: Referral): ReferralView => ({
 export class ReferralsService {
   private readonly logger = new Logger(ReferralsService.name);
   private readonly appName: string;
-  private readonly clientOrigin: string;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly mail: MailService,
+    private readonly links: ClientLinks,
     @Inject(ConfigService) config: AppConfig,
   ) {
     this.appName = config.get('APP_NAME', { infer: true });
-    this.clientOrigin = new URL(
-      config.get('CLIENT_APP_URL', { infer: true }),
-    ).origin;
   }
 
   /** Every account has a code; older/admin-created accounts get one on first use. */
@@ -161,7 +159,7 @@ export class ReferralsService {
             dto.name,
             me.name,
             code,
-            `${this.clientOrigin}/signup?ref=${encodeURIComponent(code)}`,
+            this.links.to(`/signup?ref=${encodeURIComponent(code)}`),
           ),
         );
       } catch (e) {

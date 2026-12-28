@@ -18,6 +18,7 @@ import {
   Min,
   ValidateIf,
   ValidateNested,
+  IsDefined,
 } from 'class-validator';
 import { Trim } from '../../../common/validation/transforms';
 import {
@@ -31,6 +32,8 @@ import {
   SLUG_PATTERN,
   TARGET_PROFESSIONS,
 } from '../content.constants';
+
+const REQUIRED = 'This part is required.';
 
 /** Image URL from an upload (MinIO URL) or a path served by the frontend (`/assets/…`). */
 export const MEDIA_URL = /^(https?:\/\/|\/(?!\/))[^<>"'\r\n\\]*$/;
@@ -136,6 +139,7 @@ export class GoldStandardSectionsDto {
 }
 
 export class GoldStandardDto {
+  @IsDefined({ message: REQUIRED })
   @ValidateNested()
   @Type(() => GoldStandardSectionsDto)
   sections!: GoldStandardSectionsDto;
@@ -160,12 +164,30 @@ export class DomainRubricDto {
 }
 
 export class RubricDto {
-  @ValidateNested() @Type(() => DomainRubricDto) adequacy!: DomainRubricDto;
-  @ValidateNested() @Type(() => DomainRubricDto) alignment!: DomainRubricDto;
-  @ValidateNested() @Type(() => DomainRubricDto) bones!: DomainRubricDto;
-  @ValidateNested() @Type(() => DomainRubricDto) cartilage!: DomainRubricDto;
-  @ValidateNested() @Type(() => DomainRubricDto) softTissues!: DomainRubricDto;
-  @ValidateNested() @Type(() => DomainRubricDto) impression!: DomainRubricDto;
+  @IsDefined({ message: REQUIRED })
+  @ValidateNested()
+  @Type(() => DomainRubricDto)
+  adequacy!: DomainRubricDto;
+  @IsDefined({ message: REQUIRED })
+  @ValidateNested()
+  @Type(() => DomainRubricDto)
+  alignment!: DomainRubricDto;
+  @IsDefined({ message: REQUIRED })
+  @ValidateNested()
+  @Type(() => DomainRubricDto)
+  bones!: DomainRubricDto;
+  @IsDefined({ message: REQUIRED })
+  @ValidateNested()
+  @Type(() => DomainRubricDto)
+  cartilage!: DomainRubricDto;
+  @IsDefined({ message: REQUIRED })
+  @ValidateNested()
+  @Type(() => DomainRubricDto)
+  softTissues!: DomainRubricDto;
+  @IsDefined({ message: REQUIRED })
+  @ValidateNested()
+  @Type(() => DomainRubricDto)
+  impression!: DomainRubricDto;
 }
 
 const hints = () =>
@@ -313,15 +335,18 @@ export class CaseInputDto {
   @stringList(20, 300)
   learningObjectives: string[] = [];
 
+  @IsDefined({ message: REQUIRED })
   @ValidateNested()
   @Type(() => PatientDto)
   patient!: PatientDto;
 
+  @IsDefined({ message: REQUIRED })
   @ValidateNested()
   @Type(() => GoldStandardDto)
   goldStandard!: GoldStandardDto;
 
   /** Marking rubric — admin only. maxPoints must total 100. */
+  @IsDefined({ message: REQUIRED })
   @ValidateNested()
   @Type(() => RubricDto)
   rubric!: RubricDto;

@@ -59,8 +59,9 @@ reports are marked on the server, and Examiner timers use the server clock (expi
 
 ## Payments (Stripe, AUD)
 
-Paid passes and top-ups use hosted Stripe Checkout; purchases are applied only by the signed webhook
-(`POST /api/webhooks/payments`, see `.env.example` for the events). Without Stripe keys (development) checkout returns
+Paid passes and top-ups use hosted Stripe Checkout; purchases are applied by the signed webhook
+(`POST /api/webhooks/payments`, see `.env.example` for the events). If the webhook is late or missing, the payment is
+confirmed with Stripe when the student next opens the site. Refunds made in the Stripe dashboard still need the webhook. Without Stripe keys (development) checkout returns
 `503 PAYMENTS_UNAVAILABLE`; production refuses to start without them. Admins refund from `/admin/payments/{id}/refund`.
 For local webhook testing: `stripe listen --forward-to localhost:4000/api/webhooks/payments`.
 

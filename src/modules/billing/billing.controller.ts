@@ -21,6 +21,7 @@ import {
   EntitlementsResponse,
 } from './dto/billing.dto';
 import { EntitlementsService } from './entitlements.service';
+import { PaymentSyncService } from './payment-sync.service';
 
 @ApiTags('Billing')
 @ApiSession()
@@ -30,12 +31,14 @@ export class BillingController {
     private readonly entitlements: EntitlementsService,
     private readonly billing: BillingService,
     private readonly checkout: CheckoutService,
+    private readonly sync: PaymentSyncService,
   ) {}
 
   @ApiOperation({ summary: 'P2 · Plan state and Examiner balance' })
   @ApiOkResponse({ type: EntitlementsResponse })
   @Get('me/entitlements')
-  get(@CurrentAuth() auth: AuthContext) {
+  async get(@CurrentAuth() auth: AuthContext) {
+    await this.sync.syncUser(auth.userId);
     return this.entitlements.forUser(auth.userId);
   }
 
@@ -44,7 +47,8 @@ export class BillingController {
   })
   @ApiOkResponse({ type: BillingResponse })
   @Get('me/billing')
-  ledger(@CurrentAuth() auth: AuthContext) {
+  async ledger(@CurrentAuth() auth: AuthContext) {
+    await this.sync.syncUser(auth.userId);
     return this.billing.ledger(auth.userId);
   }
 
@@ -52,7 +56,7 @@ export class BillingController {
     summary:
       'P4 · Buy a pass (returns a Stripe Checkout URL) or return to Free Access',
     description:
-      'Paid plans: redirect the browser to `checkoutUrl`. The pass is activated by the payment webhook; buying while a pass is active **extends** it. ' +
+      'Paid plans: redirect the browser to `checkoutUrl`. The pass is activated by the payment webhook, or when the student next loads `/me/entitlements` or `/me/billing` if the webhook has not arrived; buying while a pass is active **extends** it. ' +
       'Each purchase adds its included Examiner attempts (they never expire). Choosing `free` is blocked (422 `PLAN_ACTIVE`) while a paid pass is active.',
   })
   @ApiOkResponse({ type: CheckoutResponse })

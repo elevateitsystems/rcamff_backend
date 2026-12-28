@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Payment, PlanId, Prisma, TokenSource } from '@prisma/client';
+import { ClientLinks } from '../../common/http/client-origin';
 import type { AppConfig } from '../../config/app-config';
 import { MailService } from '../../mail/mail.service';
 import {
@@ -28,15 +29,14 @@ const productSource = (itemId: string): TokenSource =>
 export class FulfilmentService {
   private readonly logger = new Logger(FulfilmentService.name);
   private readonly appName: string;
-  private readonly billingUrl: string;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly mail: MailService,
+    private readonly links: ClientLinks,
     @Inject(ConfigService) config: AppConfig,
   ) {
     this.appName = config.get('APP_NAME', { infer: true });
-    this.billingUrl = `${new URL(config.get('CLIENT_APP_URL', { infer: true })).origin}/profile?tab=billing`;
   }
 
   /** Payment confirmed → activate/extend the pass or add tokens, reward referrals, email a receipt. */
@@ -228,22 +228,11 @@ export class FulfilmentService {
         date: (refund ? p.refundedAt : p.paidAt) ?? new Date(),
         detail,
       };
+      const billingUrl = this.links.to('/profile?tab=billing');
       await this.mail.send(
         refund
-          ? refundEmail(
-              this.appName,
-              user.email,
-              user.name,
-              info,
-              this.billingUrl,
-            )
-          : receiptEmail(
-              this.appName,
-              user.email,
-              user.name,
-              info,
-              this.billingUrl,
-            ),
+          ? refundEmail(this.appName, user.email, user.name, info, billingUrl)
+          : receiptEmail(this.appName, user.email, user.name, info, billingUrl),
       );
     } catch (e) {
       this.logger.warn(

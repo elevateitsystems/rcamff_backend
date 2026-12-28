@@ -27,6 +27,8 @@ export default function globalSetup() {
     throw new Error('E2E tests must not use Redis database 0');
   // Uploads go to a separate MinIO bucket (created on first use).
   process.env.AWS_S3_BUCKET = process.env.E2E_S3_BUCKET ?? 'wxr-e2e';
+  // A second allowed site, to test that links lead back to the site a request came from.
+  process.env.CORS_ORIGINS = 'https://allowed.example';
   // Fixed test-only signing secret so tests can craft expired/forged access tokens.
   process.env.JWT_ACCESS_SECRET =
     'e2e-only-access-token-secret-0123456789abcdef';

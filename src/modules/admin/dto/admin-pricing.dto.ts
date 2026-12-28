@@ -13,8 +13,11 @@ import {
   Min,
   ValidateIf,
   ValidateNested,
+  IsDefined,
 } from 'class-validator';
 import { Trim } from '../../../common/validation/transforms';
+
+const REQUIRED = 'This part is required.';
 
 const price = () => (target: object, key: string) => {
   IsNumber(
@@ -89,28 +92,41 @@ export class ProductConfigDto {
 }
 
 export class PlansConfigDto {
-  @ValidateNested() @Type(() => PlanConfigDto) free!: PlanConfigDto;
-  @ValidateNested() @Type(() => PlanConfigDto) semester!: PlanConfigDto;
-  @ValidateNested() @Type(() => PlanConfigDto) annual!: PlanConfigDto;
+  @IsDefined({ message: REQUIRED })
+  @ValidateNested()
+  @Type(() => PlanConfigDto)
+  free!: PlanConfigDto;
+  @IsDefined({ message: REQUIRED })
+  @ValidateNested()
+  @Type(() => PlanConfigDto)
+  semester!: PlanConfigDto;
+  @IsDefined({ message: REQUIRED })
+  @ValidateNested()
+  @Type(() => PlanConfigDto)
+  annual!: PlanConfigDto;
 }
 
 export class ProductsConfigDto {
   @ApiProperty({ name: 'topup-1', type: ProductConfigDto })
+  @IsDefined({ message: REQUIRED })
   @ValidateNested()
   @Type(() => ProductConfigDto)
   'topup-1'!: ProductConfigDto;
 
   @ApiProperty({ name: 'topup-3', type: ProductConfigDto })
+  @IsDefined({ message: REQUIRED })
   @ValidateNested()
   @Type(() => ProductConfigDto)
   'topup-3'!: ProductConfigDto;
 
   @ApiProperty({ name: 'topup-5', type: ProductConfigDto })
+  @IsDefined({ message: REQUIRED })
   @ValidateNested()
   @Type(() => ProductConfigDto)
   'topup-5'!: ProductConfigDto;
 
   @ApiProperty({ name: 'exam-elite', type: ProductConfigDto })
+  @IsDefined({ message: REQUIRED })
   @ValidateNested()
   @Type(() => ProductConfigDto)
   'exam-elite'!: ProductConfigDto;
@@ -118,8 +134,14 @@ export class ProductsConfigDto {
 
 /** PR1 response / PR2 body (`PricingConfig`). */
 export class PricingConfigDto {
-  @ValidateNested() @Type(() => PlansConfigDto) plans!: PlansConfigDto;
-  @ValidateNested() @Type(() => ProductsConfigDto) products!: ProductsConfigDto;
+  @IsDefined({ message: REQUIRED })
+  @ValidateNested()
+  @Type(() => PlansConfigDto)
+  plans!: PlansConfigDto;
+  @IsDefined({ message: REQUIRED })
+  @ValidateNested()
+  @Type(() => ProductsConfigDto)
+  products!: ProductsConfigDto;
 
   /** Read-only: last change. */
   @ApiPropertyOptional({ readOnly: true })
