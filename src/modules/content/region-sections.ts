@@ -230,6 +230,20 @@ const special: Record<
   'Lumbar Spine': { cartilage: disc },
 };
 
+const SPINE = ['Cervical Spine', 'Thoracic Spine', 'Lumbar Spine', 'Scoliosis'];
+
+/** `domainArticles` has chest articles for two sections; other regions need their own reading. */
+function articleFor(region: string, key: ReportDomain): string {
+  if (region !== 'Chest') {
+    if (key === 'alignment')
+      return SPINE.includes(region)
+        ? 'normal-spinal-alignment'
+        : 'objective-description';
+    if (key === 'softTissues') return 'objective-description';
+  }
+  return domainArticles[key];
+}
+
 /** The six sections, in report order, with the headings and texts for this region. */
 export function reportSections(region: string): ReportSectionInfo[] {
   const titles: RegionChecklist['titles'] = checklistOf(region)?.titles ?? {};
@@ -242,7 +256,7 @@ export function reportSections(region: string): ReportSectionInfo[] {
     prompt: d.prompt,
     placeholder: d.placeholder,
     tip: domainTips[d.key],
-    article: domainArticles[d.key],
+    article: articleFor(region, d.key),
     ...standard[d.key],
     ...own[d.key],
     title:

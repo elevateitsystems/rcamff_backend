@@ -129,6 +129,10 @@ const emptyMarking = (rubric: Rubric): Marking => ({
   summary: 'No report content was submitted, so no marks could be awarded.',
 });
 
+/** The AI sometimes puts its own quote marks around a quote; ours are added on display. */
+const bareQuote = (quote: string) =>
+  quote.trim().replace(/^["'“”‘’]+|["'“”‘’]+$/g, '');
+
 /** Turns a checked AI marking into the object the feedback page renders. */
 export function buildFeedback(
   marking: Marking,
@@ -207,7 +211,9 @@ export function buildFeedback(
         ),
     );
   const improvements = [
-    ...marking.incorrectStatements.map((s) => `“${s.quote}” — ${s.why}`),
+    ...marking.incorrectStatements.map(
+      (s) => `“${bareQuote(s.quote)}” — ${s.why}`,
+    ),
     ...pointsWith('contradicted'),
     ...pointsWith('missing', 'partial'),
   ];

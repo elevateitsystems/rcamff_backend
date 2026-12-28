@@ -212,7 +212,9 @@ describe('MarkingService', () => {
       'bones.0': 'contradicted',
       'softTissues.2': 'missing',
     });
-    m.incorrectStatements = [{ quote: 'Mild lateral', why: 'Not supported.' }];
+    m.incorrectStatements = [
+      { quote: '"Mild lateral"', why: 'Not supported.' },
+    ];
     ask.mockResolvedValue(reply(m));
     const { feedback, runIds } = await mark();
     expect(runIds).toEqual(['run1']);
